@@ -10,13 +10,13 @@
    ".witness/runner.mjs": "e85f13b1b30c40c045bcb7997a5d73808c14684dcd161c4a2ea14caaf47c3a0e"
   }
  },
- "commit": "903f5301aa20118538b3573b1a3c97adbe631d0e",
- "run": "41893760094",
+ "commit": "9225d2bcd3a950f4ce47e6559e4f6982b7376526",
+ "run": "43135515749",
  "runner": "Linux",
- "finished": "2026-11-04T19:33:25.031Z",
+ "finished": "2026-11-12T02:01:53.407Z",
  "clean": true,
- "killed": 1458,
- "total": 1458,
+ "killed": 1518,
+ "total": 1518,
  "kernels": [
   {
    "src": "src/dossier.mjs",
@@ -29,7 +29,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 26.8
+   "seconds": 26.4
   },
   {
    "src": "src/card.mjs",
@@ -42,7 +42,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 90.7
+   "seconds": 88.8
   },
   {
    "src": "src/registry.mjs",
@@ -55,7 +55,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 8.3
+   "seconds": 8
   },
   {
    "src": "src/data.mjs",
@@ -68,7 +68,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 46.9
+   "seconds": 46.1
   },
   {
    "src": "src/mind.mjs",
@@ -81,7 +81,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 24.2
+   "seconds": 23.7
   },
   {
    "src": "src/breed.mjs",
@@ -94,7 +94,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 139.4
+   "seconds": 139
   },
   {
    "src": "src/mesh.mjs",
@@ -107,7 +107,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 48.2
+   "seconds": 46.5
   },
   {
    "src": "src/claims.mjs",
@@ -133,7 +133,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 5.3
+   "seconds": 5.2
   },
   {
    "src": "src/cost.mjs",
@@ -146,7 +146,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 2.5
+   "seconds": 2.4
   },
   {
    "src": "src/arena.mjs",
@@ -159,7 +159,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 25.3
+   "seconds": 24.3
   },
   {
    "src": "src/raid.mjs",
@@ -172,7 +172,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 226.3
+   "seconds": 224
   },
   {
    "src": "src/kit.mjs",
@@ -185,7 +185,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 146.5
+   "seconds": 146.8
   },
   {
    "src": "src/item.mjs",
@@ -198,7 +198,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 16.2
+   "seconds": 18.4
   },
   {
    "src": "src/earn.mjs",
@@ -211,7 +211,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 11.8
+   "seconds": 12.5
   },
   {
    "src": "src/copy.mjs",
@@ -237,7 +237,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 37.6
+   "seconds": 38.2
   },
   {
    "src": "src/replay.mjs",
@@ -250,7 +250,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 6.3
+   "seconds": 6.9
   },
   {
    "src": "src/tournament.mjs",
@@ -263,7 +263,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 9.4
+   "seconds": 10.2
   },
   {
    "src": "src/sandbox.mjs",
@@ -276,7 +276,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 3.3
+   "seconds": 3.6
   },
   {
    "src": "src/talker.mjs",
@@ -289,7 +289,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 272.6
+   "seconds": 273.9
   },
   {
    "src": "src/learn.mjs",
@@ -328,7 +328,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 178.1
+   "seconds": 176.7
   },
   {
    "src": "src/shrink.mjs",
@@ -341,7 +341,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 191.5
+   "seconds": 189.6
   },
   {
    "src": "src/hero.mjs",
@@ -367,7 +367,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 9.6
+   "seconds": 9.8
   },
   {
    "src": "src/teamcase.mjs",
@@ -381,6 +381,19 @@
    "ignored": 0,
    "clean": true,
    "seconds": 3.7
+  },
+  {
+   "src": "src/evidence.mjs",
+   "tests": [
+    "test/evidence.test.mjs"
+   ],
+   "sha256": "df13ae95c370607733de1d09eb3e01fea2aaea20f905b68880d05659510b317f",
+   "total": 60,
+   "killed": 60,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 9
   }
  ]
 }
