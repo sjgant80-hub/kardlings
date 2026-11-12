@@ -13,6 +13,7 @@
 // The game screens (ui/game.js) drive the same actions through `api` and keep score from the `digi` events emitted here.
 import { cardOf, readCard, bandOf, W, H, BAND, CAPACITY } from './src/card.mjs';
 import { issue, give, addReceipt, reskin, verify, facts, encode } from './src/dossier.mjs';
+import { standingOf, ageOf, agoText, WINDOW_DAYS } from './src/evidence.mjs';
 import { empty, record, replay, standing, dossierOf, hashOf } from './src/registry.mjs';
 import { SETS, openSet, viewOf, departments, ownGround, digest } from './src/data.mjs';
 import { mindOf, answer, caseAt, rerun as rerunLevel, seedsFor, organOf, MARGIN } from './src/mind.mjs';
@@ -432,7 +433,8 @@ async function openFile(file) {
   else if (s.standing === 'behind') lines.push(['This device holds a later life of this card: the copy you opened is out of date', false]);
   else { rec = await keep(r.dossier); lines.push([rec.ok ? (rec.outcome === 'already recorded' ? 'This device already holds exactly this life' : 'Recorded here: ' + (rec.outcome === 'recorded' ? 'a card this device had not seen' : 'the events it has grown since')) : 'It could not be recorded: ' + rec.why, rec.ok]); }
   clear(out, el('div', { class: 'status ' + (r.owner === S.me.pub ? 'ok' : '') }, r.owner === S.me.pub ? 'It is yours: ' + f.title + ', serial #' + String(r.v.serial).padStart(4, '0') + ', stage ' + f.stage + '. It is in your collection.' : 'It checks. Its owner is ' + short(r.owner) + (r.owner === S.manifest?.maker ? ' (the drop’s maker)' : '') + ', not you.'),
-    el('ul', { class: 'checks' }, lines.map(([t, ok]) => el('li', { class: ok ? 'ok-t' : 'bad-t' }, (ok ? '✓ ' : '✗ ') + t))));
+    el('ul', { class: 'checks' }, lines.map(([t, ok], i) => el('li', { class: ok ? 'ok-t' : 'bad-t' }, (ok ? '✓ ' : '✗ ') + t, el('br'), el('small', { class: 'dim', 'data-strength': CHECK_KERNEL(i) }, 'How strong this check is: reading the gate’s receipt…')))));
+  strengthInto(out);
   emit('opened', { ok: true, id: r.id, mine: r.owner === S.me.pub, standing: s.standing });
   await renderWallet();
   if (r.owner === S.me.pub) select(r.id);
@@ -680,18 +682,46 @@ async function renderGate() {
   const by = new Map(r.kernels.map((k) => [k.src, k])), n = (x) => Number(x).toLocaleString('en-GB');
   let same = 0;
   const hashes = await Promise.all(cells.map((c) => bytesHash(c.dataset.gate).catch(() => null)));
+  const now = Date.now(), held = { held: 0, stale: 0, other: 0 };
   for (const [i, c] of cells.entries()) {
-    const k = by.get(c.dataset.gate);
+    const k = by.get(c.dataset.gate), st = standingOf(r, { src: c.dataset.gate, sha256: hashes[i] }, now);
+    held[st.ok && st.state in held ? st.state : 'other']++;
     if (!k) { c.textContent = '✗ not in the receipt'; c.style.color = 'var(--bad)'; continue; }
     const match = hashes[i] === k.sha256;
     if (match) same++;
     clear(c, el('b', { style: 'color:var(--' + (k.clean ? 'accent' : 'bad') + ')' }, k.clean ? '✓ ' : '✗ '), 'witness ' + n(k.killed) + '/' + n(k.total) + ' killed', k.ignored ? ' · ' + k.ignored + ' reviewed-equivalent' : '',
-      el('br'), el('small', { class: 'dim' }, el('code', { 'data-quote': 'sourced' }, (k.tests || []).join(', ')), ' · ' + (match ? 'the very bytes served here' : 'changed since that run: the gate’s run on the newer commit judges them')));
+      el('br'), el('small', { class: 'dim' }, el('code', { 'data-quote': 'sourced' }, (k.tests || []).join(', ')), ' · ' + (match ? 'the very bytes served here' : 'changed since that run: the gate’s run on the newer commit judges them')),
+      el('br'), el('small', { class: st.ok && st.state === 'held' ? 'dim' : 'bad-t' }, st.ok ? (st.state === 'held' ? 'held, ' + agoText(st.days) : st.state === 'stale' ? 'past its ' + WINDOW_DAYS + '-day window: unknown until the gate runs again' : 'unknown for these bytes') : 'unknown: ' + st.why));
   }
+  const age = ageOf(r.finished, now), gateAgeLine = age.ok ? 'This run finished ' + agoText(age.days) + '. A run counts as a check’s strength for ' + WINDOW_DAYS + ' days; after that the page says “unknown”, never “held”, until the gate runs again. Today: ' + held.held + ' of ' + cells.length + ' kernels held, ' + held.stale + ' past the window, ' + held.other + ' unknown for the bytes served.' : 'This run’s age could not be read here (' + age.why + '), so no strength is claimed from it.';
   const ignored = r.kernels.reduce((a, k) => a + (k.ignored || 0), 0), run = r.run ? REPO + '/actions/runs/' + r.run : null;
   clear(box, el('p', {}, el('b', {}, (r.clean ? 'Clean: ' : 'Not clean: ') + n(r.killed) + ' of ' + n(r.total) + ' mutants killed'), ' over ' + r.kernels.length + ' kernels by witness ' + r.harness.tag + ' (commit ', el('code', {}, String(r.harness.commit).slice(0, 7)), ') on GitHub’s ' + r.runner + ' runner, judging commit ',
     r.commit ? el('a', { href: REPO + '/commit/' + r.commit }, el('code', {}, r.commit.slice(0, 7))) : '—', run ? [' in ', el('a', { href: run }, 'run ' + r.run)] : '', ', finished ' + String(r.finished).slice(0, 10) + '. ' + (ignored ? ignored + ' mutants are reviewed-equivalent, each with its written reason.' : 'Nothing is baselined.') +
-    ' ' + same + ' of ' + cells.length + ' kernels served here are the very bytes that run judged. The receipt is the run’s own artifact, committed as it came: ', el('a', { href: GATE }, GATE), '.'));
+    ' ' + same + ' of ' + cells.length + ' kernels served here are the very bytes that run judged. The receipt is the run’s own artifact, committed as it came: ', el('a', { href: GATE }, GATE), '.'),
+    el('p', { id: 'gate-age' }, el('b', {}, 'How old it is. '), gateAgeLine));
+}
+
+/** every check says how strong it is and how old: the gate's receipt read once, each kernel's served bytes hashed once,
+ *  and src/evidence.mjs's standing for the kernel that ran the check (held, past its window, changed, failed, unjudged) */
+let gateOnce = null;
+const hashOnce = new Map();
+const CHECK_KERNEL = (i) => (i === 1 ? 'src/dossier.mjs' : i < 3 ? 'src/card.mjs' : 'src/registry.mjs');   // the open-a-card lines, in order
+async function strengthOf(src) {
+  gateOnce ||= fetch(GATE, { cache: 'no-cache' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  if (!hashOnce.has(src)) hashOnce.set(src, bytesHash(src).catch(() => null));
+  const [r, sha256] = await Promise.all([gateOnce, hashOnce.get(src)]);
+  if (!r) return { ok: false, state: 'unread', says: 'unknown: the gate’s receipt could not be read on this device' };
+  const s = standingOf(r, { src, sha256 }, Date.now());
+  return s.ok ? s : { ok: false, state: 'refused', says: 'unknown: ' + s.why };
+}
+/** fill every [data-strength] line under box with its kernel's standing, in plain words */
+async function strengthInto(box) {
+  for (const line of box.querySelectorAll('[data-strength]')) {
+    const s = await strengthOf(line.dataset.strength);
+    line.textContent = 'How strong this check is: ' + s.says + '.';
+    line.className = s.state === 'held' ? 'dim' : 'bad-t';
+    line.dataset.state = s.state;
+  }
 }
 
 /** every price the cost case reads, shown before anything is computed: the lock's entries with their sources and dates */
@@ -829,5 +859,5 @@ boot();
 
 /** what the game screens drive: the same actions the page's buttons run, nothing more */
 const api = { cardMe, select, actGrow, actAsk, actLevel, actBreed, fuse, actSend, actSkin, actDownload, actVerify, openFile, rerunDrop, regrow, buildMesh, meshAsk, meshJob, workOvernight,
-  renderWallet, lifeOf, mine, drawCard, pixels, groundFor, groundOf, setOf, ownSetOf, protectedOf, download, saveKeyFile, forgetStoredKey, short, auc, emit, keep, load, save, paint, work: work_ };
+  renderWallet, lifeOf, mine, drawCard, pixels, groundFor, groundOf, setOf, ownSetOf, protectedOf, download, saveKeyFile, forgetStoredKey, short, auc, emit, keep, load, save, paint, work: work_, strengthOf };
 export { S, ready, api };

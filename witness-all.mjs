@@ -63,6 +63,7 @@ export const PAIRS = [
   ['src/hero.mjs', ['test/hero.test.mjs']],
   ['src/gear.mjs', ['test/gear.test.mjs']],
   ['src/teamcase.mjs', ['test/teamcase.test.mjs']],
+  ['src/evidence.mjs', ['test/evidence.test.mjs']],
 ];
 // imported (by the tests) it only lends hiddenSpans and PAIRS; run directly, it is the gate
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main();

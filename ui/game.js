@@ -9,6 +9,7 @@
 import { S, ready, api } from '../app.js';
 import { verify, facts, encode } from '../src/dossier.mjs';
 import { cardOf, readCard, W, H, BAND } from '../src/card.mjs';
+import { agoText } from '../src/evidence.mjs';
 import { answer, caseAt, scoreRow } from '../src/mind.mjs';
 import { auc, decodeSeed } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
 import { SETS } from '../src/data.mjs';
@@ -99,6 +100,7 @@ const INFO = {
   drop: '1,000 genesis cards whose rules were fixed before the first search. Rerun it to check every seal here, from nothing.',
   life: 'Every event in the card’s life, signed by the right key and linked to the one before. No column holds money: nothing here is for sale.',
   verify: 'Re-checks the card here, in order: the PNG, its data band, its seals, its signatures, this device’s registry, and every pixel of its face.',
+  strength: 'A pass is only as good as the check behind it. The game’s code is tested by planting deliberately broken versions of it and counting how many its tests stop, on GitHub’s own computers. This line says that count, and how long ago it was taken: after 30 days it says unknown, never passed, until the test runs again.',
   organs: 'The build’s claims, each written down and locked before it was measured, then judged by those rules alone. The ones that failed are shown, not hidden.',
   rules: 'Its whole mind: at most six rules over one department’s columns. Each adds or takes away points; above the line means yes.',
   key: 'Your key is what makes cards yours. It lives in this tab and in the key file you save — never on a server, never in this browser’s storage. Lose the file and you lose the cards.',
@@ -1978,6 +1980,16 @@ async function verifyChain() {
   fill($('#g-chain'), steps.map((x, k) => el('li', { class: fail === k || (k === 4 && r.ok && !regOk) ? 'bad' : fail === -1 || k < fail ? 'ok' : '' }, x + (fail === k || (k === 4 && r.ok && !regOk) ? ' ✗' : fail === -1 || k < fail ? ' ✓' : ''))));
   fill($('#g-verify-ms'), r.ok ? (regOk ? 'Every check passed here in ' + ms + ' ms' : 'The card checks; the registry here holds another life of it (' + (s && s.standing) + ')') : 'Refused: ' + r.why);
   if (r.ok && regOk) bleep('kept'); else bleep('refused');
+  strengthLine();
+}
+// each check says how strong it is and how old: the kernels behind the six steps, read from the gate's own receipt
+const CHAIN_KERNELS = [['CRC, band and pixels', 'src/card.mjs'], ['seals and signatures', 'src/dossier.mjs'], ['registry', 'src/registry.mjs']];
+async function strengthLine() {
+  const ss = await Promise.all(CHAIN_KERNELS.map(([, src]) => api.strengthOf(src)));
+  fill($('#g-verify-age'), ss.every((x) => x.state === 'held')
+    ? 'How strong: its gate stopped ' + ss.map((x) => x.killed + ' of ' + x.total).join(', ') + ' broken versions of these checks (' + CHAIN_KERNELS.map(([w]) => w).join('; ') + '), ' + agoText(ss[0].days) + '.'
+    : 'How strong: ' + ss.map((x, i) => CHAIN_KERNELS[i][0] + ', ' + x.says).join('. ') + '.');
+  $('#g-verify-age').dataset.state = ss.every((x) => x.state === 'held') ? 'held' : 'unknown';
 }
 let organs = null;
 async function renderOrgans() {
