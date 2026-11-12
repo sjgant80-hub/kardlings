@@ -100,7 +100,7 @@ const INFO = {
   drop: '1,000 genesis cards whose rules were fixed before the first search. Rerun it to check every seal here, from nothing.',
   life: 'Every event in the card’s life, signed by the right key and linked to the one before. No column holds money: nothing here is for sale.',
   verify: 'Re-checks the card here, in order: the PNG, its data band, its seals, its signatures, this device’s registry, and every pixel of its face.',
-  strength: 'A pass is only as good as the check behind it. The game’s code is tested by planting deliberately broken versions of it and counting how many its tests stop, on GitHub’s own computers. This line says that count, and how long ago it was taken: after 30 days it says unknown, never passed, until the test runs again.',
+  strength: 'A pass is only as good as the check behind it. On GitHub’s own computers, the game’s code is copied many times with one small bug planted in each copy (a > turned into >=, say), and its tests are run on every copy: “41 of 41” means the tests caught all 41 bugged copies. This line says that count, and how long ago it was taken: after 30 days it says unknown, never passed, until the test runs again.',
   organs: 'The build’s claims, each written down and locked before it was measured, then judged by those rules alone. The ones that failed are shown, not hidden.',
   rules: 'Its whole mind: at most six rules over one department’s columns. Each adds or takes away points; above the line means yes.',
   key: 'Your key is what makes cards yours. It lives in this tab and in the key file you save — never on a server, never in this browser’s storage. Lose the file and you lose the cards.',
