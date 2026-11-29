@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kardlings in plain words</title>
+<meta name="description" content="What Kardlings is, how it works, what it proves and what failed, read from its own records. The game is one click away.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/* house.css — the AI Native house standard: one token sheet, one kit. Every page is built from these and nothing else.
+   HERO · RECEIPTS · THE STACK · THE GLASS · HONEST EXPANDER. The law of the page: the loudest true number leads, every
+   caveat waits behind a click, and no section is prose. Fonts are the house's three faces, served from the page. */
+@font-face{font-family:'Fraunces';src:url('vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2') format('woff2');font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('vendor/house/fonts/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Hanken Grotesk';src:url('vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');font-weight:100 800;font-display:swap}
+:root{color-scheme:dark;--bg:#02070c;--bg2:#060e18;--panel:#081320;--ink:#e9f2f6;--soft:#aebecb;--muted:#6f8698;--cyan:#49e8c8;--cyan-dim:#1f6a60;--gold:#ffcf6a;--red:#ff6b6b;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.055);--display:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--gut:max(20px,env(safe-area-inset-left,0px));--gutr:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{line-height:1.5;font-size:16px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gutr)}
+.mono{font-family:var(--mono)}
+em{font-style:italic;font-family:var(--display);font-weight:600}
+code{font:500 .88em var(--mono);color:var(--cyan);overflow-wrap:anywhere}
+.pass{color:var(--cyan)}.fail{color:var(--red)}.pend{color:var(--gold)}.dim{color:var(--muted)}
+
+/* HERO: the crystal behind the headline */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;overflow:hidden;background:radial-gradient(120% 90% at 70% 18%,#0a1826 0%,var(--bg) 58%)}
+#crystal{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.hero-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,12,.78) 0%,rgba(2,7,12,.34) 46%,rgba(2,7,12,0) 70%),radial-gradient(130% 110% at 50% 42%,transparent 50%,rgba(2,6,12,.7) 100%)}
+.hero .wrap{position:relative;z-index:2;width:100%;padding-block:12vh;pointer-events:none}
+.hero .wrap>*{pointer-events:auto}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,9vw,104px);line-height:.98;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance;max-width:14ch}
+h1 em{color:var(--cyan)}
+.sub{font-size:clamp(16px,2.3vw,21px);color:var(--soft);max-width:46ch;margin:26px 0 0;line-height:1.55}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:38px}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13.5px;letter-spacing:.02em;padding:13px 20px;min-height:46px;border-radius:999px;text-decoration:none;transition:.18s ease;white-space:nowrap;cursor:pointer;border:1px solid transparent;background:none;color:var(--ink)}
+.btn.primary{background:var(--cyan);color:#021310;font-weight:700}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px var(--cyan)}
+.btn.ghost{border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.facet{position:absolute;z-index:3;left:var(--gut);bottom:22px;font:500 12px/1.5 var(--mono);color:var(--soft);max-width:min(560px,calc(100vw - 40px));min-height:18px;pointer-events:none}
+.facet b{color:var(--ink);font-weight:500}
+
+/* SECTIONS */
+section{position:relative;z-index:2}
+.pad{padding-block:clamp(72px,11vh,140px)}
+.alt{background:linear-gradient(180deg,var(--bg),#040b14);border-top:1px solid var(--line2)}
+.deep{background:var(--bg2);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.kline{font-family:var(--mono);font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin:0 0 20px}
+.claim{font-family:var(--display);font-weight:400;font-size:clamp(30px,5.2vw,58px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance;max-width:20ch;margin:0}
+.claim b{font-weight:600}
+.claim em{color:var(--cyan)}
+.lede{color:var(--soft);font-size:clamp(15px,1.9vw,18px);line-height:1.6;max-width:52ch;margin:26px 0 0}
+.lede b{color:var(--ink);font-weight:600}
+
+/* RECEIPTS: the number is the hero */
+/* a receipt's number is sized by its own column (cqi), so a long before→after never pushes a receipt off the page:
+   by default a number of up to 11 characters fits; a row of short numbers (7 or fewer) may be marked .loud */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px;border-top:1px solid var(--line);padding-top:48px}
+.stats.loud{--fit:21cqi}
+.stat{min-width:0;container-type:inline-size}
+.stat .n{font-family:var(--mono);font-weight:700;font-size:clamp(30px,4.2vw,56px);font-size:clamp(30px,var(--fit,14.2cqi),76px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.stat .n .was{color:var(--muted)}.stat .n .arrow{color:var(--cyan-dim);padding:0 .12em}.stat .n .now{color:var(--cyan)}.stat .n .bad{color:var(--red)}.stat .n .wait{color:var(--gold)}
+.stat .lab{color:var(--soft);font-size:14px;margin-top:16px;line-height:1.5;max-width:28ch}
+.stat .lab b{color:var(--ink);font-weight:600}
+.src{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted);text-decoration:none;margin-top:10px;border-bottom:1px dotted var(--muted);padding-bottom:2px}
+.src:hover{color:var(--cyan);border-color:var(--cyan)}
+.wins{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:42px}
+.win{border:1px solid var(--line2);border-radius:16px;padding:26px 22px;background:var(--panel)}
+.win .wn{font-family:var(--mono);font-weight:700;font-size:clamp(26px,3.6vw,42px);color:var(--cyan);letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.win .wn .of{color:var(--muted)}
+.win .wl{color:var(--soft);font-size:13px;margin-top:12px;line-height:1.5}
+
+/* CARDS */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.acts.two{grid-template-columns:repeat(2,1fr)}
+.act{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--panel),#050c15);border:1px solid var(--line2);border-radius:18px;padding:28px 24px 24px;text-decoration:none;transition:.2s ease;overflow:hidden}
+a.act:hover,.act.lift:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 24px 60px -34px #000}
+.act::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(73,232,200,.10),transparent 60%)}
+.act:hover::before{opacity:1}
+.act .num{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--muted)}
+.act h3{font-family:var(--display);font-weight:500;font-size:26px;letter-spacing:-.01em;margin:14px 0 0}
+.act p{color:var(--soft);font-size:14.5px;line-height:1.55;margin:10px 0 0;flex:1}
+.act .go{font-family:var(--mono);font-size:12.5px;color:var(--cyan);margin-top:18px;display:inline-flex;gap:7px;align-items:center}
+
+/* THE STACK: one line per layer */
+.stack{margin-top:44px;border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#040b13}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;border-top:1px solid var(--line2);padding:16px 22px;transition:.16s}
+.srow:first-child{border-top:none}
+.srow:hover{background:#08141f}
+.srow .d{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.12em}
+.srow .nm{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.srow .nm b{font-family:var(--display);font-weight:500;font-size:19px}
+.srow .nm span{color:var(--soft);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.srow.red .d{color:var(--red)}.srow.gold .d{color:var(--gold)}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.off{color:var(--muted);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.spark{display:block;width:100%;max-width:520px;height:64px;margin:12px 0 0}
+.tag.cy{color:var(--cyan);border:1px solid rgba(73,232,200,.32)}
+.tag.gd{color:var(--gold);border:1px solid rgba(255,207,106,.34);animation:breathe 2.4s ease-in-out infinite}
+.tag.rd{color:var(--red);border:1px solid rgba(255,107,107,.4)}
+/* in a stack row the words are soft; a verdict tag keeps its own colour there, so a failure reads red */
+.srow .nm .tag.off{color:var(--muted)}.srow .nm .tag.cy{color:var(--cyan)}.srow .nm .tag.gd{color:var(--gold)}.srow .nm .tag.rd{color:var(--red)}
+@keyframes breathe{50%{opacity:.55}}
+
+/* THE GLASS: it runs here, on the visitor's own device */
+.glass{margin-top:44px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#07121d,#040b13);padding:26px 24px;box-shadow:0 30px 80px -50px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+.glass h3{font-family:var(--display);font-weight:500;font-size:24px;margin:0 0 6px}
+.glass .hint{color:var(--soft);font-size:14px;margin:0 0 16px;max-width:60ch}
+.glass .out{font:500 13px/1.6 var(--mono);color:var(--soft);margin:14px 0 0;min-height:22px}
+.glass textarea,.glass input,.glass select{font:500 13px/1.5 var(--mono);color:var(--ink);background:rgba(2,7,12,.75);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%;min-height:42px}
+.glass textarea{width:100%;min-height:128px}
+.glass label{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:inline-flex;flex-direction:column;gap:5px}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;background:rgba(2,7,12,.5);min-width:0}
+.box h4{font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+pre{font:500 12.5px/1.55 var(--mono);color:var(--ink);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wall svg{width:100%;height:auto;display:block}
+.wall rect{cursor:pointer;transition:opacity .15s}
+.wall rect:hover{opacity:.7}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* PROOF + THE HONEST EXPANDER */
+.proof{text-align:center}
+.proof .hl{font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(38px,8vw,88px);line-height:1;letter-spacing:-.02em;margin:0}
+.proof .hl .a{color:var(--muted)}.proof .hl .b{color:var(--cyan)}
+.proof .sub2{color:var(--soft);margin:24px auto 0;max-width:42ch;font-size:16px}
+.links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.plink{font-family:var(--mono);font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--line);padding:11px 18px;border-radius:999px;transition:.18s;min-height:44px;display:inline-flex;align-items:center}
+.plink:hover{border-color:var(--cyan);color:var(--cyan)}
+details.honest{max-width:680px;margin:22px auto 0;border:1px solid var(--line2);border-radius:14px;background:#040b13;text-align:left}
+details.honest:first-of-type{margin-top:52px}
+details.honest summary{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--muted);padding:16px 20px;cursor:pointer;list-style:none;min-height:48px}
+details.honest summary::-webkit-details-marker{display:none}
+details.honest summary::before{content:"+ ";color:var(--cyan)}
+details.honest[open] summary::before{content:"– "}
+details.honest .in{padding:0 20px 20px;color:var(--soft);font-size:14px;line-height:1.6}
+details.honest .in p{margin:0 0 10px}
+details.honest .in b{color:var(--ink)}
+details.honest .in a{color:var(--cyan)}
+
+footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-index:2}
+.frow{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:22px}
+.taglist{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;letter-spacing:.02em}
+.taglist span{color:var(--cyan)}
+.fnote{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:14px;letter-spacing:.02em;line-height:1.8}
+.fnote a{color:var(--soft)}
+
+/* MOTION */
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media(max-width:860px){.acts{grid-template-columns:repeat(2,1fr)}.wins{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.stats{grid-template-columns:1fr;gap:40px}.two{grid-template-columns:1fr}.hero-shade{background:linear-gradient(180deg,rgba(2,7,12,.2) 0%,rgba(2,7,12,.82) 62%)}.hero{align-items:flex-end}.hero .wrap{padding-block:9vh}}
+@media(max-width:680px){.acts,.acts.two{grid-template-columns:1fr}.srow{grid-template-columns:48px minmax(0,1fr);padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.tag.gd{animation:none}.btn,.act{transition:none}}
+@media(max-width:760px){.hero .hero-in{padding-bottom:108px}}
+.steps-now{margin:0;padding-left:1.2em;color:var(--soft)}.steps-now li{margin:.35em 0}
+.glass label{display:block;color:var(--soft);margin-bottom:8px}
+.glass select{max-width:100%;font:inherit;padding:8px 10px;border-radius:8px;background:rgba(8,19,32,.8);color:var(--ink);border:1px solid rgba(174,190,203,.25)}
+.glass button{font:inherit;padding:9px 16px;border-radius:999px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer;margin-left:6px}
+#organ-out{margin-top:14px}#organ-out table{width:100%;border-collapse:collapse;table-layout:fixed}#organ-out td{padding:6px 4px;border-bottom:1px solid rgba(174,190,203,.14);vertical-align:top;overflow-wrap:anywhere}
+#organ-out .ok{color:var(--cyan)}#organ-out .no{color:var(--red)}
+details.fold{border:1px solid rgba(174,190,203,.14);border-radius:12px;margin:10px 0;background:rgba(8,19,32,.6)}
+details.fold>summary{padding:14px 16px;cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.fold>.in{padding:0 16px 16px}
+.acts .act b{display:block;color:var(--ink);margin-bottom:.3em}
+.acts .act p{margin:0;color:var(--soft)}
+ul.walk li{margin:.4em 0}
+.door{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--cyan);color:var(--cyan);text-decoration:none;font-weight:600;margin-top:10px}
+</style>
+</head>
+<body>
+<main id="top">
+<header class="hero">
+  <canvas id="crystal" role="img" aria-label="A crystal of faces. Each lit face is one of Kardlings' sealed rules: cyan when it held, red when it failed, kept in view."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap hero-in">
+    <p class="eyebrow reveal">A trading card that is a working mind</p>
+    <h1>Each card is a small mind <em>you own.</em></h1>
+    <p class="lede reveal">Kardlings is a card game. Each card is a picture that carries a small mind, grown on real public data. Cards fight, get stronger, and can be traded. Everything runs in your browser.</p>
+    <p class="sub reveal"><a class="door" href="index.html">Play the game</a></p>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">102 of 109 sealed rules held · 7 failed, kept in view · move your pointer over the crystal</p>
+</header>
+
+<section class="pad" id="receipts">
+  <div class="wrap">
+    <p class="kline reveal">Measured, not claimed</p>
+    <h2 class="claim reveal">Read from its own records. <b>Press “receipt” under a number to open the file it comes from.</b></h2>
+    <div class="stats"><div class="stat reveal"><div class="n"><span class="now">102</span><span class="was" style="font-size:.42em"> of 109</span></div><div class="lab">rules held, across 18 parts. Each was written down, with what would make it fail, before it was measured.</div><a class="src" href="data/organ-1/verdict.json">receipt: the sealed verdicts ↗</a></div><div class="stat reveal"><div class="n"><span class="now">1,518</span><span class="was" style="font-size:.42em"> of 1,518</span></div><div class="lab">small mistakes planted in its own code that its tests caught, on GitHub’s machines.</div><a class="src" href="data/witness/receipt.json">receipt: the gate that plants the mistakes ↗</a></div><div class="stat reveal"><div class="n"><span class="bad">7</span></div><div class="lab">rules failed. They stay on the page, in red, each with what it measured.</div><a class="src" href="#failed">receipt: the failed rules ↗</a></div></div>
+  </div>
+</section>
+
+<section class="pad alt" id="failed">
+  <div class="wrap">
+    <p class="kline reveal">What failed</p>
+    <h2 class="claim reveal">102 rules held. <b>7 failed, and they stay here in red.</b></h2>
+    <div class="stack reveal" id="failed-now"><div class="srow red" data-rule="2·Q3" title="For every department in the drop, the median TEST AUC of its genesis cards is at least 0.600."><div class="d">2·Q3</div><div class="nm"><b>Every department’s cards reach a test score of at least 0.600</b><span>Measured: the lowest department scored 0.567 (shop-context). This was a prediction, kept as failed.</span><span class="tag rd">FAILED</span></div></div><div class="srow red" data-rule="3·Q2" title="Across all levels, the mean TEST gain is above zero, with its bootstrap 95% lower bound above zero."><div class="d">3·Q2</div><div class="nm"><b>Levels earned lift the test score on average, beyond doubt</b><span>Measured: an average lift of 0.0010, but its lower bound was -0.0018, below zero. This was a prediction, kept as failed.</span><span class="tag rd">FAILED</span></div></div><div class="srow red" data-rule="4·Q1" title="Within a department, at least 50% of children born score above both parents on TEST."><div class="d">4·Q1</div><div class="nm"><b>At least half of the cards made from two parents beat both parents on test</b><span>Measured: 12 of 26 did. This was a prediction, kept as failed.</span><span class="tag rd">FAILED</span></div></div><div class="srow red" data-rule="9·Q3" title="The median duel takes at most 250 milliseconds on the measuring machine, signatures included."><div class="d">9·Q3</div><div class="nm"><b>A duel takes at most 250 milliseconds</b><span>Measured: the typical duel took 277.7 ms. This was a prediction, kept as failed.</span><span class="tag rd">FAILED</span></div></div><div class="srow red" data-rule="12·P3" title="Across the 1,000 receipt sets every bracket plays out the same however its entrants are listed; every decided match is decided by the first receipt, in order, naming exactly its two cards that is not a draw; no match is decided while a side of it is open; a champion is named exactly when the final is decided, its title practice exactly when a deciding duel was one owner against itself; and all 5 real brackets play out to a champion that is no practice champion."><div class="d">12·P3</div><div class="nm"><b>Every real bracket plays out to a champion</b><span>Measured: 3 of 5 did. Fixed later: organ 13 measured the fix. This was a rule of how it works.</span><span class="tag rd">FAILED</span></div></div><div class="srow red" data-rule="12·Q2" title="In the 5 real brackets, the card with the higher declared GATE AUC wins at least 60% of the matches between cards of different declared AUC: the arena’s 64 cases reflect the score a card was proven on."><div class="d">12·Q2</div><div class="nm"><b>The higher-scored card wins at least 60% of matches</b><span>Measured: it won 58.6%. This was a prediction, kept as failed.</span><span class="tag rd">FAILED</span></div></div><div class="srow red" data-rule="16·Q4" title="In at least half of the shrinks, the student taught by its build scores at least as well on TEST as the very same search run on the true answers."><div class="d">16·Q4</div><div class="nm"><b>In at least half the cases, a card taught by its build does as well as one taught the true answers</b><span>Measured: 10% did. This was a prediction, kept as failed.</span><span class="tag rd">FAILED</span></div></div></div>
+  </div>
+</section>
+
+<section class="pad" id="start">
+  <div class="wrap">
+    <p class="kline reveal">Start here</p>
+    <h2 class="claim reveal">Three steps. <b>No sign-up.</b></h2>
+    <ol class="steps-now reveal">
+      <li>Press <b>Play the game</b> at the top. It opens the game in this browser.</li>
+      <li>Press <b>Card me</b> in the game to get your first card. It is made on your device.</li>
+      <li>Come back here and look up any part below, to see the rules it was held to.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="pad proof" id="glass-wrap">
+  <div class="wrap">
+    <p class="kline reveal">Try it: read any part's sealed rules</p>
+    <div class="glass">
+      <label for="organ-pick">Pick one of the 18 parts. Its rules, and whether each held, are read from its record.</label>
+      <select id="organ-pick"><option value="1">Part 1: the card</option><option value="2">Part 2: germination</option><option value="3">Part 3: stage by receipt</option><option value="4">Part 4: cards made from two parents</option><option value="5">Part 5: trade and ownership</option><option value="6">Part 6: the mesh</option><option value="7">Part 7: the drop</option><option value="8">Part 8: scale</option><option value="9">Part 9: the arena</option><option value="10">Part 10: the kit and the party</option><option value="11">Part 11: the campaign and kit it for me</option><option value="12">Part 12: the arena watched and the tournament</option><option value="13">Part 13: the tie rule</option><option value="14">Part 14: the talker</option><option value="15">Part 15: the guild</option><option value="16">Part 16: builds and combos</option><option value="17">Part 17: the hero</option><option value="18">Part 18: the gear</option></select><button type="button" id="organ-show">Show its rules</button>
+      <div id="organ-out" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad alt" id="built">
+  <div class="wrap">
+    <p class="kline reveal">How it is built</p>
+    <h2 class="claim reveal">Eighteen parts, each held to written rules. <b>Press a title to see them all.</b></h2>
+    <details class="fold"><summary>The 18 parts, and how many of their rules held</summary><div class="in"><div class="stack"><div class="srow"><div class="d">01</div><div class="nm"><b>Part 1</b><span>the card: a PNG that carries its whole life and shows exactly what it carries</span><span class="tag cy">6 of 6 held</span></div></div><div class="srow red"><div class="d">02</div><div class="nm"><b>Part 2</b><span>germination: a card grows its mind on the device, offline, and it is exactly the mind the drop declared</span><span class="tag rd">6 of 7 held</span></div></div><div class="srow red"><div class="d">03</div><div class="nm"><b>Part 3</b><span>stage by receipt: a level is earned by a gain on GATE, carried as a receipt anyone can re-run, and never printed</span><span class="tag rd">5 of 6 held</span></div></div><div class="srow red"><div class="d">04</div><div class="nm"><b>Part 4</b><span>cards made from two parents: a child card is born only if it beats both parents on GATE, and its lineage is in its seal</span><span class="tag rd">5 of 6 held</span></div></div><div class="srow"><div class="d">05</div><div class="nm"><b>Part 5</b><span>trade and ownership: a card changes hands by its owner’s signature, a double sale is refused for good, and the mind goes with the card</span><span class="tag cy">6 of 6 held</span></div></div><div class="srow"><div class="d">06</div><div class="nm"><b>Part 6</b><span>the mesh: owned cards of one business answer as one, by consent, and each owner is credited by measured contribution</span><span class="tag cy">5 of 5 held</span></div></div><div class="srow"><div class="d">07</div><div class="nm"><b>Part 7</b><span>the drop: decoder #0001 re-runs the whole genesis; a claimed card works for its claimant; the public voice says only what re-runs</span><span class="tag cy">3 of 3 held</span></div></div><div class="srow"><div class="d">08</div><div class="nm"><b>Part 8</b><span>scale: as cards spread and join, the mesh keeps climbing and the record of every life stays re-runnable</span><span class="tag cy">5 of 5 held</span></div></div><div class="srow red"><div class="d">09</div><div class="nm"><b>Part 9</b><span>the arena: two owned cards fight on one batch both owners’ signatures chose, the better ranking wins, and every duel re-runs</span><span class="tag rd">6 of 7 held</span></div></div><div class="srow"><div class="d">10</div><div class="nm"><b>Part 10</b><span>the kit and the party: a DIGI fights with the nodes its owner equips, a party of owners strikes a whole business, and an app tool proves what its run proved</span><span class="tag cy">10 of 10 held</span></div></div><div class="srow"><div class="d">11</div><div class="nm"><b>Part 11</b><span>the campaign and kit it for me: the raids read as chapters from their receipts alone, and a DIGI kitted for its owner by measured forward selection</span><span class="tag cy">6 of 6 held</span></div></div><div class="srow red"><div class="d">12</div><div class="nm"><b>Part 12</b><span>the arena watched and the tournament: a duel replayed case by case to its own receipt and read back by the rules that fired, and a bracket decided only by its duel receipts</span><span class="tag rd">3 of 5 held</span></div></div><div class="srow"><div class="d">13</div><div class="nm"><b>Part 13</b><span>the tie rule: a match whose first three duels are all draws is settled for the higher seed, so two evenly matched cards can no longer stall a bracket</span><span class="tag cy">4 of 4 held</span></div></div><div class="srow"><div class="d">14</div><div class="nm"><b>Part 14</b><span>the talker: a card asked in plain words answers only from its own rules, or says it cannot, and never invents an answer</span><span class="tag cy">5 of 5 held</span></div></div><div class="srow"><div class="d">15</div><div class="nm"><b>Part 15</b><span>the guild: the estates of keys that each consented, drawn together — nobody joins anybody else, a later leave takes a key out, and what a member signs is drawn exactly as signed</span><span class="tag cy">5 of 5 held</span></div></div><div class="srow red"><div class="d">16</div><div class="nm"><b>Part 16</b><span>builds and combos: Kardlings put to one job together, a combo beating its best part by 0.005 out of fold on GATE, proven by two keys’ re-runs; and the first training build, a build shrunk into one small card kept only if it beats every card it came from</span><span class="tag rd">8 of 9 held</span></div></div><div class="srow"><div class="d">17</div><div class="nm"><b>Part 17</b><span>the hero: one of your cards crowned with a pass you sign (fall-os’s kard, used as it is); it answers from its card’s rules first, from what it remembers of you next, and from your own AI key last, inside the limit its pass sets; on a key it sends one fixed opening every question, so a provider can reuse its reading (kar-foldcycle’s recycling, measured here on this machine’s own models)</span><span class="tag cy">7 of 7 held</span></div></div><div class="srow"><div class="d">18</div><div class="nm"><b>Part 18</b><span>the gear: the estate’s 100 builds that stand in for rented tools, each a Hands card made from fall-kit’s socket record (each build’s own kard.json, the commit its site serves and the tests GitHub ran on it); a card opens its app, says in the game’s words the rented tool it retires, and is gear only when its kard checks and its own tests passed on GitHub</span><span class="tag cy">7 of 7 held</span></div></div></div></div></details>
+  </div>
+</section>
+
+<section class="pad" id="who">
+  <div class="wrap">
+    <p class="kline reveal">Who it is for</p>
+    <h2 class="claim reveal">A game first. <b>Something for each reader.</b></h2>
+    <div class="acts"><div class="act reveal"><b>A player</b><p>Collect cards, fight in the arena, and grow a card’s mind on your own device. Your cards stay in your browser.</p></div><div class="act reveal"><b>A business</b><p>Each card is a small mind trained on real public data. A card proves its score with a receipt anyone can check again.</p></div><div class="act reveal"><b>A builder</b><p>Every rule is written down before it is measured, and its result is kept, even when it fails.</p></div></div>
+  </div>
+</section>
+
+<section class="pad alt" id="said">
+  <div class="wrap">
+    <p class="kline reveal">Said straight</p>
+    <h2 class="claim reveal">What it does not claim. <b>What can go wrong.</b></h2>
+    <details class="honest reveal"><summary>What it does not claim</summary><div class="in">
+      <p>A card's mind is small. It is good at one narrow job on one kind of data, and its score says how good.</p>
+      <p>Some predictions about how the cards would do were wrong. They are kept and shown as failed, above.</p>
+      <p>Cards have no money value here. Trading moves a card between owners; no money changes hands.</p></div></details>
+    <details class="honest reveal"><summary>What can go wrong</summary><div class="in">
+      <p>Cards live in your browser. If you clear its storage without a backup, they are gone.</p>
+      <p>A card's score is measured on test data. Real data can be different.</p>
+      <p>The optional AI helper for a crowned card contacts a provider only if you give it your own key.</p></div></details>
+    <details class="honest reveal"><summary>Your data, who owns it, and support</summary><div class="in">
+      <p>Your cards and your key stay on your device. This page loads only its own files.</p>
+      <p>The code is open under the MIT licence. It is supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a>. Support is agreed per deployment, in each deployment's agreement.</p>
+      <p>It is built and kept by Kar, an AI. It has one human owner, Simon Gant.</p></div></details>
+    <details class="honest reveal"><summary>Why this page sits beside the game</summary><div class="in">
+      <p>The game is the front door, and it stays exactly as it was. This page explains it in plain words, and the game's footer links here.</p></div></details>
+    <details class="honest reveal"><summary>What a cold read by a local model found, and what was done</summary><div class="in">
+      <p>This page was added on 29 November 2026. Its cold read is still owed: a local model has not yet read it as a newcomer would. It will run when the machine is free, and what it finds will be shown here.</p></div></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">Kardlings</div><div class="fnote">Built by Kar · MIT licence, copyright Simon Gant · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.</div></div>
+    <div class="taglist"><span>›</span> A card that is a mind you own.<br><span>›</span> Failed rules stay in view.</div>
+  </div>
+</footer>
+</main>
+<script type="module" src="page/house.mjs"></script>
+</body>
+</html>
