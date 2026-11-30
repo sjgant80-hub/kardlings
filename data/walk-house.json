@@ -1,0 +1,51 @@
+{
+ "model": "qwen2.5:7b",
+ "at": "2026-11-30",
+ "page": "house.html",
+ "snapshotSha256": "7a248300f30f30ab9e2d2a1a1e1b86e08e4b146f25e78bebdf0607cdbbb09446",
+ "buyers": [
+  "the CFO of a 400-person firm",
+  "the CTO who also owns security",
+  "the COO who runs the teams that would use it",
+  "the owner-manager of a 12-person business with no technical staff"
+ ],
+ "parts": 2,
+ "readings": 8,
+ "points": [
+  {
+   "outcome": "fixed",
+   "point": "Parts 16 to 18 were unreadable: \"a combo beating its best part by 0.005 out of fold on GATE, proven by two keys' re-runs\", \"fall-os's kard, used as it is\", \"a card opens its app\" (all four readers).",
+   "why": "Each of the 18 parts now leads with a plain name, such as \"Cards working as a team must beat their best single member on held-back cases, checked by two people re-running it\", and links to its sealed wording, which is a record and is never edited. The part picker uses the plain names."
+  },
+  {
+   "outcome": "fixed",
+   "point": "\"A picture that carries a small mind, grown on real public data\" was too abstract (all four readers).",
+   "why": "The opening now says what it is: a picture file holding a small trained model, learned from real public data. \"Fight\" and \"get stronger\" now say what they mean: cards duel on the same test cases and level up only by scoring better."
+  },
+  {
+   "outcome": "fixed",
+   "point": "\"12 of 26 did\" read as a contradiction of the rule (CTO).",
+   "why": "It is a failed rule, shown in red. The row now says so in numbers: 12 of 26 did, short of the 13 that half needed."
+  },
+  {
+   "outcome": "fixed",
+   "point": "\"Its cold read is still owed\" (COO).",
+   "why": "The cold read has now run, and this section shows it, with its date."
+  },
+  {
+   "outcome": "not changed",
+   "point": "\"Move your pointer over the crystal\": is there an interactive element? (COO)",
+   "why": "There is: the crystal answers to the pointer and names the rule under it. The line already says what to do."
+  },
+  {
+   "outcome": "not changed",
+   "point": "What is a receipt or a sealed verdict? (COO, owner)",
+   "why": "The page already says: press \"receipt\" under a number to open the file it comes from; the sealed verdicts are that file."
+  },
+  {
+   "outcome": "not changed",
+   "point": "More on gameplay, data sources, security and support (several readers).",
+   "why": "This page explains what the game proves. The game itself is one link away, and the data, ownership and support section is already on the page. No claim was added that the records do not hold."
+  }
+ ]
+}

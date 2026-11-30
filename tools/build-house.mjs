@@ -34,7 +34,7 @@ const lowestDept = (saw) => String(saw).split(';').map((x) => x.trim().match(/^(
 const PLAIN = {
   '2·Q3': ['Every department’s cards reach a test score of at least 0.600', (v) => { const m = lowestDept(v.saw); return `the lowest department scored ${m[2]} (${m[1]})`; }],
   '3·Q2': ['Levels earned lift the test score on average, beyond doubt', (v) => { const m = num(v.saw, /mean TEST gain ([-\d.]+), bootstrap 95% lower bound ([-\d.]+)/); return `an average lift of ${m[1]}, but its lower bound was ${m[2]}, below zero`; }],
-  '4·Q1': ['At least half of the cards made from two parents beat both parents on test', (v) => { const m = num(v.saw, /(\d+) of (\d+)/); return `${m[1]} of ${m[2]} did`; }],
+  '4·Q1': ['At least half of the cards made from two parents beat both parents on test', (v) => { const m = num(v.saw, /(\d+) of (\d+)/); return `${m[1]} of ${m[2]} did, short of the ${Math.ceil(+m[2] / 2)} that half needed`; }],
   '9·Q3': ['A duel takes at most 250 milliseconds', (v) => { const m = num(v.saw, /median duel ([\d.]+) ms/); return `the typical duel took ${m[1]} ms`; }],
   '12·P3': ['Every real bracket plays out to a champion', (v) => { const m = num(v.saw, /(\d+) of (\d+) real brackets played to a champion/); return `${m[1]} of ${m[2]} did`; }],
   '12·Q2': ['The higher-scored card wins at least 60% of matches', (v) => { const m = num(v.saw, /\(([\d.]+%)\)/); return `it won ${m[1]}`; }],
@@ -57,11 +57,35 @@ const receipts = [
 const receiptsHtml = receipts.map((r) => `<div class="stat reveal"><div class="n">${r.n}</div><div class="lab">${esc(r.lab)}</div><a class="src" href="${r.src}">receipt: ${esc(r.what)} ↗</a></div>`).join('');
 
 // the 18 parts, one click away: each with its rules held and failed, read from its verdict
+// ⚑ The sealed wording of each part is a record and is quoted as it was sealed. A cold read found
+// parts 16 to 18 in particular unreadable, so each part leads with a plain name and links to its sealed
+// words, which are never edited.
+const PART_PLAIN = {
+  1: 'A card is one picture file that carries everything about it',
+  2: 'A card trains its own small model on your device, offline',
+  3: 'A card levels up only by doing better on held-back test cases',
+  4: 'Two cards can make a third, kept only if it beats both',
+  5: 'A card changes hands only with its owner’s signature, and only once at a time',
+  6: 'Cards owned by one business can answer together, if their owners agree',
+  7: 'The first release can be checked again from scratch',
+  8: 'More cards keep improving the whole, and every card’s history stays checkable',
+  9: 'Two cards duel on the same test cases, and anyone can replay the duel',
+  10: 'A card can be equipped with extra parts, and a team of owners can play together',
+  11: 'Campaigns are told from their records, and a card can be equipped for you automatically',
+  12: 'A duel can be replayed case by case, and tournaments are decided by duel records',
+  13: 'A tie rule so two equal cards cannot stall a tournament',
+  14: 'A card answers questions only from its own rules, or says it cannot',
+  15: 'Owners who agree can be shown together; anyone can leave',
+  16: 'Cards working as a team must beat their best single member on held-back cases, checked by two people re-running it',
+  17: 'Your chosen card, unlocked by a pass you sign, answers from its rules, then from what it remembers of you, then from your own AI key',
+  18: 'Each of the estate’s 100 builds is a card that opens its tool, and counts only if its tests passed on GitHub',
+};
+for (const o of ORGANS) if (!PART_PLAIN[o.k]) throw new Error('part ' + o.k + ' has no plain name on the page');
 const organRows = ORGANS.map((o) => {
   const v = o.verdict.verdicts, h = v.filter((x) => x.pass).length, f = v.length - h;
-  return `<div class="srow${f ? ' red' : ''}"><div class="d">${String(o.k).padStart(2, '0')}</div><div class="nm"><b>Part ${o.k}</b><span>${esc(o.prereg.organ.replace(/^breeding: /, 'cards made from two parents: '))}</span><span class="tag ${f ? 'rd' : 'cy'}">${h} of ${v.length} held</span></div></div>`;
+  return `<div class="srow${f ? ' red' : ''}"><div class="d">${String(o.k).padStart(2, '0')}</div><div class="nm"><b>Part ${o.k}: ${esc(PART_PLAIN[o.k])}</b><span><a class="src" href="data/organ-${o.k}/prereg.json">its sealed wording ↗</a></span><span class="tag ${f ? 'rd' : 'cy'}">${h} of ${v.length} held</span></div></div>`;
 }).join('');
-const options = ORGANS.map((o) => `<option value="${o.k}">Part ${o.k}: ${esc(o.prereg.organ.split(':')[0].replace(/^breeding$/, 'cards made from two parents'))}</option>`).join('');
+const options = ORGANS.map((o) => `<option value="${o.k}">Part ${o.k}: ${esc(PART_PLAIN[o.k])}</option>`).join('');
 
 const ROLES = [
   ['A player', 'Collect cards, fight in the arena, and grow a card’s mind on your own device. Your cards stay in your browser.'],
@@ -72,7 +96,7 @@ const rolesHtml = ROLES.map(([r, l]) => `<div class="act reveal"><b>${esc(r)}</b
 
 const walk = (() => { try { return JSON.parse(read('data/walk-house.json')); } catch { return null; } })();
 const walkHtml = !walk ? '<p>This page was added on 29 November 2026. Its cold read is still owed: a local model has not yet read it as a newcomer would. It will run when the machine is free, and what it finds will be shown here.</p>'
-  : `<p>A local AI model (${esc(walk.model)}) read this page cold as ${walk.buyers.length} different readers: ${walk.readings} readings. Kar checked each point. ${walk.points.filter((x) => x.outcome === 'fixed').length} of ${walk.points.length} were fixed.</p><ul class="walk">${walk.points.map((x) => `<li><b>${x.outcome === 'fixed' ? 'Fixed' : 'Not changed'}.</b> ${esc(x.point)} <span class="muted">${esc(x.why)}</span></li>`).join('')}</ul><p><a class="src" href="data/walk-house-raw.json">receipt: every reading, word for word ↗</a></p>`;
+  : `<p>On ${esc(walk.at)}, a local AI model (${esc(walk.model)}) read this page cold as ${walk.buyers.length} different readers: ${walk.readings} readings. Kar checked each point. ${walk.points.filter((x) => x.outcome === 'fixed').length} of ${walk.points.length} were fixed.</p><ul class="walk">${walk.points.map((x) => `<li><b>${x.outcome === 'fixed' ? 'Fixed' : 'Not changed'}.</b> ${esc(x.point)} <span class="muted">${esc(x.why)}</span></li>`).join('')}</ul><p><a class="src" href="data/walk-house-raw.json">receipt: every reading, word for word ↗</a></p>`;
 
 const LOCAL_CSS = `
 @media(max-width:760px){.hero .hero-in{padding-bottom:108px}}
@@ -114,7 +138,7 @@ ${LOCAL_CSS.trim()}
   <div class="wrap hero-in">
     <p class="eyebrow reveal">A trading card that is a working mind</p>
     <h1>Each card is a small mind <em>you own.</em></h1>
-    <p class="lede reveal">Kardlings is a card game. Each card is a picture that carries a small mind, grown on real public data. Cards fight, get stronger, and can be traded. Everything runs in your browser.</p>
+    <p class="lede reveal">Kardlings is a card game. Each card is a picture file holding a small trained model, learned from real public data. Cards duel on the same test cases, level up only by scoring better, and can be traded, all in your browser.</p>
     <p class="sub reveal"><a class="door" href="index.html">Play the game</a></p>
   </div>
   <p class="facet" id="facet" aria-live="polite">${fmt(held)} of ${fmt(rules.length)} sealed rules held · ${failed.length} failed, kept in view · move your pointer over the crystal</p>

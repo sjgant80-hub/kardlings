@@ -1,0 +1,82 @@
+{
+ "file": "house.html (the page as a visitor sees it)",
+ "model": "qwen2.5:7b",
+ "parts": 2,
+ "chars": 8532,
+ "started": "2026-11-30T10:37:51.112Z",
+ "personas": [
+  {
+   "key": "CFO",
+   "who": "the CFO of a 400-person firm",
+   "cares": "what it costs, what it saves, what it replaces, and what could go wrong with the numbers"
+  },
+  {
+   "key": "CTO",
+   "who": "the CTO who also owns security",
+   "cares": "how it works, what runs where, what data leaves, what it depends on, and what is not proven"
+  },
+  {
+   "key": "COO",
+   "who": "the COO who runs the teams that would use it",
+   "cares": "how people would use it day to day, how to roll it out, and what happens when it fails"
+  },
+  {
+   "key": "OWNER",
+   "who": "the owner-manager of a 12-person business with no technical staff",
+   "cares": "whether you can understand it, try it in ten minutes, and whether it is for you"
+  }
+ ],
+ "readings": [
+  {
+   "who": "CFO",
+   "part": 1,
+   "seconds": 301,
+   "reply": "- \"Kardlings is a card game. Each card is a picture that carries a small mind, grown on real public data.\" This statement is vague about how the \"small mind\" is generated and what kind of data is used. More details on the data sources and the process would be helpful.\n\n- \"Everything runs in your browser.\" While this is a positive feature, it doesn't explain how the game handles large datasets or complex computations. It would be good to know if there are any limitations or if the game can handle a large number of cards and duels efficiently.\n\n- \"12 of 26 did.\" This is a specific measurement, but it's not clear what \"did\" means in this context. More context or a definition of what constitutes a successful test would help.\n\n- \"Fixed later: organ 13 measured the fix.\" This is a bit unclear. It would be more helpful if the exact nature of the fix and how it was implemented were described in more detail."
+  },
+  {
+   "who": "CFO",
+   "part": 2,
+   "seconds": 204,
+   "reply": "- \"Kardlings put to one job together, a combo beating its best part by 0.005 out of fold on GATE, proven by two keys’ re-runs\" - What does \"out of fold on GATE\" mean? More context would be helpful.\n\n- \"A card crowned with a pass you sign (fall-os’s kard, used as it is)\" - What is \"fall-os\"? Is this a term specific to the product, and if so, what does it mean?\n\n- \"A card opens its app, says in the game’s words the rented tool it retires, and is gear only when its kard checks and its own tests passed on GitHub\" - What exactly is meant by \"opens its app\"? Does this imply the card has its own application or is it referring to some kind of in-game functionality?\n\n- \"Your data, who owns it, and support\" - It would be more convincing if there were specific details about data ownership and support policies, such as how long support is provided, what kind of support is included, and any terms or conditions related to data usage and ownership."
+  },
+  {
+   "who": "CTO",
+   "part": 1,
+   "seconds": 363,
+   "reply": "- \"Each card is a picture that carries a small mind, grown on real public data.\" This statement is vague about the nature and source of the \"real public data\" used to grow the \"small mind\" on each card. More details are needed to understand the data sources and how they are used.\n\n- \"Everything runs in your browser.\" While this is stated, it's not clear what \"everything\" encompasses. Are all game mechanics, data processing, and even some backend operations handled entirely in the browser? Clarification on the scope of browser-based operations would be helpful.\n\n- \"12·Q1 At least half of the cards made from two parents beat both parents on test Measured: 12 of 26 did.\" This result seems to contradict the rule itself, as it states \"at least half\" but only 46.15% (12/26) succeeded. This discrepancy needs explanation, especially if the rule is meant to be a guarantee.\n\n- \"12·Q2 The higher-scored card wins at least 60% of matches Measured: it won 58.6%.\" Similar to the previous point, this result does not meet the stated requirement. A 58.6% win rate is below the 60% threshold, which could be seen as a failure. The discrepancy should be addressed or the rule clarified."
+  },
+  {
+   "who": "CTO",
+   "part": 2,
+   "seconds": 189,
+   "reply": "- \"Kardlings put to one job together, a combo beating its best part by 0.005 out of fold on GATE\" - unclear what \"GATE\" refers to.  \n- \"A card's score is measured on test data. Real data can be different.\" - missing explanation on how this difference might impact the card's performance.  \n- \"The optional AI helper for a crowned card contacts a provider only if you give it your own key.\" - unclear what \"AI helper\" entails and how it functions.  \n- \"It will run when the machine is free, and what it finds will be shown here.\" - \"it\" is ambiguous, unclear if it refers to a local model or something else."
+  },
+  {
+   "who": "COO",
+   "part": 1,
+   "seconds": 173,
+   "reply": "- \"Kardlings is a card game. Each card is a picture that carries a small mind, grown on real public data.\" This is unclear. How does a picture carry a small mind? What kind of data is used to grow this \"small mind\"?\n\n- \"102 of 109 sealed rules held · 7 failed, kept in view · move your pointer over the crystal\" - What does \"move your pointer over the crystal\" mean? Is there an interactive element here that I'm missing?\n\n- \"receipt: the sealed verdicts ↗\" - What exactly is a \"sealed verdict\"? Is this a document or a specific type of data that I need to understand?\n\n- \"102 of 109 rules held, across 18 parts. Each was written down, with what would make it fail, before it was measured.\" - How were these rules written down? Were they written by the developers or by an external party? This detail is missing and could affect my trust in the process."
+  },
+  {
+   "who": "COO",
+   "part": 2,
+   "seconds": 91,
+   "reply": "- \"Kardlings put to one job together, a combo beating its best part by 0.005 out of fold on GATE, proven by two keys’ re-runs\" - What does \"out of fold on GATE\" mean? More context would be helpful.\n\n- \"A card's score is measured on test data. Real data can be different.\" - Can you provide an example of how real data might differ from test data to better understand the potential discrepancies?\n\n- \"The optional AI helper for a crowned card contacts a provider only if you give it your own key.\" - How does the AI helper use the key? What kind of information is exchanged between the provider and the card?\n\n- \"This page was added on 29 November 2026. Its cold read is still owed: a local model has not yet read it as a newcomer would.\" - When will the local model run the cold read, and how will you communicate the results to us?"
+  },
+  {
+   "who": "OWNER",
+   "part": 1,
+   "seconds": 317,
+   "reply": "- \"Kardlings is a card game. Each card is a picture that carries a small mind, grown on real public data.\" This is a bit abstract and unclear. How does a picture carry a \"small mind\"? Can you explain this more concretely?\n\n- \"Cards fight, get stronger, and can be traded.\" This is vague. How exactly do the cards \"fight\"? What does \"get stronger\" mean in this context? Are there specific rules or mechanics for these actions?\n\n- \"Everything runs in your browser.\" While this is good to know, it doesn't provide much detail on how to actually play or what the game entails. Could you provide more information on the gameplay mechanics?\n\n- \"Press ‘receipt’ under a number to open the file it comes from.\" This is a bit confusing. What exactly is a \"receipt\" in this context? How does pressing it open a file? Could you provide a clearer explanation or an example?"
+  },
+  {
+   "who": "OWNER",
+   "part": 2,
+   "seconds": 271,
+   "reply": "- \"Kardlings put to one job together, a combo beating its best part by 0.005 out of fold on GATE, proven by two keys’ re-runs\" - What does \"out of fold on GATE\" mean? Could you explain this in simpler terms?\n\n- \"A card crowned with a pass you sign (fall-os’s kard, used as it is)\" - What is \"fall-os\"? Is this a term I should know, or is it a typo?\n\n- \"A card opens its app, says in the game’s words the rented tool it retires, and is gear only when its kard checks and its own tests passed on GitHub\" - What does \"opens its app\" mean in this context? Does it mean the card itself has an app, or is it referring to something else?\n\n- \"Your cards and your key stay on your device. This page loads only its own files\" - How secure is this? Are there any measures in place to protect my cards and key from unauthorized access?"
+  }
+ ],
+ "finished": "2026-11-30T11:09:39.635Z",
+ "snapshotSha256": "7a248300f30f30ab9e2d2a1a1e1b86e08e4b146f25e78bebdf0607cdbbb09446",
+ "note": "The file field was a local path; it is replaced by the page name and the SHA-256 of the exact page the walk read. Every reading is as the tool wrote it."
+}
