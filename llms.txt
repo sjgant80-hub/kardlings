@@ -39,6 +39,8 @@ Architecture" (2025) and "NEXUS — Distributed Synthetic Intelligence" (2026) �
 
 Powered by the Konomi architecture, created by Thomas Frumkin. Supplier: AI Native Solutions (https://www.ai-nativesolutions.com).
 
+Draws on Distributed Synthetic Intelligence (DSI): Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "NEXUS — Distributed Synthetic Intelligence: Architecture, Ethics, and the GEP-Native Mind," 2026. Open Defensive Prior Art (Creative Commons).
+
 ## The hero
 
 A player's hero is one of their cards, crowned with a pass they sign (fall-os's kard format, vendored): which card, what it may do (talk; share what it remembers; use the player's own AI key) and the most of that key it may ever use. A question goes to the card's rules first (exact, offline), then to what it remembers of its player (facts from their own words, kept on the device), and only then to the player's own key (Anthropic, OpenAI, Google or OpenRouter) inside the limit. On a key it sends one fixed opening every question so the provider can reuse its reading; each answer says what was reused. The page's CSP allows only this site and those four providers. Kernel: src/hero.mjs (mutation-gated). Screen: ui/hero.js.
