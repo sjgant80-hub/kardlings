@@ -4,7 +4,7 @@
 // scripts/chrome.mjs).   openChrome({ headless, args, width, height }) → { page(url, { width, height, scale, mobile, touch }), close() }
 import { spawn } from 'node:child_process';
 import { createServer, get } from 'node:http';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,5 +81,7 @@ async function openOnce(opt) {
   };
   proc.unref();
   const close = async () => { try { const done = new Promise((r) => { ws.onclose = r; setTimeout(r, 2000).unref(); }); ws.close(); await done; } catch { /* closing */ } kill(); await sleep(900); try { rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 400 }); } catch { /* the browser may still hold it */ } };
-  return { page, close, version: ver.Browser };
+  /** files the page saves land in this folder; saved(match) waits for the next one whose name fits → its path */
+  const saves = async (into) => { mkdirSync(into, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: normalize(into) }); const had = new Set(readdirSync(into)); return async (match, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = readdirSync(into).find((n) => !had.has(n) && !/\.(crdownload|tmp)$/.test(n) && match.test(n)); if (f) { had.add(f); return join(into, f); } await sleep(80); } return null; }; };
+  return { page, close, saves, version: ver.Browser };
 }

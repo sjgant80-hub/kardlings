@@ -107,23 +107,27 @@ export function createGL(canvas) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
 
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const program = (vs, fs, name) => {
-    const p = gl.createProgram(), a = shader(gl.VERTEX_SHADER, vs), b = shader(gl.FRAGMENT_SHADER, fs);
-    gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(name + ': ' + (gl.getShaderInfoLog(a) || '') + (gl.getShaderInfoLog(b) || '') + (gl.getProgramInfoLog(p) || ''));
-    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (let k = 0; k < n; k++) { const i = gl.getActiveUniform(p, k); u[i.name] = gl.getUniformLocation(p, i.name); }
-    return { p, u, at: (k) => gl.getAttribLocation(p, k) };
-  };
+  // the twelve programs are handed over together and linked side by side; the first frame waits for them, the page does not
+  const late = gl.getExtension('KHR_parallel_shader_compile');
+  const program = (vs, fs, name) => { const p = gl.createProgram(), a = shader(gl.VERTEX_SHADER, vs), b = shader(gl.FRAGMENT_SHADER, fs); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return { p, a, b, name, u: {}, at: (k) => gl.getAttribLocation(p, k) }; };
   const P = { card: program(QUAD, CARD, 'card'), soft: program(QUAD, SOFT, 'soft'), lane: program(QUAD, LANE, 'lane'), floor: program(QUAD, FLOOR, 'floor'), rune: program(QUAD, RUNE, 'rune'), ring: program(QUAD, RING, 'ring'), beam: program(QUAD, BEAM, 'beam'),
     dot: program(DOT_V, DOT_F, 'dot'), text: program(TEXT_V, TEXT_F, 'text'), down: program(FULL, DOWN, 'down'), up: program(FULL, UP, 'up'), lens: program(FULL, LENS, 'lens') };
 
   // one unit quad for everything square
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]), gl.STATIC_DRAW);
-  const sheets = new Map(Object.values(P).filter((x) => x !== P.dot && x !== P.text).map((x) => { const v = gl.createVertexArray(), a = x.at('p'); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); return [x, v]; }));
+  let live = false, cut = false, sheets, dots, words; const lay = () => new Map(Object.values(P).filter((x) => x !== P.dot && x !== P.text).map((x) => { const v = gl.createVertexArray(), a = x.at('p'); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); return [x, v]; }));
   const stream = (x, fields, stride) => { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (const [n, size, off] of fields) { const a = x.at(n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, stride * 4, off * 4); } return { v, b, stride }; };
-  const dots = stream(P.dot, [['p', 3, 0], ['s', 1, 3], ['c', 4, 4]], 8), words = stream(P.text, [['p', 2, 0], ['u', 2, 2], ['c', 4, 4]], 8);
+  /** true once every program is linked; a program that will not link is an error, and the plain canvas takes over */
+  function open() {
+    const all = Object.values(P); if (late && all.some((x) => !gl.getProgramParameter(x.p, late.COMPLETION_STATUS_KHR))) return false;
+    for (const x of all) {
+      if (!gl.getProgramParameter(x.p, gl.LINK_STATUS)) throw new Error(x.name + ': ' + (gl.getShaderInfoLog(x.a) || '') + (gl.getShaderInfoLog(x.b) || '') + (gl.getProgramInfoLog(x.p) || ''));
+      const n = gl.getProgramParameter(x.p, gl.ACTIVE_UNIFORMS); for (let k = 0; k < n; k++) { const i = gl.getActiveUniform(x.p, k); x.u[i.name] = gl.getUniformLocation(x.p, i.name); }
+    }
+    sheets = lay(); dots = stream(P.dot, [['p', 3, 0], ['s', 1, 3], ['c', 4, 4]], 8); words = stream(P.text, [['p', 2, 0], ['u', 2, 2], ['c', 4, 4]], 8);
+    return (live = true);
+  }
 
   // ── textures ────────────────────────────────────────────────────────────────────────────────────────────────────────
   const texture = (min, mag) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
@@ -210,7 +214,7 @@ export function createGL(canvas) {
     },
     /** words: every line of the list in one go for each size of each face */
     texts(cam, o) {
-      const by = new Map();
+      if (!cut) return; const by = new Map();
       for (const w of o.list) { const [x, y, s] = w.z === undefined ? [w.x, w.y, 1] : project(cam, w.x, w.y, w.z), size = w.size * s, a = atlasOf(w.font || 'mono', size > 20); if (!by.has(a)) by.set(a, []); by.get(a).push([w, x, y, size]); }
       gl.useProgram(P.text.p); gl.bindVertexArray(words.v); gl.uniform2f(P.text.u.res, W, H);
       for (const [a, list] of by) {
@@ -234,11 +238,12 @@ export function createGL(canvas) {
     kind: 'webgl2', resize,
     get scale() { return scale; },
     get lost() { return lost; },
+    get live() { return live; },
     /** forget the letters (the faces they are cut from have loaded) */
-    letters() { for (const a of atlases.values()) gl.deleteTexture(a.t); atlases.clear(); },
+    letters() { cut = true; for (const a of atlases.values()) gl.deleteTexture(a.t); atlases.clear(); },
     /** one picture: { cam, t, board: [[what, item]], over: [[what, item]], lens: { dof, bloom, hush, focus } } */
     frame(v) {
-      if (lost) return;
+      if (lost || (!live && !open())) return;
       now = v.t; tidy(); gl.enable(gl.BLEND); over();
       gl.bindFramebuffer(gl.FRAMEBUFFER, T[0].f); gl.viewport(0, 0, T[0].w, T[0].h);
       for (const [what, o] of v.board) draw[what](v.cam, o);

@@ -135,11 +135,11 @@ export function createPanels(ctx) {
 
   // ── the page's own controls ─────────────────────────────────────────────────────────────────────────────────────────
   P.ready = () => {
-    $('#play').onclick = () => P.play(); fill($('#doors'), DOORS.map(([k, label]) => btn(label, () => P.show(k)))); $('#menu').onclick = () => (P.open === 'menu' ? P.close() : P.show('menu')); $('#sound').onclick = P.sound; $('#sound').classList.toggle('off', !E.st.play.sound);
+    $('#play').onclick = () => P.play(); $('#menu').onclick = () => (P.open === 'menu' ? P.close() : P.show('menu')); $('#sound').onclick = P.sound; $('#sound').classList.toggle('off', !E.st.play.sound);
     $$('[data-open]').forEach((b) => { b.onclick = () => P.show(b.dataset.open); }); $$('.panel .x').forEach((b) => { b.onclick = P.close; });
     const f = $('#file'); f.onchange = () => { P.take(f.files[0]); f.value = ''; };
     const over = (on) => document.body.classList.toggle('drop', on); addEventListener('dragover', (e) => { e.preventDefault(); over(true); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) over(false); }); addEventListener('drop', (e) => { e.preventDefault(); over(false); P.take(e.dataTransfer.files[0]); });
-    addEventListener('hashchange', () => P.link(location.hash)); setTimeout(P.prepare, 900);
+    addEventListener('hashchange', () => P.link(location.hash));
   };
   /** a link into the game: #card=N opens a card, #codex and the rest open their panel, old addresses still land */
   P.link = async (hash) => {

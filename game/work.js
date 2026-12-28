@@ -36,8 +36,8 @@ import { buildSigil, comboName } from '../vendor/pixelwhisperer/kards/build.mjs'
 import { bossSprite } from '../vendor/pixelwhisperer/kards/raid.mjs';
 import { generate } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
 import { sha256Hex } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs';
+import { json, bytesOf } from './files.js';
 
-const at = (p) => new URL('../' + p, import.meta.url), json = (p) => fetch(at(p)).then((r) => r.json()), bytesOf = async (p) => new Uint8Array(await (await fetch(at(p))).arrayBuffer());
 const no = (why) => ({ ok: false, why });
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((e) => { kept.delete(key); throw e; })); return kept.get(key); };
 

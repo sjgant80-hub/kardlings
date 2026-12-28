@@ -20,9 +20,9 @@ import { generate, exportPriv, importPriv } from '../vendor/dex-frontier/vendor/
 import { utf8, fromHex, canonical } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 import { sha256Hex } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs';
 import { setOfDomain } from './words.js';
+import { json } from './files.js';
 
 export const E = { me: null, hex: null, maker: null, man: null, vocab: null, admission: null, lines: new Map(), log: null, reg: null, tail: [], cards: new Map(), shown: new Map(), owns: [], hero: null, checked: new Set(), st: null, ready: null, whole: null };
-const json = (p) => fetch(p).then((r) => { if (!r.ok) throw new Error(p + ' did not load'); return r.json(); });
 
 // ── what this browser keeps ───────────────────────────────────────────────────────────────────────────────────────────
 let dbp = null;

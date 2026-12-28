@@ -13,8 +13,8 @@ import { debrief, carriedBy } from '../src/debrief.mjs';
 import { rerunMatch, needs } from '../src/matchproof.mjs';
 import { vocabOf } from '../src/talker.mjs';
 import { ruleOf, ruleOwn } from './words.js';
+import { json, bytesOf } from './files.js';
 
-const at = (p) => new URL('../' + p, import.meta.url), json = (p) => fetch(at(p)).then((r) => r.json());
 const base = Promise.all([json('drop/manifest.json'), json('data/vocab.json')]).then(([man, vocab]) => {
   const drop = [{ ...man.first, serial: 1 }, ...man.cards], by = new Map(drop.map((c) => [c.card, c]));
   return { drop, by, bar: Math.round(man.bar * 1e6), vocab };
@@ -28,11 +28,10 @@ function groundOf(key) {
   if (own.has(key)) return Promise.resolve(own.get(key));
   if (!Object.prototype.hasOwnProperty.call(SETS, key)) return Promise.reject(new Error('this sheet is not open in this browser'));
   if (!open.has(key)) open.set(key, (async () => {
-    const files = await Promise.all(Object.keys(SETS[key].files).map(async (f) => [f, new Uint8Array(await (await fetch(at('data/' + f))).arrayBuffer())]));
-    const g = await openSet(key, Object.fromEntries(files));
-    if (!g.ok) { open.delete(key); throw new Error(g.why); }
+    const files = await Promise.all(Object.keys(SETS[key].files).map(async (f) => [f, await bytesOf('data/' + f)])), g = await openSet(key, Object.fromEntries(files));
+    if (!g.ok) throw new Error(g.why);
     return g;
-  })());
+  })().catch((e) => { open.delete(key); throw e; }));
   return open.get(key);
 }
 

@@ -36,7 +36,8 @@ function memoryLines() {
 }
 async function addMemory(source, data, what, spot) {
   const p = parseExport(source, data); if (!p.ok) return fill(spot, el('p', { class: 'red' }, 'That could not be read: ' + p.why));
-  const found = extractFacts(p.turns), d = dedupe([...allFacts(), ...found.facts]); H.memory = bucket(d.facts).memory; H.stats = { conversations: ((H.stats && H.stats.conversations) || 0) + new Set(p.turns.map((t) => t.conversationId)).size, turns: ((H.stats && H.stats.turns) || 0) + p.turns.length, facts: d.facts.length };
+  const said = p.turns.map((t) => t.text).join('\n').toLowerCase(), whole = (f) => { const a = f.kind === 'identity' && ['a ', 'an ', 'the '].find((w) => said.includes(' ' + w + f.text.toLowerCase())); return a ? { ...f, text: a + f.text } : f; };   // "a plumber", as it was said
+  const found = extractFacts(p.turns), d = dedupe([...allFacts(), ...found.facts.map(whole)]); H.memory = bucket(d.facts).memory; H.stats = { conversations: ((H.stats && H.stats.conversations) || 0) + new Set(p.turns.map((t) => t.conversationId)).size, turns: ((H.stats && H.stats.turns) || 0) + p.turns.length, facts: d.facts.length };
   await save('hero-memory', { memory: H.memory, stats: H.stats }); await head(); show('Memory', what + ': ' + num(p.turns.length) + ' lines read here, ' + num(found.facts.length) + ' facts found, ' + num(d.facts.length) + ' kept. The file itself is not kept');
 }
 async function memFile(file, spot) {

@@ -1,14 +1,170 @@
-// sw.js — offline after the first visit. Network first (always the newest kernel when online), the cache when not; every
-// request is revalidated (cache: 'no-cache': a cheap 304 when nothing changed), so a returning visitor never runs a stale
-// module beside a fresh page. The datasets are cached the first time a card grows on them, so a card grows offline after.
-const CACHE = 'digi-card-v2';
-self.addEventListener('install', () => self.skipWaiting());
+// sw.js — the game with the network off, after one visit. The first visit keeps every file the game needs (the list and
+// its version are cut from the code by tools/shell-list.mjs). Online, every request is asked of the network again
+// (cache: 'no-cache', a cheap 304 when nothing moved), so nobody runs an old module beside a new page. A line that is down,
+// or takes longer than 2.5 seconds, is answered from what is kept, and the next requests are answered from there at once.
+// The larger records are fetched once the game is up.
+const VERSION = 'e84063b2856b';
+const CORE = [
+  'index.html',
+  'talk.html',
+  'game/game.css',
+  'game/first.js',
+  'icon.svg',
+  'manifest.webmanifest',
+  'game/main.js',
+  'game/engine.js',
+  'game/scene.js',
+  'game/gl.js',
+  'game/c2d.js',
+  'game/art.js',
+  'game/sound.js',
+  'game/match.js',
+  'game/panels.js',
+  'game/words.js',
+  'game/dom.js',
+  'src/dossier.mjs',
+  'src/registry.mjs',
+  'src/mind.mjs',
+  'src/drop.mjs',
+  'src/deck.mjs',
+  'src/campaign.mjs',
+  'src/raid.mjs',
+  'src/matchproof.mjs',
+  'src/hero.mjs',
+  'src/item.mjs',
+  'src/gear.mjs',
+  'src/copy.mjs',
+  'vendor/dex-frontier/vendor/living-seed/src/genome.mjs',
+  'vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs',
+  'vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs',
+  'vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs',
+  'game/files.js',
+  'game/cam.js',
+  'src/talker.mjs',
+  'src/run.mjs',
+  'src/season.mjs',
+  'game/cards.js',
+  'game/sheet.js',
+  'game/modes.js',
+  'game/hero.js',
+  'game/codex.js',
+  'vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs',
+  'vendor/dex-frontier/vendor/living-seed/src/germinate.mjs',
+  'vendor/dex-frontier/src/compose.mjs',
+  'vendor/dex-frontier/src/select.mjs',
+  'src/data.mjs',
+  'src/lane.mjs',
+  'src/tournament.mjs',
+  'src/kit.mjs',
+  'src/mesh.mjs',
+  'src/table.mjs',
+  'src/foe.mjs',
+  'vendor/fall-os/kard.mjs',
+  'src/cost.mjs',
+  'vendor/fall-kit/socket.mjs',
+  'src/arena.mjs',
+  'src/replay.mjs',
+  'src/guild.mjs',
+  'vendor/pixelwhisperer/kards/raid.mjs',
+  'src/learn.mjs',
+  'src/sandbox.mjs',
+  'src/teamcase.mjs',
+  'src/evidence.mjs',
+  'vendor/dex-frontier/vendor/living-seed/src/baseline.mjs',
+  'vendor/dex-frontier/src/silos.mjs',
+  'vendor/dex-frontier/src/fresh.mjs',
+  'vendor/dex-frontier/src/fresh2.mjs',
+  'vendor/dex-frontier/src/stats.mjs',
+  'src/match.mjs',
+  'vendor/fall-os/organs/estate.mjs',
+  'vendor/pixelwhisperer/kards/estate.mjs',
+  'vendor/pixelwhisperer/kards/kardart.mjs',
+  'vendor/pixelwhisperer/kards/ui.mjs',
+  'game/talk.js',
+  'vendor/fall-os/seed.mjs',
+  'game/play.js',
+  'src/debrief.mjs',
+  'game/work.js',
+  'src/build.mjs',
+  'src/earn.mjs',
+  'vendor/kcc-mesh/contrib.mjs',
+  'src/shrink.mjs',
+  'src/breed.mjs',
+  'src/card.mjs',
+  'src/sheet.mjs',
+  'src/carry.mjs',
+  'vendor/fallkard-forge/card.mjs',
+  'src/book.mjs',
+  'vendor/pixelwhisperer/kards/back.mjs',
+  'vendor/pixelwhisperer/kards/build.mjs',
+  'vendor/kcc-mesh/digi-gate.mjs',
+  'vendor/dex-frontier/vendor/living-seed/src/card.mjs',
+  'vendor/seed-laptop/src/parse/zip.mjs',
+  'vendor/seed-laptop/src/parse/xml.mjs',
+  'vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2',
+  'vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+  'vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2',
+  'drop/manifest.json',
+  'data/vocab.json',
+  'drop/admission.json',
+  'drop/log.json',
+  'registry/log.json',
+  'data/prices.lock.json',
+  'data/witness/receipt.json',
+  'vendor/sovereign-enterprise/data/basis.json',
+  'vendor/mint-an-app/catalogue-data.json',
+  'vendor/mint-an-app/mint-data.json',
+  'vendor/fall-kit/socket-kards.json',
+  'src/claims.mjs',
+  'decoder/v1/src/card.mjs',
+  'decoder/v1/src/data.mjs',
+  'decoder/v1/src/dossier.mjs',
+  'decoder/v1/src/drop.mjs',
+  'decoder/v1/src/mind.mjs',
+  'decoder/v1/src/registry.mjs',
+  'decoder/v1/vendor/dex-frontier/src/compose.mjs',
+  'decoder/v1/vendor/dex-frontier/src/fresh.mjs',
+  'decoder/v1/vendor/dex-frontier/src/fresh2.mjs',
+  'decoder/v1/vendor/dex-frontier/src/select.mjs',
+  'decoder/v1/vendor/dex-frontier/src/silos.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/baseline.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/card.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/genome.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/germinate.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs',
+  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs',
+  'decoder/v1/vendor/pixelwhisperer/kards/kardart.mjs',
+  'data/telco-churn.csv',
+  'data/online_shoppers_intention.csv',
+];
+const LATER = [
+  'data/credit-default.csv',
+  'data/adult.data',
+  'data/adult.test',
+  'data/bank-additional-full.csv',
+];
+const CACHE = 'kardlings-' + VERSION, SLOW = 2500, QUIET = 20000; let quiet = 0;   // until when the line is taken to be down
+const bare = (url) => { const u = new URL(url); u.search = ''; u.hash = ''; if (u.pathname.endsWith('/')) u.pathname += 'index.html'; return u.href; };
+const keep = async (f) => { const c = await caches.open(CACHE), url = bare(new URL(f, self.registration.scope)), r = await fetch(url, { cache: 'no-cache', credentials: 'same-origin' }); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(url, r); };
+
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil((async () => { const left = [...CORE]; await Promise.all(Array.from({ length: 8 }, async () => { while (left.length) await keep(left.shift()); })); })());
+});
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', (e) => {
+  if (e.data !== 'later') return;
+  e.waitUntil((async () => { const c = await caches.open(CACHE); for (const f of LATER) { if (!(await c.match(bare(new URL(f, self.registration.scope))))) await keep(f).catch(() => {}); } })());
+});
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request).then((m) => m || new Response('offline', { status: 503 }))));
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+  const key = bare(e.request.url), kept = () => caches.match(key), down = (r) => { if (r) quiet = Date.now() + QUIET; return r; };
+  e.respondWith((async () => {
+    if (Date.now() < quiet) { const r = await kept(); if (r) return r; }
+    const fresh = fetch(key, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {})); } return r; });
+    const slow = new Promise((go) => { setTimeout(go, SLOW); }).then(kept).then((r) => down(r) || fresh);
+    return Promise.race([fresh, slow]).catch(async () => down(await kept()) || new Response('This part of the game was not kept for offline play', { status: 503, headers: { 'content-type': 'text/plain' } }));
+  })());
 });

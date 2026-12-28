@@ -13,27 +13,30 @@ import { createPanels } from './panels.js';
 import { nameOf, deptOf, ruleOf } from './words.js';
 import { $ } from './dom.js';
 
-const ask = new URLSearchParams(location.search), canvas = $('#crystal'), body = document.body, root = document.documentElement;
+const ask = new URLSearchParams(location.search), body = document.body, root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || ask.has('calm');
 const sound = createSound();
 
 // ── the glass: the graphics card where there is one, a plain canvas where there is not ───────────────────────────────
-let glass = null, why = '';
-if (!ask.has('canvas')) { try { glass = createGL(canvas); } catch (e) { why = String(e.message || e); } }
-if (!glass) { const c = canvas.cloneNode(); canvas.replaceWith(c); glass = createC2D(c); }
-const stage = $('#crystal');
+let glass = null, stage = null;
+function plain() { const c = $('#crystal'), n = c.cloneNode(); c.replaceWith(n); glass = createC2D(n); }
+function glaze() {
+  if (!ask.has('canvas')) { try { glass = createGL($('#crystal')); } catch (e) { game.why = String(e.message || e); } }
+  if (!glass) plain(); hands();
+}
+function hands() { stage = $('#crystal'); game.glass = glass; hold(stage); size(); }
 
 const art = createArt({ work: (op, m) => import('./engine.js').then((x) => x.work(op, m)), factsOf: (id) => panels.factsOf(id), infoOf: (id) => infos.get(id) || panels.infoOf(id), makers: () => [E.me.pub, E.man.maker] });
 const scene = createScene({ art, sound, calm });
 const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : panels.over(r)) });
 const panels = createPanels({ scene, sound, art, match, start, home });
-const game = { E, scene, match, panels, art, sound, glass, why, start, home, times: { boot: performance.now() } };
+const game = { E, scene, match, panels, art, sound, glass, why: '', start, home, times: { boot: performance.now() } };
 window.kardlings = game;                                          // for the console, and for the checks that play it
 
 // ── size, and how sharp to draw: sharpness gives way before smoothness does ──────────────────────────────────────────
 let sharp = 1, slow = 0, seen = 0;
 function size() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); glass.resize(w, h, dpr, sharp); scene.resize(w, h);
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); if (glass) glass.resize(w, h, dpr, sharp); scene.resize(w, h);
   root.style.setProperty('--u', scene.L.u.toFixed(4)); body.classList.toggle('tall', scene.L.tall); match.hud();
 }
 addEventListener('resize', size);
@@ -46,7 +49,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) { last = now; return; }
   const dt = last ? (now - last) / 1000 : 1 / 60; last = now;
-  scene.step(dt); match.tick(); glass.frame(scene.list()); govern(dt); game.frames = (game.frames || 0) + 1;
+  scene.step(dt); match.tick(); govern(dt);
+  try { glass.frame(scene.list()); } catch (e) { if (glass.kind !== 'webgl2' || glass.live) throw e; game.why = String(e.message || e); plain(); hands(); }
+  if (glass.live !== false) { game.frames = (game.frames || 0) + 1; if (!game.times.glass) { game.times.glass = performance.now(); body.classList.add('lit'); } }
 }
 
 // ── the board behind the title: a real match, both sides played by the same rules ────────────────────────────────────
@@ -63,6 +68,7 @@ async function start(opts) {
 let down = null;
 const where = (e) => { const x = e.clientX, y = e.clientY; scene.pointer = [x, y]; return [x, y]; };
 const mine = () => match.live && !match.attract && !panels.open;
+function hold(stage) {
 stage.addEventListener('pointerdown', (e) => {
   const [x, y] = where(e); sound.start(); if (e.button) return;
   if (panels.open) { panels.close(); return; }
@@ -93,6 +99,7 @@ stage.addEventListener('pointerup', release);
 stage.addEventListener('pointercancel', () => { scene.fast(1); if (down && down.lifted) match.letGo(null); down = null; });
 stage.addEventListener('pointerleave', () => { if (!down && !match.held) scene.hover = null; });
 stage.addEventListener('contextmenu', (e) => { e.preventDefault(); if (down && down.lifted) { match.letGo(null); down = null; } });
+}
 
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
@@ -106,15 +113,22 @@ $('#end').addEventListener('click', () => match.end());
 $('#keep').addEventListener('click', () => match.keep([...scene.swap]));
 
 // ── open ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const wait = (ms) => new Promise((go) => { setTimeout(go, ms); });
+const painted = Promise.race([new Promise((go) => { requestAnimationFrame(() => setTimeout(go)); }), wait(400)]);   // a tab opened behind another never draws
 const fonts = Promise.all(['700 62px "JetBrains Mono"', '600 14px "JetBrains Mono"', '700 29px "Hanken Grotesk"', '500 19px "Hanken Grotesk"', 'italic 500 60px "Fraunces"'].map((f) => document.fonts.load(f))).catch(() => {});
-size(); requestAnimationFrame(frame);
 game.ready = (async () => {
-  await boot(); sound.set(E.st.play.sound); panels.ready(); game.times.ready = performance.now(); body.classList.add('open');
-  fonts.then(() => { glass.letters(); art.freshAll(); });
-  if (!(await panels.link(location.hash))) attract();
-  play('warm', { set: 'telco' });
+  play('warm', { set: 'telco' }); const opened = boot(); size();                    // the records and the state load while the title paints
+  await painted; glaze(); requestAnimationFrame(frame); Promise.race([fonts, wait(1500)]).then(() => { glass.letters(); art.freshAll(); });
+  await opened; sound.set(E.st.play.sound); panels.ready(); game.times.ready = performance.now(); body.classList.add('open');
+  if (window.early) { panels.play(); body.classList.remove('early'); $('#play').textContent = 'PLAY'; return true; }                                  // PLAY was pressed before the game was here
+  panels.prepare(); if (!(await panels.link(location.hash))) attract();
   return true;
 })();
 game.ready.catch((e) => { game.failed = String(e.message || e); match.say(game.failed, true); });
-if ('serviceWorker' in navigator && !ask.has('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
+/** play with the network off after one visit: kept once the board is up, the larger records a little later */
+async function keepOffline() {
+  await game.ready; await wait(2000); await navigator.serviceWorker.register('sw.js'); const on = await navigator.serviceWorker.ready; game.kept = true;
+  if (navigator.connection && navigator.connection.saveData) return; await wait(15000); on.active.postMessage('later');
+}
+if ('serviceWorker' in navigator && !ask.has('nosw')) keepOffline().catch(() => {});
 export { nameOf, deptOf, ruleOf };

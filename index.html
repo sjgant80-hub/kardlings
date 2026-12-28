@@ -21,6 +21,82 @@
 html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 </style>
 <link rel="stylesheet" href="game/game.css">
+<!-- load: tools/shell-list.mjs -->
+<link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2" crossorigin>
+<link rel="modulepreload" href="game/engine.js">
+<link rel="modulepreload" href="game/scene.js">
+<link rel="modulepreload" href="game/gl.js">
+<link rel="modulepreload" href="game/c2d.js">
+<link rel="modulepreload" href="game/art.js">
+<link rel="modulepreload" href="game/sound.js">
+<link rel="modulepreload" href="game/match.js">
+<link rel="modulepreload" href="game/panels.js">
+<link rel="modulepreload" href="game/words.js">
+<link rel="modulepreload" href="game/dom.js">
+<link rel="modulepreload" href="src/dossier.mjs">
+<link rel="modulepreload" href="src/registry.mjs">
+<link rel="modulepreload" href="src/mind.mjs">
+<link rel="modulepreload" href="src/drop.mjs">
+<link rel="modulepreload" href="src/deck.mjs">
+<link rel="modulepreload" href="src/campaign.mjs">
+<link rel="modulepreload" href="src/raid.mjs">
+<link rel="modulepreload" href="src/matchproof.mjs">
+<link rel="modulepreload" href="src/hero.mjs">
+<link rel="modulepreload" href="src/item.mjs">
+<link rel="modulepreload" href="src/gear.mjs">
+<link rel="modulepreload" href="src/copy.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/genome.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs">
+<link rel="modulepreload" href="game/files.js">
+<link rel="modulepreload" href="game/cam.js">
+<link rel="modulepreload" href="src/talker.mjs">
+<link rel="modulepreload" href="src/run.mjs">
+<link rel="modulepreload" href="src/season.mjs">
+<link rel="modulepreload" href="game/cards.js">
+<link rel="modulepreload" href="game/sheet.js">
+<link rel="modulepreload" href="game/modes.js">
+<link rel="modulepreload" href="game/hero.js">
+<link rel="modulepreload" href="game/codex.js">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/germinate.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/src/compose.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/src/select.mjs">
+<link rel="modulepreload" href="src/data.mjs">
+<link rel="modulepreload" href="src/lane.mjs">
+<link rel="modulepreload" href="src/tournament.mjs">
+<link rel="modulepreload" href="src/kit.mjs">
+<link rel="modulepreload" href="src/mesh.mjs">
+<link rel="modulepreload" href="src/table.mjs">
+<link rel="modulepreload" href="src/foe.mjs">
+<link rel="modulepreload" href="vendor/fall-os/kard.mjs">
+<link rel="modulepreload" href="src/cost.mjs">
+<link rel="modulepreload" href="vendor/fall-kit/socket.mjs">
+<link rel="modulepreload" href="src/arena.mjs">
+<link rel="modulepreload" href="src/replay.mjs">
+<link rel="modulepreload" href="src/guild.mjs">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/raid.mjs">
+<link rel="modulepreload" href="src/learn.mjs">
+<link rel="modulepreload" href="src/sandbox.mjs">
+<link rel="modulepreload" href="src/teamcase.mjs">
+<link rel="modulepreload" href="src/evidence.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/baseline.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/src/silos.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/src/fresh.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/src/fresh2.mjs">
+<link rel="modulepreload" href="vendor/dex-frontier/src/stats.mjs">
+<link rel="modulepreload" href="src/match.mjs">
+<link rel="modulepreload" href="vendor/fall-os/organs/estate.mjs">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/estate.mjs">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/kardart.mjs">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/ui.mjs">
+<link rel="preload" as="fetch" href="drop/manifest.json" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/vocab.json" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="drop/admission.json" crossorigin="anonymous">
+<!-- /load -->
 </head>
 <body>
 <main class="glass">
@@ -40,7 +116,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
     <p class="hook">In every other card game a 4/5 is a number someone typed. <b>Here it is measured.</b></p>
     <p class="won"><b>244 of 298</b> duels won with a kit, <b>133 of 272</b> without <small>(not fully blind: dry-run before the seal; see Proof)</small></p>
     <button id="play" type="button">PLAY</button>
-    <div class="row" id="doors"></div>
+    <div class="row" id="doors"><button class="b" type="button" data-open="campaign">Campaign</button><button class="b" type="button" data-open="arena">Arena</button><button class="b" type="button" data-open="raids">Raids</button><button class="b" type="button" data-open="cards">Cards</button><button class="b" type="button" data-open="sheet">Your sheet</button><button class="b" type="button" data-open="hero">Hero</button><button class="b" type="button" data-open="how">How it works</button></div>
   </section>
   <footer><span>Powered by the Konomi architecture, created by Thomas Frumkin.</span><span>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</span></footer>
 </main>
@@ -144,6 +220,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button></div>
 </section>
 <input type="file" id="file" class="mirror" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.png,.json" aria-label="Open a file" tabindex="-1">
+<script defer src="game/first.js"></script>
 <script type="module" src="game/main.js"></script>
 </body>
 </html>

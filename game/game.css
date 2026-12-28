@@ -69,8 +69,10 @@ body.keep #keepbar{display:flex}
 
 /* the title: one name, two lines, one button */
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(18px + 8px*var(--u));padding:20px 20px 9vh;text-align:center;transition:opacity .45s,visibility 0s .45s;background:radial-gradient(48% 56% at 50% 47%,rgba(2,7,12,.95),rgba(2,7,12,.74) 58%,rgba(2,7,12,.1));visibility:hidden;opacity:0;pointer-events:none}
-body.open:not(.playing) .title{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .45s}
-body.open.paneled:not(.playing) .title{opacity:0;visibility:hidden}
+body:not(.playing) .title{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .45s}
+body.paneled:not(.playing) .title{opacity:0;visibility:hidden}
+#crystal{opacity:0;transition:opacity .5s}body.lit #crystal{opacity:1}
+body.early #play{animation:none;filter:saturate(.7)}
 .title h1{font:700 clamp(36px,8.4vw,124px)/.95 var(--sans);letter-spacing:-.045em;margin:0;text-shadow:0 0 70px rgba(73,232,200,.35)}
 .hook{margin:0;font:500 clamp(15px,1.75vw,24px)/1.4 var(--sans);color:var(--soft);max-width:40ch}
 .hook b{color:var(--ink);font-weight:600}
