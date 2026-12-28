@@ -18,7 +18,7 @@ side at 844 × 390, 667 × 375 and 780 × 304. Its pictures were then looked at 
 | It showed six of seven cards and did not say so | “6 of your 7 cards” |
 | A card levelled or kitted in mid-match changed its number in your hand | The match keeps the card it was dealt, and says so |
 | A collection of one card sat in a panel made for twelve | The panel takes the width its cards need |
-| Four things the old page could do had no button | Shrink kit, Train all, strikes inside the guild’s code, Install |
+| Four things the old page could do had no button | Shrink kit, Level all up, strikes inside the guild’s code, Install |
 
 ## Eight readers
 
@@ -76,6 +76,10 @@ and with the network off it opened and played.
 | Rules in the records’ own words, which nobody would say: “contacted on a mobile is telephone”, “internet is none or dsl”, “relationship in the household is not not in family”, “repayment status in September > 0 months late” | “Called on a landline”, “no internet, or DSL”, “family role is not ‘not in family’”, “late in September”. A test says every cut of every column and reads it back |
 | On the face of a card nearly one rule in four was cut off at the edge: 979 of the 4,280 lines on the thousand cards | None is. The words are shorter, and a line that is still too long is written a little smaller |
 | The live page, played through on its first day: the end of a match somebody had sent ran 17 points over the foot of a phone held sideways under its browser’s bars. How long that panel is depends on the match, and the check had only met short ones | Four of your cards are listed there, the one that fell furthest first. The longest end a match can have is built and measured at every size |
+| Four cold readers on the finished build. The newcomer: “Which customers leave?” Leave what? The board never said whose records they are | It names the business beside its question: Phone company, Online shop, Bank, Census, Credit cards |
+| The player, on How to play: what is the +2.0 beside a rule, and who is “It” in “It says: left”? | The column is headed “points”, and the card is called by its name: “Torvi says: left” |
+| The seller: what does Train all do, which level is “A level needs 66.9”, and what coin? | Level all up, beside a card’s own Level up. “The next level needs 66.9”. A coin toss gets 50 |
+| On an upright phone “Tap any card to swap it” lay across the energy and behind End turn, and a rival with five cards or more reached into the words | The line has the row to itself while cards may be swapped, and the rival’s hand closes up instead of growing. A check looks at every word, button and card at six phone sizes |
 | The live page in a Chrome in daily use, on a laptop busy with other work: the board had softened itself to 0.71, on a graphics card that was idle. It went by the clock on the wall, which counts a busy processor too: 6 to 15 ms a picture, where the card needed 2 | It asks the card’s own stopwatch, and draws less finely only when the card is at work for half the time or more. A page slowed to an eighth stays sharp; 2560×1440 still settles at 0.84 |
 | On that same low screen How to play ran 10 points over, but only for a customer on whom five of the card’s six rules counted | It holds all six, and the check measures it with all six showing |
 | A second match chosen while the first was still being dealt, which takes seconds on a busy machine, ended at the title | The later one is dealt, and stays. Leaving in the middle of a deal brings the title once. The check asks for two at once |

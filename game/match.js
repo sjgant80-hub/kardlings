@@ -42,7 +42,7 @@ export function createMatch({ scene, sound, art, over }) {
     for (const id of Object.keys(r.cards)) art.fresh(id);
     const laid = scene.hand.map((id) => { const c = scene.cards.get(id), at = { x: c.x, y: c.y, z: c.z, rx: c.rx, ry: Math.PI, rz: c.rz, s: c.s }; scene.remove(id); return at; });
     scene.clear(); if (!scene.dust || scene.dust.rows !== r.crowd.rows) scene.fillDust(r.crowd.rows, r.crowd.yes);
-    const a = askOf(r.set); fill($('#ask'), el('b', {}, a.ask), el('span', {}, el('em', {}, el('i', { class: 'yes' }), a.yes), ' ', el('em', {}, el('i', {}), a.no)), el('span', { class: 'goal' }, 'hold 2 of 3 lanes to win')); $('#rival').textContent = opts.rival || ''; document.body.dataset.set = r.set;
+    const a = askOf(r.set); fill($('#ask'), el('b', {}, a.ask), el('span', { class: 'of' }, a.name), el('span', { class: 'sides' }, el('em', {}, el('i', { class: 'yes' }), a.yes), ' ', el('em', {}, el('i', {}), a.no)), el('span', { class: 'goal' }, 'hold 2 of 3 lanes to win')); $('#rival').textContent = opts.rival || ''; document.body.dataset.set = r.set;
     art.ready([...r.board.hand, ...Object.keys(r.cards)], 50);
     scene.foeHand = r.board.theirs; foes(r.board.theirs, true);
     scene.phase = 'keep'; scene.hand = []; hud();

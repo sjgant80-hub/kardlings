@@ -41,7 +41,7 @@
 | Business | The question | Rows | Judged on | It happened | Dataset | Licence |
 | --- | --- | ---: | ---: | ---: | --- | --- |
 | Phone company | Which customers leave? | 7,043 | 1,232 | 327 | IBM Telco Customer Churn | Apache-2.0 |
-| Online shop | Which visitors make a purchase? | 12,330 | 1,901 | 233 | Online Shoppers Purchasing Intention, DOI 10.24432/C5F88Q | CC BY 4.0 |
+| Online shop | Which visitors place an order? | 12,330 | 1,901 | 233 | Online Shoppers Purchasing Intention, DOI 10.24432/C5F88Q | CC BY 4.0 |
 | Bank | Which calls win a customer? | 41,188 | 7,208 | 812 | Bank Marketing, UCI, DOI 10.24432/C5K306 | CC BY 4.0 |
 | Census | Who has an income over 50K? | 48,842 | 8,140 | 1,960 | Adult, UCI, DOI 10.24432/C5XW20 | CC BY 4.0 |
 | Hospital | Who is back within 30 days? | 69,973 | 12,245 | 1,098 | Diabetes 130-US Hospitals for Years 1999–2008, UCI, DOI 10.24432/C5230J | CC BY 4.0 |
@@ -105,7 +105,7 @@
 
 ### How to read the number
 
-- Take one visitor who made a purchase and one who only looked
+- Take one visitor who placed an order and one who only looked
 - This mind puts them the right way round **92.3 times in 100**
 - **50 is a coin toss.** 100 is never wrong
 - It is the area under the ROC curve, times 100

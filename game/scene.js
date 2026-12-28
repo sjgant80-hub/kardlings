@@ -58,7 +58,7 @@ export function createScene({ art, sound, calm = false }) {
 
   const dims = (c) => { const a = c.side === 1 && c.zone === 'foe' ? L.foe : L.card; return { w: mix(a.w, L.token.w, c.f), h: mix(a.h, L.token.h, c.f) }; };
   /** where the opponent holds card k of n: a fan along the top; on a phone a small row between the question and the buttons */
-  S.foeAt = (k, n) => { if (L.tall) return [...pick(cam, W - 108 - (n - 1 - k) * 12 * L.u, 43, 10).slice(0, 2), 0]; const off = k - (n - 1) / 2; return [off * 46 * L.u, -H / 2 + 2 * L.u - Math.abs(off) * 2, off * -0.03]; };
+  S.foeAt = (k, n) => { if (L.tall) return [...pick(cam, W - 104 - (n - 1 - k) * Math.min(12, 36 / Math.max(1, n - 1)) * L.u, 43, 10).slice(0, 2), 0]; const off = k - (n - 1) / 2; return [off * 46 * L.u, -H / 2 + 2 * L.u - Math.abs(off) * 2, off * -0.03]; };
   /** where a card wants to be */
   function aim(c, k, n) {
     if (c.zone === 'hand') {

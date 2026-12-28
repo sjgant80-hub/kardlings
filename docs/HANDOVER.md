@@ -119,7 +119,7 @@ rule file it used is still here. Where its rooms went:
 | then | now |
 |---|---|
 | Fusion lab, Train it, Kit it for me, Shrink the build, Re-skin | a card’s own page: Level up, Kit it, Shrink kit, Fuse, New skin |
-| Work overnight | Cards → Train all: it searches whenever you are not in a match |
+| Work overnight | Cards → Level all up: it searches whenever you are not in a match |
 | Raids: copy my strikes, add a friend’s | the guild’s link carries each member’s best strikes, and every browser checks them on the records |
 | Arena: fight a friend’s challenge code | Challenge, at the end of any match: a link. Your friend sees your match checked, then plays the same deal. Or drop a friend’s card on the board and press Fight it |
 | The mesh, and its credits | a party at a world boss joins your cards by the same rule and credits each one’s share |

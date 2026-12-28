@@ -11,7 +11,7 @@ export const nameOf = (id) => { const n = parseInt(String(id).slice(0, 8), 16) |
 /** the six businesses as the board asks about them: the question, what a case that happened is called, and one that did not */
 export const ASKS = Object.freeze({
   telco: { name: 'Phone company', ask: 'Which customers leave?', yes: 'left', no: 'stayed' },
-  shop: { name: 'Online shop', ask: 'Which visitors make a purchase?', yes: 'purchased', no: 'only looked' },
+  shop: { name: 'Online shop', ask: 'Which visitors place an order?', yes: 'ordered', no: 'only looked' },
   bank: { name: 'Bank', ask: 'Which calls win a customer?', yes: 'subscribed', no: 'declined' },
   adult: { name: 'Census', ask: 'Who has an income over 50K?', yes: 'over 50K', no: 'under' },
   credit: { name: 'Credit cards', ask: 'Which clients miss a payment?', yes: 'missed it', no: 'paid' },

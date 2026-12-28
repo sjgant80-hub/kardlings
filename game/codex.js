@@ -20,8 +20,8 @@ export function codexViews({ P, sound }) {
   V.how = async (_, page) => {
     const spot = $('#trace', page), first = [...E.lines.values()].filter((l) => l.domain === 'telco-account').sort((a, b) => b.gate - a.gate)[0], a = askOf('telco');
     const go = async () => { if (busy) return; busy = true; const r = await work('trace', { set: 'telco', cards: [first.card], n: (at += 137) }); busy = false; if (!r.ok) return fill(spot, el('p', { class: 'red' }, r.why)); const place = Math.round((100 * r.below) / r.of), right = r.call === r.was;
-      return fill(spot, el('h3', {}, nameOf(first.card) + ' reads one customer'), el('ul', { class: 'rules' }, linesOf(r.rules).map((x) => el('li', { class: (x.up ? 'up' : 'down') + (x.on ? '' : ' off') }, x.say, el('b', {}, x.on ? (x.w > 0 ? '+' : '−') + Math.abs(x.w).toFixed(1) : '')))), el('div', { class: 'meter' }, el('i', { style: 'width:' + place + '%' })), el('p', { class: 'note' }, 'Likelier to leave than ' + place + ' of every 100'),
-        el('p', { class: 'big word ' + (right ? 'teal' : 'red') }, 'It says: ' + (r.call ? a.yes : a.no), el('small', {}, ' · what happened: ' + (r.was ? a.yes : a.no) + (right ? ' ✓' : ' ✗'))), el('div', { class: 'row' }, btn('Another customer', () => { sound.play('over'); go(); }))); };
+      return fill(spot, el('h3', { class: 'ends' }, nameOf(first.card) + ' reads one customer', el('span', {}, 'points')), el('ul', { class: 'rules' }, linesOf(r.rules).map((x) => el('li', { class: (x.up ? 'up' : 'down') + (x.on ? '' : ' off') }, x.say, el('b', {}, x.on ? (x.w > 0 ? '+' : '−') + Math.abs(x.w).toFixed(1) : '')))), el('div', { class: 'meter' }, el('i', { style: 'width:' + place + '%' })), el('p', { class: 'note' }, 'Likelier to leave than ' + place + ' of every 100'),
+        el('p', { class: 'big word ' + (right ? 'teal' : 'red') }, nameOf(first.card) + ' says: ' + (r.call ? a.yes : a.no), el('small', {}, ' · what happened: ' + (r.was ? a.yes : a.no) + (right ? ' ✓' : ' ✗'))), el('div', { class: 'row' }, btn('Another customer', () => { sound.play('over'); go(); }))); };
     fill(spot, el('p', { class: 'wait' }, 'Opening the records…')); go();
   };
 
