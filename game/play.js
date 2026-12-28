@@ -1,0 +1,136 @@
+// game/play.js — THE MATCH'S OWN WORKER. The table (src/table.mjs) lives here with its judge, so a measurement never
+// costs the board a frame: the page asks, plays its animation, and the number lands on the beat.
+//
+// The I/O shell of a match: it fetches records and the drop, remembers minds it has grown, and hands facts to the page.
+// Every decision, score, deal and foe move is a kernel's (src/), which is why the shell itself is not mutation-gated.
+import { SETS, openSet, ownGround } from '../src/data.mjs';
+import { organOf } from '../src/mind.mjs';
+import { layOut, move, peek, YOU, FOE } from '../src/table.mjs';
+import { viewOf as seatOf } from '../src/match.mjs';
+import { plan, swaps } from '../src/foe.mjs';
+import { poolOf } from '../src/deck.mjs';
+import { debrief, carriedBy } from '../src/debrief.mjs';
+import { rerunMatch, needs } from '../src/matchproof.mjs';
+import { vocabOf } from '../src/talker.mjs';
+import { ruleOf } from './words.js';
+
+const at = (p) => new URL('../' + p, import.meta.url), json = (p) => fetch(at(p)).then((r) => r.json());
+const base = Promise.all([json('drop/manifest.json'), json('data/vocab.json')]).then(([man, vocab]) => {
+  const drop = [{ ...man.first, serial: 1 }, ...man.cards], by = new Map(drop.map((c) => [c.card, c]));
+  return { drop, by, bar: Math.round(man.bar * 1e6), vocab };
+});
+
+// ── the records, opened once; an own table is opened from the text its owner dropped, which stays in this browser ──────
+const open = new Map(), own = new Map();
+function groundOf(key) {
+  if (own.has(key)) return Promise.resolve(own.get(key));
+  if (!Object.prototype.hasOwnProperty.call(SETS, key)) return Promise.reject(new Error('this sheet is not open in this browser'));
+  if (!open.has(key)) open.set(key, (async () => {
+    const files = await Promise.all(Object.keys(SETS[key].files).map(async (f) => [f, new Uint8Array(await (await fetch(at('data/' + f))).arrayBuffer())]));
+    const g = await openSet(key, Object.fromEntries(files));
+    if (!g.ok) { open.delete(key); throw new Error(g.why); }
+    return g;
+  })());
+  return open.get(key);
+}
+
+// ── a mind grown once stays grown: kept by the records it grew on, its recipe and its bar ─────────────────────────────
+const grown = new WeakMap();
+function grow(recipe, view, bar) {
+  if (!grown.has(view.y)) grown.set(view.y, new Map());
+  const kept = grown.get(view.y), key = recipe + '@' + bar;
+  if (!kept.has(key)) kept.set(key, organOf(recipe, view, bar));
+  return kept.get(key);
+}
+
+let table = null, book = null, words = '', turn = 0;
+const strip = (c) => c && { id: c.id, recipes: c.recipes, bar: c.bar };
+
+/** the foe's guest when you bring one: the drop's card nearest in strength from another business that opens quickly */
+async function answerTo(gate, set) {
+  const { drop } = await base, from = drop.filter((c) => ['telco', 'shop'].some((s) => s !== set && c.domain.startsWith(s + '-'))).sort((a, b) => Math.abs(a.gate - gate) - Math.abs(b.gate - gate) || a.serial - b.serial);
+  return from[0];
+}
+
+/** what the page may know of the board: everything but the foe's hand and what it means to play */
+function board() {
+  const s = table.state;
+  return { phase: s.phase, turn: s.turn, energy: s.energy, hand: s.hands[YOU], theirs: s.hands[FOE].length, left: s.decks.map((d) => d.length), result: s.result, fallen: s.fallen,
+    lanes: s.lanes.map((l, k) => ({ mine: l.sides[YOU], foe: l.sides[FOE], power: l.power, crowd: l.sides.map((units) => table.judge.crowd(k, units)) })) };
+}
+
+/** what every lane would read with each card in the hand added to it: ready before the card is picked up */
+function peeks() {
+  const s = table.state, mine = turn, out = {}, list = s.phase === 'play' ? [...s.hands[YOU]] : [];
+  const next = () => {
+    if (mine !== turn) return;                                   // the board has moved on
+    const card = list.shift();
+    if (!card) { self.postMessage({ on: 'peeks', peeks: out }); return; }
+    out[card] = s.lanes.map((l, k) => (l.sides[YOU].length > 2 ? null : { power: peek(table, YOU, k, card), crowd: table.judge.crowd(k, [...l.sides[YOU], { id: card, kept: table.cards[card].hearts }]) }));
+    setTimeout(next, 0);
+  };
+  next();
+}
+
+const facts = async () => {
+  const { by, vocab, drop } = await base, set = table.setup.set, voc = vocabOf(vocab, set), pool = poolOf(drop, set);
+  return Object.fromEntries(Object.entries(table.cards).map(([id, c]) => {
+    const line = by.get(id), peers = pool.filter((p) => p.domain === (line ? line.domain : c.depts[0])), v = c.on ? vocabOf(vocab, (table.grounds[c.on].ground.set)) : voc;
+    return [id, { id, gate: c.gate, cost: c.cost, hearts: c.hearts, depts: c.depts, guest: c.on > 0, serial: line ? line.serial : 0, better: peers.length ? peers.filter((p) => p.gate <= c.gate).length / peers.length : 1,
+      rules: c.rules.map((r) => ({ say: ruleOf(r, v), up: r.w > 0, w: r.w })) }];
+  }));
+};
+
+const ops = {
+  /** open a business and grow the drop's minds on it in small steps, so a deal is instant when it comes */
+  async warm({ set }) {
+    const [{ drop, bar }, g] = await Promise.all([base, groundOf(set)]), { viewOf } = await import('../src/data.mjs');
+    for (const c of drop.filter((x) => x.domain.startsWith(set + '-')).slice(0, 200)) { grow(c.recipe, viewOf(g, c.domain), bar / 1e6); await new Promise((r) => { setTimeout(r, 0); }); }
+    return { set };
+  },
+  async own({ key, text, opts }) { const g = ownGround(text, opts); if (!g.ok) return g; own.set(key, g); return { ground: g.id, rows: g.ds.gateRows.length }; },
+  /** lay a match out: { set, words, level, edge, mine: [card], guest: { card, from: a business or an own table } | null } */
+  async deal({ set, words: w, level, edge, mine = [], guest = null }) {
+    const { drop, bar } = await base, g = await groundOf(set), theirs = guest && (await answerTo(guest.gate, set));
+    const seats = [g, guest && (await groundOf(guest.from)), theirs && (await groundOf(theirs.domain.split('-')[0]))];
+    book = { drop, bar, grow, grounds: Object.fromEntries(seats.filter(Boolean).map((s) => [s.id, s])) };
+    const setup = { set, data: seats.map((s) => (s ? s.id : null)), words: w, level, edge: Boolean(edge), mine: mine.map(strip), guests: [strip(guest), theirs ? { id: theirs.card, recipes: [theirs.recipe], bar } : null] };
+    const t = layOut(setup, book);
+    if (!t.ok) return t;
+    table = t; words = w; turn++;
+    const ds = g.ds, crowd = ds.gateRows.length;
+    return { setup, cards: await facts(), board: board(), set, crowd: { rows: crowd, yes: ds.gateRows.reduce((s, i) => s + ds.y[i], 0) } };
+  },
+  move({ act }) {
+    const r = move(table, act);
+    if (!r.ok) return r;
+    table = r.table; turn++; setTimeout(peeks, 0);
+    return { events: r.events, board: board() };
+  },
+  /** a seat that plays itself, for the board behind the title: the sharp rule, from what your side can see */
+  auto({ level = 'sharp' }) {
+    const s = table.state, seat = seatOf(s, YOU);
+    if (s.phase === 'keep') return { acts: [{ do: 'keep', swap: swaps(seat, level) }] };
+    if (s.phase !== 'play') return { acts: [] };
+    const look = (lane, units, card) => table.judge.power(lane, [...units, { id: card, kept: 0 }].map((u) => ({ id: u.id, kept: Math.min(table.cards[u.id].hearts, u.kept || Infinity) })));
+    return { acts: [...plan(seat, level, words + '/you', look).map((p) => ({ do: 'play', ...p })), { do: 'end' }] };
+  },
+  /** how each of your cards did against the number printed on it */
+  async debrief() {
+    const { vocab } = await base, rows = debrief(table, YOU), best = carriedBy(rows), voc = (id) => vocabOf(vocab, table.grounds[table.cards[id].on].ground.set);
+    return { rows: rows.map((r) => ({ ...r, misled: r.misled && { ...r.misled, say: ruleOf(r.misled.rule, voc(r.id)) } })), carried: best && best.id, top: Math.max(...table.state.lanes.map((l) => l.power[YOU])) };
+  },
+  /** play a signed match again from its file */
+  async rerun({ receipt }) {
+    const { drop, bar } = await base, ids = needs(receipt), grounds = {};
+    for (const id of ids) { const key = id.startsWith('own:') ? [...own.keys()].find((k) => own.get(k).id === id) : id.split(':')[0]; grounds[id] = await groundOf(key); }
+    const t0 = performance.now(), r = await rerunMatch(receipt, { drop, bar, grounds, grow });
+    return r.ok ? { result: r.result, moves: receipt.acts.length, ms: Math.round(performance.now() - t0) } : r;
+  },
+};
+
+self.onmessage = async ({ data: m }) => {
+  let r;
+  try { r = Object.prototype.hasOwnProperty.call(ops, m.op) ? { ok: true, ...(await ops[m.op](m)) } : { ok: false, why: 'unknown work' }; } catch (e) { r = { ok: false, why: String((e && e.message) || e) }; }
+  self.postMessage({ n: m.n, r });
+};

@@ -64,6 +64,17 @@ export const PAIRS = [
   ['src/gear.mjs', ['test/gear.test.mjs']],
   ['src/teamcase.mjs', ['test/teamcase.test.mjs']],
   ['src/evidence.mjs', ['test/evidence.test.mjs']],
+  // the game: lanes, turns, decks, the foe, the table, its receipt, the debrief, the run, the season, your spreadsheet
+  ['src/lane.mjs', ['test/lane.test.mjs']],
+  ['src/match.mjs', ['test/match.test.mjs']],
+  ['src/deck.mjs', ['test/deck.test.mjs']],
+  ['src/foe.mjs', ['test/foe.test.mjs']],
+  ['src/table.mjs', ['test/table.test.mjs']],
+  ['src/matchproof.mjs', ['test/matchproof.test.mjs']],
+  ['src/debrief.mjs', ['test/debrief.test.mjs']],
+  ['src/run.mjs', ['test/run.test.mjs']],
+  ['src/season.mjs', ['test/season.test.mjs']],
+  ['src/sheet.mjs', ['test/sheet.test.mjs']],
 ];
 // imported (by the tests) it only lends hiddenSpans and PAIRS; run directly, it is the gate
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main();
