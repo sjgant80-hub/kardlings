@@ -1,0 +1,120 @@
+// game/main.js — the page's one entry: opens the board on the glass, runs the clock, and turns presses into plays.
+// One control scheme: drag a card to a lane. A tap and a tap, or two keys, do the same.
+//
+// The I/O shell (a canvas, a clock, a pointer), so not mutation-gated; tools/play-check.mjs plays it in Chrome.
+import { E, boot, play } from './engine.js';
+import { createScene } from './scene.js';
+import { createGL } from './gl.js';
+import { createC2D } from './c2d.js';
+import { createArt } from './art.js';
+import { createSound } from './sound.js';
+import { createMatch, infos } from './match.js';
+import { createPanels } from './panels.js';
+import { nameOf, deptOf, ruleOf } from './words.js';
+import { $ } from './dom.js';
+
+const ask = new URLSearchParams(location.search), canvas = $('#crystal'), body = document.body, root = document.documentElement;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || ask.has('calm');
+const sound = createSound();
+
+// ── the glass: the graphics card where there is one, a plain canvas where there is not ───────────────────────────────
+let glass = null, why = '';
+if (!ask.has('canvas')) { try { glass = createGL(canvas); } catch (e) { why = String(e.message || e); } }
+if (!glass) { const c = canvas.cloneNode(); canvas.replaceWith(c); glass = createC2D(c); }
+const stage = $('#crystal');
+
+const art = createArt({ work: (op, m) => import('./engine.js').then((x) => x.work(op, m)), factsOf: (id) => panels.factsOf(id), infoOf: (id) => infos.get(id) || panels.infoOf(id), makers: () => [E.me.pub, E.man.maker] });
+const scene = createScene({ art, sound, calm });
+const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : panels.over(r)) });
+const panels = createPanels({ scene, sound, art, match, start, home });
+const game = { E, scene, match, panels, art, sound, glass, why, start, home, times: { boot: performance.now() } };
+window.kardlings = game;                                          // for the console, and for the checks that play it
+
+// ── size, and how sharp to draw: sharpness gives way before smoothness does ──────────────────────────────────────────
+let sharp = 1, slow = 0, seen = 0;
+function size() {
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); glass.resize(w, h, dpr, sharp); scene.resize(w, h);
+  root.style.setProperty('--u', scene.L.u.toFixed(4)); body.classList.toggle('tall', scene.L.tall); match.hud();
+}
+addEventListener('resize', size);
+function govern(dt) {
+  if (seen++ < 90 || dt > 0.25) return; slow = slow * 0.96 + (dt > 0.0215 ? 0.04 : 0);
+  if (slow > 0.6 && sharp > 0.5) { sharp = Math.max(0.5, sharp * 0.84); slow = 0; seen = 0; size(); }
+}
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) { last = now; return; }
+  const dt = last ? (now - last) / 1000 : 1 / 60; last = now;
+  scene.step(dt); match.tick(); glass.frame(scene.list()); govern(dt); game.frames = (game.frames || 0) + 1;
+}
+
+// ── the board behind the title: a real match, both sides played by the same rules ────────────────────────────────────
+let rounds = 0;
+function attract() { body.classList.remove('playing'); return match.deal({ set: 'telco', words: 'title/' + (Date.now() >> 14) + '/' + rounds++, level: 'sharp', edge: false, mine: [], guest: null, attract: true }); }
+function home() { match.quit(); panels.close(); attract(); }
+/** open a match: { set, words, level, edge, mine, guest, rival, teach, mode } */
+async function start(opts) {
+  sound.start(); panels.close(); body.classList.add('playing'); game.times.press = performance.now();
+  const r = await match.deal(opts); if (r !== true) { body.classList.remove('playing'); attract(); } else game.times.dealt = performance.now(); return r;
+}
+
+// ── one hand on the board: press, drag, let go ───────────────────────────────────────────────────────────────────────
+let down = null;
+const where = (e) => { const x = e.clientX, y = e.clientY; scene.pointer = [x, y]; return [x, y]; };
+const mine = () => match.live && !match.attract && !panels.open;
+stage.addEventListener('pointerdown', (e) => {
+  const [x, y] = where(e); sound.start(); if (e.button) return;
+  if (panels.open) { panels.close(); return; }
+  if (!mine()) return;
+  if (scene.busy) { scene.fast(3.2); return; }
+  scene.touch = e.pointerType !== 'mouse'; const id = scene.handAt(x, y);
+  if (scene.phase === 'keep') { if (id) match.choose(id); return; }
+  if (scene.phase !== 'play') return;
+  if (id) { down = { id, x, y, at: performance.now(), lifted: false }; stage.setPointerCapture(e.pointerId); if (scene.touch) scene.hover = id; else down.lifted = match.lift(id); return; }
+  const lane = scene.laneAt(x, y); if (match.held && lane !== null) { match.toLane(lane); return; }
+  const token = scene.tokenAt(x, y); if (token) panels.token(token); else if (match.held) { match.held = null; scene.hover = null; }
+});
+stage.addEventListener('pointermove', (e) => {
+  const [x, y] = where(e); if (!mine()) { stage.style.cursor = ''; return; }
+  if (down) {
+    if (!down.lifted && scene.touch) { const h = scene.handAt(x, y); if (down.y - y > 26 && Math.abs(down.y - y) > Math.abs(down.x - x) * 0.7) down.lifted = match.lift(scene.hover || down.id); else if (h) { scene.hover = h; down.id = h; } }
+    if (down.lifted) match.over(scene.laneAt(x, y)); return;
+  }
+  const h = scene.busy ? null : scene.handAt(x, y), t = h ? null : scene.tokenAt(x, y);
+  if (h && h !== scene.hover) sound.play('over'); if (!match.held || h) scene.hover = h || t; stage.style.cursor = h || t ? 'pointer' : '';
+});
+const release = (e) => {
+  scene.fast(1); if (!down) return; const [x, y] = where(e), d = down; down = null;
+  const still = Math.hypot(x - d.x, y - d.y) < 9 && performance.now() - d.at < 420;
+  if (d.lifted) { if (still) { match.letGo(null); match.choose(d.id); } else match.letGo(scene.laneAt(x, y)); } else if (still) match.choose(d.id);
+};
+stage.addEventListener('pointerup', release);
+stage.addEventListener('pointercancel', () => { scene.fast(1); if (down && down.lifted) match.letGo(null); down = null; });
+stage.addEventListener('pointerleave', () => { if (!down && !match.held) scene.hover = null; });
+stage.addEventListener('contextmenu', (e) => { e.preventDefault(); if (down && down.lifted) { match.letGo(null); down = null; } });
+
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+  if (k === 'escape') { if (panels.open) panels.close(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
+  if (k === 'm') { panels.sound(); return; }
+  if (!mine()) { if ((k === 'enter' || k === ' ') && !match.live && !panels.open && e.target === body) $('#play').click(); return; }
+  if (scene.phase === 'keep') { if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]); else if (k === 'e') $('#keep').click(); return; }
+  if (k === 'e') match.end(); else if (k === 'h') { match.opts.teach = true; match.hint(); } else if (match.held && /^[1-3]$/.test(k)) match.toLane(+k - 1); else if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]);
+});
+$('#end').addEventListener('click', () => match.end());
+$('#keep').addEventListener('click', () => match.keep([...scene.swap]));
+
+// ── open ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const fonts = Promise.all(['700 62px "JetBrains Mono"', '600 14px "JetBrains Mono"', '700 29px "Hanken Grotesk"', '500 19px "Hanken Grotesk"', 'italic 500 60px "Fraunces"'].map((f) => document.fonts.load(f))).catch(() => {});
+size(); requestAnimationFrame(frame);
+game.ready = (async () => {
+  await boot(); sound.set(E.st.play.sound); panels.ready(); game.times.ready = performance.now(); body.classList.add('open');
+  fonts.then(() => { glass.letters(); art.freshAll(); });
+  if (!(await panels.link(location.hash))) attract();
+  play('warm', { set: 'telco' });
+  return true;
+})();
+game.ready.catch((e) => { game.failed = String(e.message || e); match.say(game.failed, true); });
+if ('serviceWorker' in navigator && !ask.has('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
+export { nameOf, deptOf, ruleOf };

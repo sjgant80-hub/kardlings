@@ -4,20 +4,32 @@
 // The I/O shell: it fetches, checks the cards it is handed (each is verified here before anything is measured) and
 // passes the kernels' own answers back. The key that signs a strike, a duel or a fusion comes with the job and is not kept.
 import { SETS, openSet, ownGround, viewOf, digest, departments } from '../src/data.mjs';
-import { organOf, searchOf, level, mindOf, seedsFor, rerun as rerunLevel, scoreRow } from '../src/mind.mjs';
+import { organOf, searchOf, level, mindOf, rerun as rerunLevel, scoreRow, answer, caseAt } from '../src/mind.mjs';
 import { verify, facts, issue, give, encode } from '../src/dossier.mjs';
 import { replay as replayLog, record, dossierOf, empty } from '../src/registry.mjs';
 import { checkDrop, decoderHash, themeOf, demoMaker } from '../src/drop.mjs';
 import { recipeOf, measure, signRerun, proofOf } from '../src/build.mjs';
+import { appsOf, verifyItem } from '../src/item.mjs';
+import { begin, releaseOfDrop, releaseOfCard, releaseOfItem, valuesOfClear, jobOf, gateFor, add } from '../src/earn.mjs';
+import { replay as replayRecord } from '../vendor/kcc-mesh/contrib.mjs';
+import { canonical } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 import { shrink, checkShrink } from '../src/shrink.mjs';
 import { breed, birthCheck } from '../src/breed.mjs';
 import { kitted, equip, kitChallenge, kitAccept, kitDuel } from '../src/kit.mjs';
 import { challenge, accept, duel } from '../src/arena.mjs';
 import { replay as framesOf } from '../src/replay.mjs';
-import { strike, partyStrike, partyOf } from '../src/raid.mjs';
+import { strike, partyStrike, partyOf, checkClear } from '../src/raid.mjs';
 import { consent } from '../src/mesh.mjs';
 import { cardOf, readCard } from '../src/card.mjs';
 import { bracketOf, playOut } from '../src/tournament.mjs';
+import { readSheet, drawRows, questionsOf, sayQuestion, planOf, tableOf, scoreSheet, OUTCOME } from '../src/sheet.mjs';
+import { scaleOf, withNote, noteOf } from '../src/carry.mjs';
+import { embed, read as chunks } from '../vendor/fallkard-forge/card.mjs';
+import { autoKit } from '../src/campaign.mjs';
+import { mindsOf, numberOf } from '../src/table.mjs';
+import { vocabOf } from '../src/talker.mjs';
+import { ruleOf, ruleOwn } from './words.js';
+import { bookOf } from '../src/book.mjs';
 import { paintArt, spriteOf, checkFacts, THEMES, RAR, PIXEL } from '../vendor/pixelwhisperer/kards/kardart.mjs';
 import { paintBack } from '../vendor/pixelwhisperer/kards/back.mjs';
 import { buildSigil, comboName } from '../vendor/pixelwhisperer/kards/build.mjs';
@@ -30,7 +42,7 @@ const no = (why) => ({ ok: false, why });
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((e) => { kept.delete(key); throw e; })); return kept.get(key); };
 
 /** a business by its name, or an own table by the text its owner dropped: { set } | { own: { text, opts } } */
-const groundOf = (m) => (m.own ? once('own:' + m.own.key, async () => { const g = ownGround(m.own.text, m.own.opts); if (!g.ok) throw new Error(g.why); return g; })
+const groundOf = (m) => (m.own ? once('own:' + m.own.key, async () => { if (!m.own.text) throw new Error('that sheet is not open in this worker'); const g = ownGround(m.own.text, m.own.opts); if (!g.ok) throw new Error(g.why); return g; })
   : once('set:' + m.set, async () => { const files = {}; for (const f of Object.keys(SETS[m.set].files)) files[f] = await bytesOf('data/' + f); const g = await openSet(m.set, files); if (!g.ok) throw new Error(g.why); return g; }));
 /** every card that arrives is checked here first */
 async function checked(list) {
@@ -62,7 +74,69 @@ function face({ facts: f, theme }) {
   return { px, back, w: LW, h: LH, bw: WW, bh: WH };
 }
 
+// ── the apps a hero can carry, from the estate's own records of them ────────────────────────────────────────────────────
+const apps = () => once('apps', async () => appsOf(await json('vendor/mint-an-app/catalogue-data.json'), await json('vendor/mint-an-app/mint-data.json')));
+const itemsOf = async (list) => { const a = list && list.length ? await apps() : null, out = []; for (const it of list || []) { const v = await verifyItem(it, a); if (!v.ok) throw new Error('an app does not check: ' + v.why); out.push(v); } return out; };
+/** what the record's gates read: the drop, and every card, app and party strike they are asked about */
+const gates = async (m, clears) => { const items = new Map(), genomes = new Map(m.cards.map((d, k) => ['digi:' + m.ids[k], d.genome])); for (const [k, v] of (await itemsOf(m.items)).entries()) items.set('item:' + v.id, m.items[k]); return gateFor({ manifest: await once('man', () => json('drop/manifest.json')), genomes, items, apps: await apps(), clears }); };
+
+// ── a spreadsheet as its owner saved it: read once, kept in this worker while they choose what to ask it ───────────────
+const sheets = new Map();
+function sheetOf(m) {
+  if (!sheets.has(m.key)) { const r = readSheet(m.text); if (!r.ok) throw new Error(r.why); sheets.clear(); sheets.set(m.key, { head: r.head, all: r.rows.length, rows: drawRows(r.rows) }); }
+  return sheets.get(m.key);
+}
+
 const ops = {
+  /** an Excel file as the text of the table in it */
+  async book(m) { const r = await bookOf(m.bytes); return r.ok ? { text: r.text, sheet: r.sheet } : r; },
+  /** a dropped sheet: its size, and the questions it can answer with the best guess first */
+  sheet(m) { const s = sheetOf(m), qs = questionsOf(s.head, s.rows); return { rows: s.all, used: s.rows.length, columns: s.head.length, questions: qs.map((q) => ({ q, say: sayQuestion(q) })) }; },
+  /** one question put to it: the measurements a mind will read, and the table they make */
+  plan(m) {
+    const s = sheetOf(m), p = planOf(s.head, s.rows, m.question); if (!p.ok) return p;
+    const text = tableOf(p, s.head, s.rows), opts = { target: OUTCOME, positive: 'yes', name: m.name }, g = ownGround(text, opts); if (!g.ok) return g;
+    const { ds } = g; return { plan: p, text, opts, ground: g.id, all: s.all, used: s.rows.length, grown: ds.fitRows.length, judged: ds.gateRows.length, sealed: ds.testRows.length, yes: ds.gateRows.reduce((n, i) => n + ds.y[i], 0) };
+  },
+  /** score a new sheet with the mind written in a card's note → the same sheet with a rank and a call on every row */
+  score(m) { const r = readSheet(m.text); if (!r.ok) return r; const s = scoreSheet(m.note.plan, m.note.mind, m.note.scale, r.head, r.rows); return s.ok ? { csv: s.csv, yes: s.yes, n: s.rows.length } : s; },
+  /** a card's own note, written from the sheet it grew on: its mind, how a sheet is read for it, the scale it ranks on */
+  async note(m) {
+    const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), live = x.organs.filter((o) => o.state === 'live'); if (!live.length) return no('no mind of this card is live on this sheet');
+    return { it: { card: v.id, data: g.id, gate: x.gate, name: g.ds.name, note: { title: m.title, plan: m.plan, mind: { organs: live.map((o) => ({ domain: o.domain, state: o.state, body: o.body })), coupling: x.coupling, threshold: x.threshold }, scale: scaleOf(g.ds.gateRows.map((i) => scoreRow(x, g, i))) } } };
+  },
+  /** what the table will print on a card: its measured number, a heart for every rule, and the rules in words */
+  async number(m) {
+    const g = await groundOf(m), voc = m.own ? null : vocabOf(await once('vocab', () => json('data/vocab.json')), m.set);
+    return { rows: g.ds.gateRows.length, cards: m.cards.map((c) => { const organs = mindsOf(c, g), rules = organs.flatMap((o) => o.body.rules).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id: c.id, gate: organs.length ? numberOf(organs, g) : null, hearts: rules.length, depts: organs.map((o) => o.domain), rules: rules.map((r) => ({ say: m.own ? ruleOwn(r, m.plan) : ruleOf(r, voc), up: r.w > 0, w: r.w, feat: r.feat })) }; }) };
+  },
+  /** the cards of yours that lift one card most, each tried and measured (src/campaign.mjs autoKit) */
+  async kitFor(m) { const g = await groundOf(m), [v, ...others] = await dossiers(m), r = autoKit(v, others, g); return r.ok ? { nodes: r.nodes, alone: r.alone, gate: r.gate, steps: r.steps } : r; },
+  async equip(m) { const [v, ...nodes] = await dossiers(m); return equip(m.keys, v, nodes, await itemsOf(m.items)); },
+  /** what a talk with a card reads: its mind, its business's own words, and the records its rules may name */
+  async talk(m) { const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), voc = vocabOf(await once('vocab', () => json('data/vocab.json')), m.set); return x.gate === null ? no('no mind of this card is live here') : { ctx: { mind: x, voc, features: g.ds.features, gate: x.gate, rows: g.ds.gateRows.length } }; },
+  /** one held-out case read by one card, rule by rule: what counted, the score, the call it makes, and what happened */
+  async trace(m) {
+    const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), i = g.ds.gateRows[m.n % g.ds.gateRows.length], voc = vocabOf(await once('vocab', () => json('data/vocab.json')), m.set), a = answer(x, caseAt(g, i)), same = (r) => a.fired.some((f) => f.feat === r.feat && f.op === r.op && f.v === r.v), all = g.ds.gateRows.map((k) => scoreRow(x, g, k));
+    return { rules: x.organs.filter((o) => o.state === 'live').flatMap((o) => o.body.rules).sort((p, q) => Math.abs(q.w) - Math.abs(p.w)).map((r) => ({ say: ruleOf(r, voc), up: r.w > 0, w: r.w, on: same(r) })), score: a.score, call: a.label === 1, was: g.ds.y[i] === 1, below: all.filter((s) => s < a.score).length, of: all.length };
+  },
+  /** the record of what you made and what your parties measured, brought up to date: every entry through its own gate */
+  async ledger(m) {
+    const man = await once('man', () => json('drop/manifest.json')), line = (id) => (man.first.card === id ? { ...man.first, serial: 1 } : man.cards.find((c) => c.card === id)); let l = m.ledger; if (!l) { const b = await begin(); if (!b.ok) return b; l = b.ledger; }
+    const drops = new Set(), want = (id) => { if (line(id) && !l.assets['digi:' + id]) drops.add(id); }, vs = await dossiers(m), made = vs.map((v, k) => ({ v, d: m.cards[k] })).filter((x) => x.v.maker === m.keys.pub), clears = new Map(), values = [], front = [];
+    for (const v of vs) if (v.maker === man.maker) want(v.id); for (const x of made) x.v.genome.parents.forEach(want);
+    for (const c of m.clears) {
+      const h = sha256Hex(canonical(c)), job = jobOf(c.set, h); if (Object.keys(l.values).some((k) => k.endsWith('|' + job))) continue; const g = await groundOf({ set: c.set }), list = [];
+      for (const v of vs) { const x = await consent(m.keys, v, partyOf(c.set)); if (x.ok) list.push({ v, consent: x.consent }); } const boss = m.bosses.find((b) => b.set === c.set), team = m.parties[h] || c.members.map((x) => x.card), field = team.map((id) => list.find((x) => x.v.id === id)).filter(Boolean);
+      if (!boss || !(await checkClear(c, boss, field, g)).ok) continue; clears.set(h, c); c.members.forEach((x) => want(x.card)); values.push(...(await valuesOfClear(c, m.at)).entries);
+    }
+    for (const id of drops) front.push((await releaseOfDrop(line(id))).entry);
+    for (const x of made.sort((a, b) => a.v.generation - b.v.generation)) { const r = await releaseOfCard(m.keys, x.d.genome, m.at); if (r.ok) front.push(r.entry); }
+    for (const it of m.items) { const r = await releaseOfItem(m.keys, it, await apps(), m.at); if (r.ok) front.push(r.entry); }
+    const r = await add(l, [...front, ...values], await gates(m, clears)); return { ledger: r.ledger, added: r.added, refused: r.refused, proved: [...clears.keys()] };
+  },
+  /** the record replayed from nothing: every signature and every gate again */
+  async relive(m) { const clears = new Map(m.clears.map((c) => [sha256Hex(canonical(c)), c])), t0 = performance.now(), r = await replayRecord(m.ledger.log, { gate: await gates(m, clears) }); return r.ok ? { same: r.ledger.head === m.ledger.head, n: m.ledger.log.length, ms: Math.round(performance.now() - t0) } : r; },
   /** replay the drop and every public give from nothing: each seal and signature, with the decoder the page itself runs */
   async drop() {
     const [man, log, pub] = await Promise.all([json('drop/manifest.json'), json('drop/log.json'), json('registry/log.json').catch(() => [])]), files = {}, t0 = performance.now();
@@ -93,6 +167,8 @@ const ops = {
     const g = await groundOf(m), domain = m.domain || g.ds.name, t0 = performance.now(), o = organOf(searchOf(domain, m.seed, m.grow), viewOf(g, domain), m.bar);
     return o.ok ? { fixed: o.fixed, gate: o.gate, state: o.state, rules: o.body.rules, ms: Math.round(performance.now() - t0) } : o;
   },
+  /** a level's receipt re-run: the mind it names, expressed on its records again */
+  async recheck(m) { return rerunLevel(m.receipt, await verify(m.dossier), m.k, m.dossier, { ground: await groundOf(m) }); },
   async level(m) { const g = await groundOf(m), [v] = await dossiers(m); return level(v, g, { domain: m.domain, seed: m.seed }); },
   async fuse(m) {
     const g = await groundOf(m), [a, b] = await dossiers(m), r = await breed(a, b, g, m.keys, { seed: 1 + a.receipts.length + b.receipts.length, name: m.name });
@@ -147,8 +223,13 @@ const ops = {
   async read(m) { const g = await groundOf(m), vs = await dossiers(m); return { rows: g.ds.gateRows.length, cards: vs.map((v) => { const x = mindOf(v, g); return { id: v.id, gate: x.gate, organs: x.organs.map((o) => ({ domain: o.domain, state: o.state, gate: o.gate, rules: o.body ? o.body.rules : [] })) }; }), departments: departments(g) }; },
   /** the score a grown mind gave each case it was judged on: what a new row is ranked against */
   async judged(m) { const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g); return { scores: g.ds.gateRows.map((i) => scoreRow(x, g, i)), mind: { organs: x.organs, coupling: x.coupling, threshold: x.threshold } }; },
-  async png(m) { const r = await cardOf(m.card, paintArt); return r.ok ? { png: r.png } : r; },
-  async readPng(m) { const r = await readCard(m.bytes, paintArt); return r.ok ? { dossier: r.dossier } : r; },
+  /** a card as a picture; it: the note to sign into it, sent: a note that came with it, passed on as it was signed */
+  async png(m) { const r = await cardOf(m.card, paintArt); if (!r.ok) return r; if (m.sent) return { png: embed(r.png, m.sent.payloadB64, m.sent.manifest) }; return m.it ? withNote(r.png, m.keys, m.it) : { png: r.png }; },
+  async readPng(m) {
+    const r = await readCard(m.bytes, paintArt); if (!r.ok) return r;
+    const n = await noteOf(m.bytes, { id: r.id, held: r.dossier.events.map((e) => e.to).concat(r.v.maker) }); if (!n.ok) return n;
+    if (!n.has) return { dossier: r.dossier, note: null }; const { manifest, payloadB64 } = chunks(m.bytes); return { dossier: r.dossier, note: n, sent: { manifest, payloadB64 } };
+  },
 };
 
 self.onmessage = async ({ data: m }) => {

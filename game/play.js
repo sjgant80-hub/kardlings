@@ -12,7 +12,7 @@ import { poolOf } from '../src/deck.mjs';
 import { debrief, carriedBy } from '../src/debrief.mjs';
 import { rerunMatch, needs } from '../src/matchproof.mjs';
 import { vocabOf } from '../src/talker.mjs';
-import { ruleOf } from './words.js';
+import { ruleOf, ruleOwn } from './words.js';
 
 const at = (p) => new URL('../' + p, import.meta.url), json = (p) => fetch(at(p)).then((r) => r.json());
 const base = Promise.all([json('drop/manifest.json'), json('data/vocab.json')]).then(([man, vocab]) => {
@@ -21,7 +21,9 @@ const base = Promise.all([json('drop/manifest.json'), json('data/vocab.json')]).
 });
 
 // ── the records, opened once; an own table is opened from the text its owner dropped, which stays in this browser ──────
-const open = new Map(), own = new Map();
+const open = new Map(), own = new Map(), plans = new Map();
+/** a rule in words: a business's own, or your sheet's */
+const sayer = (vocab, g) => { const voc = vocabOf(vocab, g.set), plan = plans.get(g.id); return (r) => (g.set === 'own' ? ruleOwn(r, plan) : ruleOf(r, voc)); };
 function groundOf(key) {
   if (own.has(key)) return Promise.resolve(own.get(key));
   if (!Object.prototype.hasOwnProperty.call(SETS, key)) return Promise.reject(new Error('this sheet is not open in this browser'));
@@ -73,31 +75,43 @@ function peeks() {
 }
 
 const facts = async () => {
-  const { by, vocab, drop } = await base, set = table.setup.set, voc = vocabOf(vocab, set), pool = poolOf(drop, set);
+  const { by, vocab, drop } = await base, pool = poolOf(drop, table.setup.set), says = table.grounds.map((g) => g && sayer(vocab, g.ground));
   return Object.fromEntries(Object.entries(table.cards).map(([id, c]) => {
-    const line = by.get(id), peers = pool.filter((p) => p.domain === (line ? line.domain : c.depts[0])), v = c.on ? vocabOf(vocab, (table.grounds[c.on].ground.set)) : voc;
+    const line = by.get(id), peers = pool.filter((p) => p.domain === (line ? line.domain : c.depts[0])), say = says[c.on];
     return [id, { id, gate: c.gate, cost: c.cost, hearts: c.hearts, depts: c.depts, guest: c.on > 0, serial: line ? line.serial : 0, better: peers.length ? peers.filter((p) => p.gate <= c.gate).length / peers.length : 1,
-      rules: c.rules.map((r) => ({ say: ruleOf(r, v), up: r.w > 0, w: r.w })) }];
+      rules: c.rules.map((r) => ({ say: say(r), up: r.w > 0, w: r.w })) }];
   }));
 };
 
+/** open what a match reads, grow every mind in it and lay the table → { ok, table, book, words, setup, g, set } */
+async function lay({ open: first = null, ...m }) {
+  // a card just grown is dealt into the opening hand: the first seed of a few that puts it there. The seed is on the receipt
+  for (let k = 0; first && k < 24; k++) { const t = await lay({ ...m, words: m.words + '/' + k }); if (!t.ok || t.table.state.hands[YOU].includes(first)) return t; }
+  const { set, words: w, level, edge, mine = [], guest = null, foe = null } = m;
+  // your rival's guest: the card somebody sent you, or the drop's answer to the guest you bring
+  const { drop, bar } = await base, g = await groundOf(set), answer = guest && !foe && (await answerTo(guest.gate, set)), theirs = foe || (answer && { id: answer.card, recipes: [answer.recipe], bar, from: answer.domain.split('-')[0] });
+  const seats = [g, guest && (await groundOf(guest.from)), theirs && (await groundOf(theirs.from))];
+  const b = { drop, bar, grow, grounds: Object.fromEntries(seats.filter(Boolean).map((s) => [s.id, s])) };
+  const setup = { set, data: seats.map((s) => (s ? s.id : null)), words: w, level, edge: Boolean(edge), mine: mine.map(strip), guests: [strip(guest), strip(theirs)] };
+  const t = layOut(setup, b);
+  return t.ok ? { ok: true, table: t, book: b, words: w, setup, g, set } : t;
+}
+
 const ops = {
+  /** grow the minds of a match before it is asked for, so the press that deals it is answered at once → its card ids */
+  async ahead(m) { const t = await lay(m); return t.ok ? { ids: [...t.table.state.hands[YOU], ...Object.keys(t.table.cards)] } : t; },
   /** open a business and grow the drop's minds on it in small steps, so a deal is instant when it comes */
   async warm({ set }) {
     const [{ drop, bar }, g] = await Promise.all([base, groundOf(set)]), { viewOf } = await import('../src/data.mjs');
     for (const c of drop.filter((x) => x.domain.startsWith(set + '-')).slice(0, 200)) { grow(c.recipe, viewOf(g, c.domain), bar / 1e6); await new Promise((r) => { setTimeout(r, 0); }); }
     return { set };
   },
-  async own({ key, text, opts }) { const g = ownGround(text, opts); if (!g.ok) return g; own.set(key, g); return { ground: g.id, rows: g.ds.gateRows.length }; },
+  async own({ key, text, opts, plan = null }) { const g = ownGround(text, opts); if (!g.ok) return g; own.set(key, g); plans.set(g.id, plan); return { ground: g.id, rows: g.ds.gateRows.length }; },
   /** lay a match out: { set, words, level, edge, mine: [card], guest: { card, from: a business or an own table } | null } */
-  async deal({ set, words: w, level, edge, mine = [], guest = null }) {
-    const { drop, bar } = await base, g = await groundOf(set), theirs = guest && (await answerTo(guest.gate, set));
-    const seats = [g, guest && (await groundOf(guest.from)), theirs && (await groundOf(theirs.domain.split('-')[0]))];
-    book = { drop, bar, grow, grounds: Object.fromEntries(seats.filter(Boolean).map((s) => [s.id, s])) };
-    const setup = { set, data: seats.map((s) => (s ? s.id : null)), words: w, level, edge: Boolean(edge), mine: mine.map(strip), guests: [strip(guest), theirs ? { id: theirs.card, recipes: [theirs.recipe], bar } : null] };
-    const t = layOut(setup, book);
-    if (!t.ok) return t;
-    table = t; words = w; turn++;
+  async deal(m) {
+    const t = await lay(m); if (!t.ok) return t;
+    const { setup, g, set } = t;
+    ({ table, book, words } = t); turn++;
     const ds = g.ds, crowd = ds.gateRows.length;
     return { setup, cards: await facts(), board: board(), set, crowd: { rows: crowd, yes: ds.gateRows.reduce((s, i) => s + ds.y[i], 0) } };
   },
@@ -117,8 +131,8 @@ const ops = {
   },
   /** how each of your cards did against the number printed on it */
   async debrief() {
-    const { vocab } = await base, rows = debrief(table, YOU), best = carriedBy(rows), voc = (id) => vocabOf(vocab, table.grounds[table.cards[id].on].ground.set);
-    return { rows: rows.map((r) => ({ ...r, misled: r.misled && { ...r.misled, say: ruleOf(r.misled.rule, voc(r.id)) } })), carried: best && best.id, top: Math.max(...table.state.lanes.map((l) => l.power[YOU])) };
+    const { vocab } = await base, rows = debrief(table, YOU), best = carriedBy(rows), say = (id) => sayer(vocab, table.grounds[table.cards[id].on].ground);
+    return { rows: rows.map((r) => ({ ...r, misled: r.misled && { ...r.misled, say: say(r.id)(r.misled.rule) } })), carried: best && best.id, top: Math.max(...table.state.lanes.map((l) => l.power[YOU])) };
   },
   /** play a signed match again from its file */
   async rerun({ receipt }) {

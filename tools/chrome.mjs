@@ -1,0 +1,85 @@
+// tools/chrome.mjs — one driver for every check that plays the page: the installed Google Chrome over the DevTools
+// protocol. Chrome only, never another browser; a throwaway profile deleted on close; the repository served on 127.0.0.1
+// only; nothing downloaded. Adapted from the estate's own drivers (live-weights scripts/browser.mjs and konomi-colony
+// scripts/chrome.mjs).   openChrome({ headless, args, width, height }) → { page(url, { width, height, scale, mobile, touch }), close() }
+import { spawn } from 'node:child_process';
+import { createServer, get } from 'node:http';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const CANDIDATES = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+export const browserPath = () => CANDIDATES.find((p) => existsSync(p) && /chrome/i.test(p) && !/edge/i.test(p)) || null;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.csv': 'text/csv', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.xml': 'application/xml', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8' };
+export const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+/** the repository on 127.0.0.1, as GitHub Pages serves it → { url, close } */
+export function serve(root = ROOT, port = 0) {
+  const srv = createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname); let f = normalize(join(root, path));
+    if (!f.startsWith(normalize(root)) || !existsSync(f)) { res.writeHead(404).end('not found'); return; }
+    if (statSync(f).isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) { res.writeHead(404).end('not found'); return; }
+    res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(f));
+  });
+  return new Promise((ok) => { srv.listen(port, '127.0.0.1', () => ok({ url: 'http://127.0.0.1:' + srv.address().port + '/', close: () => { srv.closeAllConnections?.(); srv.close(); } })); });
+}
+
+export async function openChrome(opt = {}) { for (let i = 0; ; i++) { try { return await openOnce(opt); } catch (e) { if (i >= 2) throw e; } } }
+async function openOnce(opt) {
+  const exe = browserPath(); if (!exe) throw new Error('no Google Chrome on this machine (set CHROME)');
+  const dir = mkdtempSync(join(tmpdir(), 'kardlings-chrome-')), W = opt.width || 1600, H = opt.height || 900;
+  const args = [...(opt.headless === false ? [] : ['--headless=new']), '--user-data-dir=' + dir, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking', '--disable-sync', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--hide-scrollbars', '--window-size=' + W + ',' + H, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ') : []), ...(opt.args || []), 'about:blank'];
+  const proc = spawn(exe, args, { stdio: 'ignore', windowsHide: true });
+  const kill = () => { if (process.platform === 'win32') spawn('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).unref(); else { try { proc.kill('SIGKILL'); } catch { /* gone */ } } };
+  let port = null;
+  for (let i = 0; i < 600 && !port; i++) { await sleep(100); try { port = readFileSync(join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch { /* not yet */ } }
+  if (!port) { kill(); throw new Error('Chrome did not start'); }
+  const ver = await new Promise((ok, no) => { get({ host: '127.0.0.1', port: +port, path: '/json/version', agent: false }, (r) => { let d = ''; r.on('data', (c) => (d += c)); r.on('end', () => ok(JSON.parse(d))); }).on('error', no); });
+  const ws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  let id = 0; const wait = new Map(), ears = new Map();
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { const w = wait.get(m.id); wait.delete(m.id); if (m.error) w.no(new Error(m.error.message)); else w.ok(m.result); } else if (m.method && ears.has(m.sessionId)) ears.get(m.sessionId)(m); };
+  const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const i = ++id; wait.set(i, { ok, no }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+  const page = async (url, o = {}) => {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), log = [], S = (method, params) => send(method, params, sessionId);
+    ears.set(sessionId, (m) => {
+      if (m.method === 'Runtime.consoleAPICalled') log.push({ kind: m.params.type, text: m.params.args.map((a) => (a.value !== undefined ? String(a.value) : a.description || '')).join(' ') });
+      else if (m.method === 'Runtime.exceptionThrown') log.push({ kind: 'exception', text: (m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description) || m.params.exceptionDetails.text });
+      else if (m.method === 'Log.entryAdded') log.push({ kind: m.params.entry.level, text: m.params.entry.text + (m.params.entry.url ? ' ' + m.params.entry.url : '') });
+      else if (m.method === 'Network.requestWillBeSent') log.push({ kind: 'request', text: m.params.request.url });
+    });
+    await S('Runtime.enable'); await S('Page.enable'); await S('Log.enable'); if (o.requests) await S('Network.enable');
+    await S('Emulation.setDeviceMetricsOverride', { width: o.width || W, height: o.height || H, deviceScaleFactor: o.scale || 1, mobile: Boolean(o.mobile) });
+    if (o.touch) await S('Emulation.setTouchEmulationEnabled', { enabled: true });
+    if (o.first) await S('Page.addScriptToEvaluateOnNewDocument', { source: o.first });
+    await S('Page.navigate', { url });
+    for (let i = 0; i < 400; i++) { const r = await S('Runtime.evaluate', { expression: 'document.readyState === "complete"', returnByValue: true }); if (r.result.value) break; await sleep(50); }
+    const evaluate = async (expression, ms = 60000) => {
+      let timer; const r = await Promise.race([S('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }), new Promise((_, no) => { timer = setTimeout(() => no(new Error('timeout: ' + expression.slice(0, 90))), ms); })]).finally(() => clearTimeout(timer));
+      if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text);
+      return r.result.value;
+    };
+    const mouse = (type, x, y, extra = {}) => S('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'mouse', ...extra });
+    const touch = (type, pts) => S('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
+    return {
+      eval: evaluate, log, send: S, sleep,
+      until: async (expression, ms = 30000, step = 60) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await evaluate(expression)) return true; await sleep(step); } return false; },
+      key: async (k) => { const code = k.length === 1 ? (/[0-9]/.test(k) ? 'Digit' + k : 'Key' + k.toUpperCase()) : k, n = { Enter: 13, Escape: 27, Tab: 9, ' ': 32 }[k] || (k.length === 1 ? k.toUpperCase().charCodeAt(0) : 0), text = k.length === 1 ? k : k === 'Enter' ? '\r' : undefined; await S('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key: k, code, windowsVirtualKeyCode: n, text }); await S('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: n }); },
+      move: (x, y) => mouse('mouseMoved', x, y, { buttons: 0, button: 'none' }), press: (x, y) => mouse('mousePressed', x, y), carry: (x, y) => mouse('mouseMoved', x, y), release: (x, y) => mouse('mouseReleased', x, y),
+      click: async (x, y) => { await mouse('mouseMoved', x, y, { buttons: 0, button: 'none' }); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); },
+      drag: async (x0, y0, x1, y1, steps = 10, ms = 12) => { await mouse('mouseMoved', x0, y0, { buttons: 0, button: 'none' }); await mouse('mousePressed', x0, y0); for (let i = 1; i <= steps; i++) { await mouse('mouseMoved', x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps); await sleep(ms); } await mouse('mouseReleased', x1, y1); },
+      finger: async (x0, y0, x1, y1, steps = 10, ms = 14) => { await touch('touchStart', [[x0, y0]]); for (let i = 1; i <= steps; i++) { await touch('touchMove', [[x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps]]); await sleep(ms); } await touch('touchEnd', []); },
+      tap: async (x, y) => { await touch('touchStart', [[x, y]]); await sleep(40); await touch('touchEnd', []); },
+      size: (w, h, mobile = false, scale = 1) => S('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile }),
+      shot: async (file) => { const r = await S('Page.captureScreenshot', { format: 'png' }); writeFileSync(file, Buffer.from(r.data, 'base64')); return file; },
+      pdf: async (file, p = {}) => { const r = await S('Page.printToPDF', { printBackground: true, preferCSSPageSize: true, ...p }); writeFileSync(file, Buffer.from(r.data, 'base64')); return file; },
+      drop: async (selector, files) => { const { root } = await S('DOM.getDocument'), { nodeId } = await S('DOM.querySelector', { nodeId: root.nodeId, selector }); await S('DOM.setFileInputFiles', { files, nodeId }); },
+      offline: (on) => S('Network.enable').then(() => S('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })),
+      close: () => send('Target.closeTarget', { targetId }),
+    };
+  };
+  proc.unref();
+  const close = async () => { try { const done = new Promise((r) => { ws.onclose = r; setTimeout(r, 2000).unref(); }); ws.close(); await done; } catch { /* closing */ } kill(); await sleep(900); try { rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 400 }); } catch { /* the browser may still hold it */ } };
+  return { page, close, version: ver.Browser };
+}

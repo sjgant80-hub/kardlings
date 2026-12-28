@@ -1,0 +1,88 @@
+// game/sheet.js — YOUR SPREADSHEET BECOMES A CARD. One drop, no form: the sheet is read, the likeliest question is asked
+// of it, minds grow on it side by side, and the best one's score on rows it never saw climbs until it is played.
+//
+// Nothing here sends anything anywhere: the file is opened in this page, read in a worker, kept in this browser.
+// Part of the I/O shell; reading, planning and scoring a sheet are src/sheet.mjs and src/book.mjs, growing is src/mind.mjs.
+import { E, work, sheetWork, each, seeds, mint, addSheet, homeAt, noteFor, lifeOf, keepState } from './engine.js';
+import { nameOf, pts, num, ruleOwn, ASKS } from './words.js';
+import { el, fill, btn, download, busy } from './dom.js';
+import { utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
+
+const BAR = 0.6, BIG = 40e6, ROUNDS = [[16, 4, 8], [16, 4, 8], [16, 4, 8], [24, 6, 12], [24, 6, 12], [32, 8, 24], [32, 8, 24], [40, 8, 30]];
+const NUMBER = /\.(numbers|ods|xls|pdf|docx?)$/i;
+
+export function sheetViews({ P, art, sound }) {
+  const V = {}; let job = null, catcher = null;
+
+  /** a file's own name as a card's: a title to read, and a short name to grow under that no other sheet has */
+  function called(file) {
+    const plain = String(file.name || 'sheet').replace(/\.[^.]*$/, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim() || 'My sheet', title = (plain.charAt(0).toUpperCase() + plain.slice(1)).slice(0, 24).trim();
+    let base = plain.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 18).replace(/-+$/, '') || 'sheet'; if (Object.prototype.hasOwnProperty.call(ASKS, base.split('-')[0])) base = 'my-' + base;
+    let name = base; for (let k = 2; E.owns.some((o) => o.name === name); k++) name = base + '-' + k; return { title, name };
+  }
+  /** a file as a sheet's text: a CSV as it is, a workbook as the table in it */
+  async function textOf(file) {
+    if (file.size > BIG) return { ok: false, why: 'This file is ' + Math.round(file.size / 1e6) + ' MB and the most read here is 40' }; const bytes = new Uint8Array(await file.arrayBuffer());
+    if (/\.xls[xm]$/i.test(file.name) || (bytes[0] === 80 && bytes[1] === 75)) return work('book', { bytes }); if (NUMBER.test(file.name)) return { ok: false, why: 'Save it as .xlsx or .csv, then drop that' };
+    return { ok: true, text: new TextDecoder().decode(bytes) };
+  }
+
+  // ── the door: drop a sheet, or try it on a real one ─────────────────────────────────────────────────────────────────
+  const drop = (label, on) => el('button', { type: 'button', class: 'dropzone', onclick: on }, el('b', {}, label), el('span', {}, 'CSV or Excel · or drop the file anywhere'));
+  V.sheet = async (arg) => {
+    if (arg && arg.file) return open(arg.file); if (job && job.live) return shown();
+    const kept = E.owns.map((o) => ({ o, v: [...E.cards.values()].map((c) => c.v).find((v) => (E.st.homes || {})[v.id] === o.key) })).filter((x) => x.v).slice(-3);
+    return [P.head('Your sheet becomes a card'), drop('Choose a spreadsheet', () => pick((f) => P.show('sheet', { file: f }))),
+      el('ul', { class: 'facts' }, el('li', {}, 'One row for each customer, order, call or machine'), el('li', {}, 'One column with two answers: churned, paid, renewed, failed'), el('li', {}, 'Its power is its score on rows it never saw'), el('li', {}, 'Read in this page. Nothing is uploaded: the page may only talk to itself')),
+      el('div', { class: 'row' }, btn('No file? Use a phone company’s 7,043 customers', async () => { const b = await (await fetch('data/telco-churn.csv')).blob(); P.show('sheet', { file: new File([b], 'phone customers.csv') }); }), kept.map(({ v }) => btn(nameOf(v.id) + ': ' + E.owns.find((o) => o.key === E.st.homes[v.id]).title, () => P.show('card', v.id))))];
+  };
+  V.sheet.wide = true;
+  function pick(then) { catcher = then; P.pickFile(); }
+  /** a file chosen or dropped while something here is waiting for one */
+  P.catch = (file) => { const c = catcher; catcher = null; if (c) c(file); return Boolean(c); };
+
+  async function open(file) {
+    if (job) job.live = false; const t = await textOf(file); if (!t.ok) return refused(t.why); const key = 'sheet/' + performance.now(), s = await sheetWork('sheet', { key, text: t.text }); if (!s.ok) return refused(s.why);
+    if (!s.questions.length) return refused('No column here has two answers with ten rows of each, so there is nothing to predict yet'); job = { key, ...called(file), ...s, at: 0, live: true }; ask(0); return [box];
+  }
+  const refused = (why) => [P.head('Not this one'), el('p', { class: 'red' }, why), el('div', { class: 'row' }, btn('Choose another', () => pick((f) => P.show('sheet', { file: f })), { class: 'go' }), btn('Close', P.close))];
+
+  // ── growing: a few minds side by side, then deeper ones, the best so far always ready to play ────────────────────────
+  async function ask(k) {
+    const j = job, turn = (j.turn = (j.turn || 0) + 1); Object.assign(j, { at: k, best: null, runs: [], over: false, id: null, plan: null }); draw();
+    const p = await sheetWork('plan', { key: j.key, question: j.questions[k].q, name: j.name }); if (j !== job || turn !== j.turn) return null; if (!p.ok) { j.why = p.why; j.over = true; draw(); return null; }
+    j.plan = p; j.why = ''; const own = { key: p.ground, text: p.text, opts: p.opts }, dice = seeds('kardlings/sheet/' + p.ground, ROUNDS.length); draw();
+    Promise.all(each('grow', ROUNDS.map(([population, elites, generations], n) => ({ own, seed: dice[n], grow: { population, elites, generations }, bar: BAR }))).map((q) => q.then((r) => { if (j !== job || turn !== j.turn || j.id) return; if (r.ok) { j.runs.push(r.gate); if (!j.best || r.gate > j.best.gate) { j.best = r; sound.play('keep', r.gate / 1e6); } } draw(); }))).then(() => { if (j === job && turn === j.turn && !j.id) { j.over = true; draw(); } });
+    return null;
+  }
+  const live = () => job && job.best && job.best.state === 'live', box = el('div', {});
+  function draw() { if (P.open === 'sheet') fill(box, view()); }
+  function shown() { fill(box, view()); return [box]; }
+  function view() {
+    const j = job, b = j.best, p = j.plan, q = j.questions[j.at].q, done = j.runs.length, say = j.why || (j.over && b && !live() ? 'Best mind: ' + pts(b.gate) + '. A card needs 60, so this column cannot be read from the rest yet. Ask it something else' : '');
+    return [P.head(j.title, num(j.rows) + ' rows · ' + j.columns + ' columns'),
+      el('div', { class: 'chips' }, j.questions.slice(0, 6).map((x, k) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === j.at), onclick: () => ask(k) }, x.say + '?'))),
+      el('div', { class: 'grow' }, el('p', { class: 'huge' + (live() ? ' on' : '') }, b ? pts(b.gate) : '50.0'), el('div', { class: 'meter', role: 'progressbar', 'aria-valuemin': '50', 'aria-valuemax': '100', 'aria-valuenow': b ? pts(b.gate) : '50' }, el('i', { style: 'width:' + Math.max(0, ((b ? b.gate : 500000) - 500000) / 5000) + '%' }), el('u', { style: 'left:20%' })), el('p', { class: 'note' }, say || (p ? done + ' of ' + ROUNDS.length + ' minds grown on ' + num(p.grown) + ' rows, scored on ' + num(p.judged) + ' others' : 'Reading…'))),
+      b ? el('ul', { class: 'rules' }, b.rules.slice().sort((x, y) => Math.abs(y.w) - Math.abs(x.w)).slice(0, 5).map((r) => el('li', { class: r.w > 0 ? 'up' : 'down' }, ruleOwn(r, p.plan)))) : null,
+      p && p.plan.out.length ? el('p', { class: 'note' }, 'Left out: ' + p.plan.out.slice(0, 3).map((o) => o.name + ' (' + o.why + ')').join(', ') + (p.plan.out.length > 3 ? ' and ' + (p.plan.out.length - 3) + ' more' : '')) : null,
+      el('div', { class: 'row' }, btn(j.id ? 'Sealing…' : 'Play it', () => seal(q, true), { class: 'go', disabled: !live() || j.id }), btn('Keep it', () => seal(q, false), { disabled: !live() || j.id }), btn('Another sheet', () => pick((f) => P.show('sheet', { file: f }))))];
+  }
+  /** the best mind so far, sealed as a card of yours */
+  async function seal(q, playNow) {
+    const j = job; if (j.id) return; j.id = 'sealing'; draw(); const p = j.plan, r = await mint(j.name, j.best.fixed); if (!r.ok) { j.id = null; draw(); return P.say(r.why, true); }
+    homeAt(r.id, p.ground); await addSheet({ key: p.ground, name: j.name, title: j.title, ask: j.questions[j.at].say, text: p.text, opts: p.opts, plan: p.plan }); j.live = false; job = null; art.fresh(r.id); await P.inform([r.id]); E.st.play.grew = (E.st.play.grew || 0) + 1; keepState();
+    P.say(nameOf(r.id) + ' is a card: ' + pts(j.best.gate)); if (playNow) P.playIt(r.id); else { P.show('card', r.id); P.prepare(); }
+  }
+
+  // ── a card at work: a new sheet, every row ranked and called ─────────────────────────────────────────────────────────
+  V.score = async (arg) => {
+    const own = typeof arg === 'string', n = own ? await noteFor(E.cards.get(arg).v) : null, note = own ? n && n.it && n.it.note : arg.note, name = own ? nameOf(arg) : arg.name, out = el('div', { class: 'out', role: 'status' }); if (!note) return [P.head('Score a sheet'), el('p', { class: 'red' }, (n && n.why) || 'Only a card grown on a sheet can score one')];
+    const run = async (file) => {
+      if (P.open !== 'score') await P.show('score', arg); const spot = document.querySelector('.panel.show .out') || out, t = await textOf(file); if (!t.ok) return P.failed(spot, t.why); const r = await busy(spot, 'Scoring every row', work('score', { text: t.text, note })); if (!r.ok) return P.failed(spot, r.why);
+      const save = () => download(utf8(r.csv), String(file.name).replace(/\.[^.]*$/, '') + '-scored.csv', 'text/csv'); save(); sound.play('land', 0.8); fill(spot, el('p', { class: 'big' }, num(r.yes), el('small', {}, ' of ' + num(r.n) + ' rows called yes')), el('ul', { class: 'facts' }, el('li', {}, 'Saved: your sheet with two new columns'), el('li', {}, 'Rank 0 to 100: how many cases it was judged on score lower'), el('li', {}, 'Sort by rank, start at the top')), el('div', { class: 'row' }, btn('Save again', save)));
+    };
+    P.scoring = run; const cols = [...new Set(note.plan.measures.map((m) => m.from))];
+    return [P.head(name + ' scores a sheet', note.title), drop('Choose the sheet to score', () => pick(run)), el('ul', { class: 'facts' }, el('li', {}, 'It reads ' + cols.slice(0, 6).join(', ') + (cols.length > 6 ? ' and ' + (cols.length - 6) + ' more' : '')), el('li', {}, 'Every row gets a rank and a yes or no'), el('li', {}, 'Done in this page: nothing is uploaded')), out, el('div', { class: 'row' }, own ? btn('Back', () => P.show('card', arg)) : btn('Close', P.close))];
+  };
+  return V;
+}

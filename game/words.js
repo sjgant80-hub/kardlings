@@ -31,7 +31,33 @@ export const num = (n) => Number(n).toLocaleString('en-GB');
 export const serialOf = (n) => '#' + String(n).padStart(4, '0');
 
 const short = (n) => { const x = Number(n); return Math.abs(x) >= 100 ? num(Math.round(x)) : String(Math.round(x * 100) / 100); };
+/** what reads oddly once a rule is cut short, said plainly; a unit its own name already gives is dropped */
+const PLAIN = [[/^no pays /, 'does not pay '], [/^no (born|on) /, 'not $1 '], [/^no a change/, 'no change'], [/^weekend$/, 'a weekend'], [/^no weekend$/, 'a weekday'], [/ \((?:the middle|999|-1 paid)[^)]*\)/, ''], [/ (?:a share )?from 0 to 1$/, ''], [/ (?:a code|an index|a quarterly rate)$/, ''], [/the last contact of a previous campaign/, 'the last campaign'], [/^internet service is/, 'internet is']];
+const plainly = (s) => PLAIN.reduce((t, [a, b]) => t.replace(a, b), s).replace(/^(.*?)( [≤>] -?[\d,.]+) (.+)$/, (all, what, n, unit) => (unit === 'years' || what.includes(unit.split(' ').pop()) ? what + n : all));
+/** a cut outside every value its column can hold never changes a score: it is armour, and it is called that */
+const SPARE = 'spare rule: ';
+function sideOf(rule, voc) {
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k), c = voc && own(voc.columns, rule.feat) ? voc.columns[rule.feat] : null, g = voc && !c ? Object.values(voc.groups || {}).find((x) => own(x.members, rule.feat)) : null;
+  if (!c && !g) return null; const at = g || c.kind === 'flag' || c.kind === 'tri' ? [0, 1] : c.kind === 'levels' ? Object.values(c.levels) : null; if (!at) return null;
+  if (rule.v >= Math.max(...at) || rule.v < Math.min(...at)) return SPARE + (g ? g.say + ' ' + g.members[rule.feat][0] : c.say);
+  if (!c || c.kind !== 'levels') return null; const up = rule.op === '>', on = Object.entries(c.levels).sort((a, b) => a[1] - b[1]).filter(([, v]) => (up ? v > rule.v : v <= rule.v)), steps = new Set(on.map(([, v]) => v)).size;
+  return steps > 3 ? c.say + (up ? ' from ' + on[0][0] + ' on' : ' up to ' + on[on.length - 1][0]) : null;   // a long list of levels is said by its end
+}
 /** a rule on one line, as the talker says it, cut to what fits a card: "tenure ≤ 12 months" */
-export const ruleOf = (rule, voc) => (voc ? sayRule(rule, voc) : 'when ' + rule.feat + (rule.op === '>' ? ' is above ' : ' is at or below ') + rule.v)
+export const ruleOf = (rule, voc) => sideOf(rule, voc) || plainly((voc ? sayRule(rule, voc) : 'when ' + rule.feat + (rule.op === '>' ? ' is above ' : ' is at or below ') + rule.v)
   .replace(/^when (?:the |it )?/, '').replace(' is at or below ', ' ≤ ').replace(' is above ', ' > ').replace(/-?\d+(?:\.\d+)?(?= |$)/g, short)
-  .replace(/ New Taiwan dollars/, ' TWD').replace(/ dollars a month/, ' a month').replace(/ \(no 0.*\)$/, '').replace(/^has no /, 'no ').replace(/^has /, '').replace(' ≤ 0.5', ' is no').replace(' > 0.5', ' is yes');
+  .replace(/ New Taiwan dollars/, ' TWD').replace(/ dollars a month/, ' a month').replace(/ \(no 0.*\)$/, '').replace(/^has no /, 'no ').replace(/^has /, ''));
+
+const dayOf = (n) => { const d = new Date(Math.round(n) * 86400000); return Number.isNaN(d.getTime()) ? String(n) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+/** a rule grown on your own sheet, in your sheet's words: how its measurement was read decides how it is said */
+export function ruleOwn(rule, plan) {
+  const m = plan && plan.measures.find((x) => x.name === rule.feat); if (!m) return ruleOf(rule, null);
+  if (m.read === 'is' && (rule.v >= 1 || rule.v < 0)) return SPARE + m.from;
+  if (m.read === 'is') return m.from + (rule.op === '>' ? ' is ' : ' is not ') + m.value;
+  return m.from + (m.read === 'date' ? (rule.op === '>' ? ' after ' : ' up to ') + dayOf(rule.v) : (rule.op === '>' ? ' > ' : ' ≤ ') + short(rule.v));
+}
+
+/** a column that stands for something the Equality Act 2010 protects, or null: said on every card that reads one */
+const KEPT = { gender: 'sex', female: 'sex', male: 'sex', SeniorCitizen: 'age', age: 'age', married: 'marriage', single: 'marriage', Partner: 'marriage', usBorn: 'race' };
+export const protectedOf = (feat) => KEPT[feat] || (/^race_/.test(feat) ? 'race' : /^(marital_|rel_)/.test(feat) ? 'marriage' : null)
+  || (/\b(gender|sex)\b/i.test(feat) ? 'sex' : /\bage\b|birth/i.test(feat) ? 'age' : /\b(race|ethnic\w*|nationality)\b/i.test(feat) ? 'race' : /\breligio\w*|faith\b/i.test(feat) ? 'religion' : /\bdisab\w*/i.test(feat) ? 'disability' : /\bpregnan\w*|maternity/i.test(feat) ? 'pregnancy' : /\bmarital|married\b/i.test(feat) ? 'marriage' : null);
