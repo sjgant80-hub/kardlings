@@ -3,9 +3,9 @@
 //
 // The I/O shell of a match: it fetches records and the drop, remembers minds it has grown, and hands facts to the page.
 // Every decision, score, deal and foe move is a kernel's (src/), which is why the shell itself is not mutation-gated.
-import { SETS, openSet, ownGround } from '../src/data.mjs';
+import { SETS, openSet, ownGround, viewOf } from '../src/data.mjs';
 import { organOf } from '../src/mind.mjs';
-import { layOut, move, peek, YOU, FOE } from '../src/table.mjs';
+import { layOut, move, peek, numberOf, YOU, FOE } from '../src/table.mjs';
 import { viewOf as seatOf } from '../src/match.mjs';
 import { plan, swaps } from '../src/foe.mjs';
 import { poolOf } from '../src/deck.mjs';
@@ -101,9 +101,14 @@ const ops = {
   async ahead(m) { const t = await lay(m); return t.ok ? { ids: [...t.table.state.hands[YOU], ...Object.keys(t.table.cards)] } : t; },
   /** open a business and grow the drop's minds on it in small steps, so a deal is instant when it comes */
   async warm({ set }) {
-    const [{ drop, bar }, g] = await Promise.all([base, groundOf(set)]), { viewOf } = await import('../src/data.mjs');
+    const [{ drop, bar }, g] = await Promise.all([base, groundOf(set)]);
     for (const c of drop.filter((x) => x.domain.startsWith(set + '-')).slice(0, 200)) { grow(c.recipe, viewOf(g, c.domain), bar / 1e6); await new Promise((r) => { setTimeout(r, 0); }); }
     return { set };
+  },
+  /** what the drop's cards print, read off the records this match already has open → { rows, cards } */
+  async number({ set, cards }) {
+    const [{ by, bar, vocab }, g] = await Promise.all([base, groundOf(set)]), say = sayer(vocab, g);
+    return { rows: g.ds.gateRows.length, cards: cards.map(({ id }) => { const { recipe, domain } = by.get(id), o = grow(recipe, viewOf(g, domain), bar / 1e6), rules = [...o.body.rules].sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id, gate: numberOf([o], g), hearts: rules.length, depts: [domain], rules: rules.map((r) => ({ say: say(r), up: r.w > 0, ...r })) }; }) };
   },
   async own({ key, text, opts, plan = null }) { const g = ownGround(text, opts); if (!g.ok) return g; own.set(key, g); plans.set(g.id, plan); return { ground: g.id, rows: g.ds.gateRows.length }; },
   /** lay a match out: { set, words, level, edge, mine: [card], guest: { card, from: a business or an own table } | null } */
@@ -136,9 +141,9 @@ const ops = {
   /** play a signed match again from its file */
   async rerun({ receipt }) {
     const { drop, bar } = await base, ids = needs(receipt), grounds = {};
-    for (const id of ids) { const key = id.startsWith('own:') ? [...own.keys()].find((k) => own.get(k).id === id) : id.split(':')[0]; grounds[id] = await groundOf(key); }
+    for (const id of ids) { const key = id.startsWith('own:') ? [...own.keys()].find((k) => own.get(k).id === id) : id.split(':')[0]; if (!key) throw new Error('A card grown on somebody’s own sheet played in this match. Open that card here first, saved with its rows, then drop this again'); grounds[id] = await groundOf(key); }
     const t0 = performance.now(), r = await rerunMatch(receipt, { drop, bar, grounds, grow });
-    return r.ok ? { result: r.result, moves: receipt.acts.length, ms: Math.round(performance.now() - t0) } : r;
+    return r.ok ? { result: r.result, top: Math.max(...r.table.state.lanes.map((l) => l.power[YOU])), moves: receipt.acts.length, ms: Math.round(performance.now() - t0) } : r;
   },
 };
 

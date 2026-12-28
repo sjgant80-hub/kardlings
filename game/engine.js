@@ -19,26 +19,31 @@ import { seal } from '../vendor/dex-frontier/vendor/living-seed/src/genome.mjs';
 import { generate, exportPriv, importPriv } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
 import { utf8, fromHex, canonical } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 import { sha256Hex } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs';
-import { setOfDomain } from './words.js';
+import { vocabOf } from '../src/talker.mjs';
+import { setOfDomain, ruleOf, ruleOwn } from './words.js';
 import { json } from './files.js';
 
 export const E = { me: null, hex: null, maker: null, man: null, vocab: null, admission: null, lines: new Map(), log: null, reg: null, tail: [], cards: new Map(), shown: new Map(), owns: [], hero: null, checked: new Set(), st: null, ready: null, whole: null };
 
 // ── what this browser keeps ───────────────────────────────────────────────────────────────────────────────────────────
-let dbp = null;
-const db = () => (dbp ||= new Promise((res, rej) => { const r = indexedDB.open('digi-card', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+let dbp = null, held = null;
+const db = () => (dbp ||= new Promise((res, rej) => { const r = indexedDB.open('digi-card', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(held = r.result); r.onerror = () => rej(r.error); }));
 const kv = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); };
 export const load = (k) => kv('readonly', (s) => s.get(k)).catch(() => undefined);
 export const save = (k, v) => kv('readwrite', (s) => s.put(v, k)).then(() => true, () => false);
 export const forget = (k) => kv('readwrite', (s) => s.delete(k)).catch(() => undefined);
 let saving = 0;
 /** progress, written once the moment has passed */
-export const keepState = () => { clearTimeout(saving); saving = setTimeout(() => save('game', E.st), 250); };
+export const keepState = () => { clearTimeout(saving); saving = setTimeout(keepNow, 250); };
+const keepNow = () => { clearTimeout(saving); saving = 0; save('game', E.st); };
+/** a tab closed inside that moment loses nothing: written there and then, and committed before the page is gone */
+const keepLast = () => { if (!saving || !held) return; clearTimeout(saving); saving = 0; try { const t = held.transaction('kv', 'readwrite'); t.objectStore('kv').put(E.st, 'game'); if (t.commit) t.commit(); } catch { /* the page is closing: there is nobody left to tell */ } };
+if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) keepLast(); }); addEventListener('pagehide', keepLast); }
 const FRESH = { played: 0, won: 0, results: [], days: {}, run: null, runs: [], pins: [], sound: true, rope: true, seen: {}, receipts: [], cups: [] };
 
 // ── the workers: one for the match, a few for the slow work ───────────────────────────────────────────────────────────
 function handle(url, onSay) {
-  const w = new Worker(url, { type: 'module' }), wait = new Map(), h = { busy: 0, has: new Set(), dead: null };
+  const w = new Worker(url, { type: 'module' }), wait = new Map(), h = { busy: 0, has: new Set(), sets: new Set(), dead: null };
   w.onmessage = ({ data: m }) => { if (m.on) { onSay && onSay(m); return; } const k = wait.get(m.n); wait.delete(m.n); h.busy--; if (k) k(m.r); };
   w.onerror = (e) => { h.dead = 'this part of the game could not start in your browser: ' + (e.message || 'its worker did not load'); for (const k of wait.values()) k({ ok: false, why: h.dead }); wait.clear(); h.busy = 0; };
   let n = 0;
@@ -54,8 +59,8 @@ const pool = Array.from({ length: Math.max(2, Math.min(4, (navigator.hardwareCon
 const painter = handle(new URL('./work.js', import.meta.url)), PAINTS = new Set(['face', 'back', 'sigil', 'boss']);
 /** ask the least busy worker; a job on an own table carries the table to a worker once */
 export function work(op, m = {}, on = null) {
-  const w = on || (PAINTS.has(op) && painter) || pool.reduce((a, b) => (b.busy < a.busy ? b : a));
-  let own = m.own;
+  const wait = (h) => h.busy + (m.set && !h.sets.has(m.set) ? 0.5 : 0), w = on || (PAINTS.has(op) && painter) || pool.reduce((a, b) => (wait(b) < wait(a) ? b : a));   // of two idle workers, the one that already has the records open
+  let own = m.own; if (m.set) w.sets.add(m.set);
   if (own) { const first = !w.has.has(own.key); w.has.add(own.key); own = first ? { key: own.key, text: own.text, opts: own.opts } : { key: own.key }; }
   return w.ask({ ...m, own, op });
 }
@@ -166,14 +171,17 @@ export const relive = async () => { const vs = mine(); return work('relive', { l
 export function struck(clear, team) { E.st.clears = [...E.st.clears, clear].slice(-200); E.st.parties = { ...(E.st.parties || {}), [sha256Hex(canonical(clear))]: team }; keepState(); logbook().catch(() => {}); }
 
 // ── the number on a card, as the table will print it: measured here once for a card as it stands (its kit included) ────
-const known = new Map(), asOf = (f) => f.id + '@' + f.recipes.join('+');
+const known = new Map(), asOf = (f) => f.id + '@' + f.recipes.join('+'); let noting = 0;
+/** what was measured here is kept for the next visit: the rules as rules, so their words are always today's */
+const noteKnown = () => { clearTimeout(noting); noting = setTimeout(() => save('known', [...known].slice(-300).map(([k, { said, ...x }]) => [k, { ...x, rules: x.rules.map(({ feat, op, v, w }) => ({ feat, op, v, w })) }])), 900); };
+const inWords = (x, home) => { const voc = home.set ? vocabOf(E.vocab, home.set) : null, plan = home.sheet && home.sheet.plan; return { ...x, said: true, rules: x.rules.map((r) => ({ ...r, up: r.w > 0, say: home.set ? ruleOf(r, voc) : ruleOwn(r, plan) })) }; };
 /** [verified cards] → Map(id → { gate, cost, hearts, depts, rules }) */
 export async function numbers(vs) {
   const jobs = new Map(), out = new Map();
-  for (const v of vs) { const f = fielded(v), key = asOf(f), home = homeOf(v); if (known.has(key)) { out.set(v.id, known.get(key)); continue; } if (!home) continue; const at = home.set || home.own.key; if (!jobs.has(at)) jobs.set(at, { home, cards: [] }); jobs.get(at).cards.push({ f, key }); }
+  for (const v of vs) { const f = fielded(v), key = asOf(f), home = homeOf(v), x = known.get(key); if (x && (x.said || home)) { if (!x.said) known.set(key, inWords(x, home)); out.set(v.id, known.get(key)); continue; } if (!home) continue; const at = home.set || home.own.key; if (!jobs.has(at)) jobs.set(at, { home, cards: [] }); jobs.get(at).cards.push({ f, key }); }
   await Promise.all([...jobs.values()].map(async ({ home, cards }) => {
     const r = await work('number', { ...home, sheet: undefined, plan: home.sheet && home.sheet.plan, cards: cards.map((c) => c.f) }); if (!r.ok) return;
-    r.cards.forEach((c, k) => { const all = home.set ? gatesOf(home.set) : gatesOf(null), x = { ...c, n: r.rows, cost: costOf(c.gate || 0, all), better: all.filter((g) => g <= c.gate).length / all.length }; known.set(cards[k].key, x); out.set(c.id, x); });
+    r.cards.forEach((c, k) => { const all = home.set ? gatesOf(home.set) : gatesOf(null), x = { ...c, n: r.rows, cost: costOf(c.gate || 0, all), better: all.filter((g) => g <= c.gate).length / all.length, said: true }; known.set(cards[k].key, x); out.set(c.id, x); }); noteKnown();
   }));
   return out;
 }
@@ -182,9 +190,9 @@ const ladders = new Map();
 export function gatesOf(set) { if (!ladders.has(set)) ladders.set(set, [...E.lines.values()].filter((l) => !set || l.domain.startsWith(set + '-')).map((l) => l.gate)); return ladders.get(set); }
 
 /** your side of a match on a business: your pinned cards first, then your strongest; and one guest from another ground */
-export async function bring(set, { first: want = null } = {}) {
+export async function bring(set, { first: want = null, open: anyone = false } = {}) {
   const here = [], away = [], pins = new Set(E.st.play.pins);
-  for (const v of mine()) { const h = homeOf(v); if (h) (h.set === set ? here : away).push({ v, h }); }
+  for (const v of mine()) { const h = homeOf(v); if (h && !(anyone && h.own)) (h.set === set ? here : away).push({ v, h }); }   // anyone: only cards whose records everybody has
   const n = await numbers([...here, ...away.filter((x) => x.h.own || pins.has(x.v.id) || x.v.id === want || x.v.id === E.heroId)].map((x) => x.v)), gate = (x) => (n.get(x.v.id) || { gate: 0 }).gate || 0;
   // the card you asked for leads; at home your hero is next, then the pinned; a guest seat goes to a pinned card, then one of your own sheet, then the hero
   const by = (...tests) => (a, b) => tests.reduce((d, t) => d || Number(t(b)) - Number(t(a)), 0) || gate(b) - gate(a), asked = (x) => x.v.id === want, hero = (x) => x.v.id === E.heroId, pin = (x) => pins.has(x.v.id), list = (l, ...tests) => l.filter((x) => gate(x)).sort(by(...tests));
@@ -289,9 +297,10 @@ export function faceFacts(id) {
 export async function boot() {
   E.genesis = json('drop/log.json').then((log) => { E.log = new Map(log.map((e) => [e.card, { v: 1, genome: e.genome, events: e.events }])); return E.log; });
   E.genesis.catch(() => {});
-  const [man, vocab, admission, st, tail, owns, hero, checked, maker, notes] = await Promise.all([json('drop/manifest.json'), json('data/vocab.json'), json('drop/admission.json'), load('game'), load('tail'), load('owns'), load('hero'), load('checked'), demoMaker(), load('notes'), loadMe()]);
+  const [man, vocab, admission, st, tail, owns, hero, checked, maker, notes, , numbered] = await Promise.all([json('drop/manifest.json'), json('data/vocab.json'), json('drop/admission.json'), load('game'), load('tail'), load('owns'), load('hero'), load('checked'), demoMaker(), load('notes'), loadMe(), load('known')]);
   Object.assign(E, { man, vocab, admission, maker, hero: hero || null, checked: new Set(checked || []), tail: tail || [], notes: notes || {} });
   for (const l of [{ ...man.first, serial: 1 }, ...man.cards]) E.lines.set(l.card, l);
+  for (const [k, x] of Array.isArray(numbered) ? numbered : []) known.set(k, x);
   E.st = { v: 1, days: [], strikes: [], clears: [], duels: [], items: [], loadouts: {}, births: { kept: 0, refused: 0 }, ...(st || {}) };
   E.st.play = { ...FRESH, ...(E.st.play || {}) }; E.st.clears = E.st.clears.map((c) => c.clear || c);
   E.owns = (owns || []).map((o) => (o.key ? o : { key: o.set, name: o.opts.name, text: o.text, opts: o.opts, title: o.opts.name }));

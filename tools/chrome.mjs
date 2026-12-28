@@ -1,7 +1,7 @@
 // tools/chrome.mjs — one driver for every check that plays the page: the installed Google Chrome over the DevTools
 // protocol. Chrome only, never another browser; a throwaway profile deleted on close; the repository served on 127.0.0.1
 // only; nothing downloaded. Adapted from the estate's own drivers (live-weights scripts/browser.mjs and konomi-colony
-// scripts/chrome.mjs).   openChrome({ headless, args, width, height }) → { page(url, { width, height, scale, mobile, touch }), close() }
+// scripts/chrome.mjs).   openChrome({ headless, args, width, height }) → { page(url, { width, height, scale, mobile, touch, fresh }), saves(folder), close() }
 import { spawn } from 'node:child_process';
 import { createServer, get } from 'node:http';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
@@ -38,11 +38,12 @@ async function openOnce(opt) {
   if (!port) { kill(); throw new Error('Chrome did not start'); }
   const ver = await new Promise((ok, no) => { get({ host: '127.0.0.1', port: +port, path: '/json/version', agent: false }, (r) => { let d = ''; r.on('data', (c) => (d += c)); r.on('end', () => ok(JSON.parse(d))); }).on('error', no); });
   const ws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-  let id = 0; const wait = new Map(), ears = new Map();
+  let id = 0, into = null; const wait = new Map(), ears = new Map();
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { const w = wait.get(m.id); wait.delete(m.id); if (m.error) w.no(new Error(m.error.message)); else w.ok(m.result); } else if (m.method && ears.has(m.sessionId)) ears.get(m.sessionId)(m); };
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const i = ++id; wait.set(i, { ok, no }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
   const page = async (url, o = {}) => {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), log = [], S = (method, params) => send(method, params, sessionId);
+    const ctx = o.fresh ? { browserContextId: (await send('Target.createBrowserContext', { disposeOnDetach: true })).browserContextId } : {}; if (o.fresh && into) await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into, ...ctx });   // fresh: another machine, holding nothing
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', ...ctx }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), log = [], S = (method, params) => send(method, params, sessionId);
     ears.set(sessionId, (m) => {
       if (m.method === 'Runtime.consoleAPICalled') log.push({ kind: m.params.type, text: m.params.args.map((a) => (a.value !== undefined ? String(a.value) : a.description || '')).join(' ') });
       else if (m.method === 'Runtime.exceptionThrown') log.push({ kind: 'exception', text: (m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description) || m.params.exceptionDetails.text });
@@ -82,6 +83,6 @@ async function openOnce(opt) {
   proc.unref();
   const close = async () => { try { const done = new Promise((r) => { ws.onclose = r; setTimeout(r, 2000).unref(); }); ws.close(); await done; } catch { /* closing */ } kill(); await sleep(900); try { rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 400 }); } catch { /* the browser may still hold it */ } };
   /** files the page saves land in this folder; saved(match) waits for the next one whose name fits → its path */
-  const saves = async (into) => { mkdirSync(into, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: normalize(into) }); const had = new Set(readdirSync(into)); return async (match, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = readdirSync(into).find((n) => !had.has(n) && !/\.(crdownload|tmp)$/.test(n) && match.test(n)); if (f) { had.add(f); return join(into, f); } await sleep(80); } return null; }; };
+  const saves = async (folder) => { into = normalize(folder); mkdirSync(into, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into }); const at = (n) => statSync(join(into, n)).mtimeMs, had = new Map(readdirSync(into).map((n) => [n, at(n)])); return async (match, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = readdirSync(into).find((n) => !/\.(crdownload|tmp)$/.test(n) && match.test(n) && had.get(n) !== at(n)); if (f) { had.set(f, at(f)); return join(into, f); } await sleep(80); } return null; }; };   // a second file of one name takes the first one's place
   return { page, close, saves, version: ver.Browser };
 }

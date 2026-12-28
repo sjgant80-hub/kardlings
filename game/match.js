@@ -181,7 +181,7 @@ export function createMatch({ scene, sound, art, over }) {
   // ── the words round the board, and the same hand and lanes as buttons for a keyboard or a screen reader ──────────────
   function hud(gain) {
     const b = $('#energy'), max = scene.phase === 'play' ? M.turn || 0 : 0; if (b.childElementCount !== 6) fill(b, Array.from({ length: 6 }, () => el('i'))); [...b.children].forEach((i, k) => { i.className = k < scene.energy ? 'on' : k < max ? 'spent' : ''; if (gain && k === max - 1) i.className = 'on new'; }); b.setAttribute('aria-label', 'Energy ' + scene.energy + ' of ' + max);
-    const e = $('#end'); e.disabled = !(free() && scene.phase === 'play'); $('#turn').textContent = scene.phase === 'play' || scene.phase === 'over' ? (M.turn || 1) + ' / 6' : ''; $('#end small').textContent = scene.phase === 'play' ? (scene.busy ? 'theirs' : 'turn ' + M.turn + ' of 6') : ''; document.body.dataset.phase = scene.phase;
+    const e = $('#end'); e.disabled = !(free() && scene.phase === 'play'); $('#turn').textContent = scene.phase === 'play' ? scene.energy + ' of ' + max : ''; $('#end small').textContent = scene.phase === 'play' ? (scene.busy ? 'theirs' : 'turn ' + M.turn + ' of 6') : ''; document.body.dataset.phase = scene.phase;
   }
   M.hud = hud;
   function mirror() {
@@ -196,7 +196,6 @@ export function createMatch({ scene, sound, art, over }) {
   M.choose = (id) => { if (scene.phase === 'keep') { if (scene.busy) return; if (scene.swap.has(id)) scene.swap.delete(id); else scene.swap.add(id); sound.play('over'); $('#keep').firstChild.textContent = scene.swap.size ? 'Swap ' + scene.swap.size : 'Keep hand'; return; } if (scene.phase !== 'play') return; const why = M.why(id, null); if (why) { sound.play('no'); say(why, true); return; } M.held = M.held === id ? null : id; scene.hover = M.held; if (M.held) { sound.play('lift'); probe(id); say(nameOf(id) + ': now choose a lane'); } };
   M.toLane = (k) => { if (!M.held) return; const id = M.held; M.held = null; scene.hover = null; M.put(id, k); };
   M.detail = (id) => { const c = M.cards[id], s = scene.cards.get(id); return c && s ? { ...infos.get(id), kept: s.kept, side: s.side, all: c.rules } : null; };
-  M.sayRules = (id) => { const c = M.cards[id]; return c ? c.rules : (E.lines.get(id) ? [] : []); };
   M.vocab = (set) => vocabOf(E.vocab, set); M.ruleOf = ruleOf;
   return M;
 }

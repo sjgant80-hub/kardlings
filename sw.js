@@ -3,7 +3,7 @@
 // (cache: 'no-cache', a cheap 304 when nothing moved), so nobody runs an old module beside a new page. A line that is down,
 // or takes longer than 2.5 seconds, is answered from what is kept, and the next requests are answered from there at once.
 // The larger records are fetched once the game is up.
-const VERSION = 'e84063b2856b';
+const VERSION = '882970f24ac6';
 const CORE = [
   'index.html',
   'talk.html',
@@ -38,9 +38,9 @@ const CORE = [
   'vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs',
   'vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs',
   'vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs',
+  'src/talker.mjs',
   'game/files.js',
   'game/cam.js',
-  'src/talker.mjs',
   'src/run.mjs',
   'src/season.mjs',
   'game/cards.js',
@@ -63,6 +63,7 @@ const CORE = [
   'src/cost.mjs',
   'vendor/fall-kit/socket.mjs',
   'src/arena.mjs',
+  'src/runproof.mjs',
   'src/replay.mjs',
   'src/guild.mjs',
   'vendor/pixelwhisperer/kards/raid.mjs',

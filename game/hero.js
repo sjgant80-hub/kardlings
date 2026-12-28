@@ -16,13 +16,13 @@ import { SANDBOX, askedFor, boxable } from '../src/sandbox.mjs';
 import { utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 
 export function heroViews({ P, sound, art }) {
-  const V = {}, gate = (id) => (infos.get(id) || {}).gate || 0, can = (v) => { const h = homeOf(v); return Boolean(h && h.set && classOf(h.set)); };
+  const V = {}, gate = (id) => (infos.get(id) || P.infoOf(id)).gate || 0, can = (v) => { const h = homeOf(v); return Boolean(h && h.set && classOf(h.set)); };
 
   // ── the hero ────────────────────────────────────────────────────────────────────────────────────────────────────────
   V.hero = async (id) => {
     if (id && isMine(id)) { if (!can(E.cards.get(id).v)) return [P.head('Not this one'), el('p', {}, 'A hero is a card of one of the drop’s businesses. A card of your own sheet has no class yet'), el('div', { class: 'row' }, btn('Back', () => P.show('card', id)))]; const had = await heroNow(); if (!had || had.card !== id) { const r = await crownCard(id, had ? had.caps : ['talk'], had ? had.budget : 0); if (!r.ok) return [P.head('Refused'), el('p', { class: 'red' }, r.why)]; sound.play('win'); P.say(nameOf(id) + ' is your hero: it opens in your hand'); P.prepare(); } }
     const h = await heroNow(); if (!h) return choose();
-    await P.inform([h.card]); const l = h.level, lo = E.st.loadouts[h.card], worn = (await heldApps().catch(() => [])).filter((a) => lo && lo.tools.includes(a.v.id));
+    await P.soon([h.card]); const l = h.level, lo = E.st.loadouts[h.card], worn = (await heldApps().catch(() => [])).filter((a) => lo && lo.tools.includes(a.v.id));
     return [el('div', { class: 'two card' }, P.face(h.card), el('div', {}, P.head(nameOf(h.card), h.cls.title), el('p', { class: 'big' }, 'Level ' + l.level, el('small', {}, ' of ' + l.of + ' · ' + pts(gate(h.card)) + ' on cases it never saw')), el('ul', { class: 'steps' }, STEPS.map((s, k) => el('li', { class: l.lit[k] ? 'on' : '' }, s.title))), el('p', { class: 'note' }, 'Next: ' + l.next),
       el('div', { class: 'group' }, el('span', {}, 'Use'), btn('Play it', () => P.playIt(h.card), { class: 'go' }), btn('Ask it', () => P.show('ask', h.card)), btn('Train or kit', () => P.show('card', h.card))),
       el('div', { class: 'group' }, el('span', {}, 'Apps'), worn.map((a) => btn(a.v.body.app, () => P.show('app', a.v.body.app))), worn.length < 2 ? btn(worn.length ? 'One more' : 'Pick 2 apps', () => P.show('gear')) : null),

@@ -105,7 +105,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (k === 'escape') { if (panels.open) panels.close(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
   if (k === 'm') { panels.sound(); return; }
-  if (!mine()) { if ((k === 'enter' || k === ' ') && !match.live && !panels.open && e.target === body) $('#play').click(); return; }
+  if (!mine()) { if ((k === 'enter' || k === ' ') && !panels.open && e.target === body) $('#play').click(); return; }
   if (scene.phase === 'keep') { if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]); else if (k === 'e') $('#keep').click(); return; }
   if (k === 'e') match.end(); else if (k === 'h') { match.opts.teach = true; match.hint(); } else if (match.held && /^[1-3]$/.test(k)) match.toLane(+k - 1); else if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]);
 });
@@ -131,4 +131,6 @@ async function keepOffline() {
   if (navigator.connection && navigator.connection.saveData) return; await wait(15000); on.active.postMessage('later');
 }
 if ('serviceWorker' in navigator && !ask.has('nosw')) keepOffline().catch(() => {});
+/** one browser, one set of cards: a second tab of the game is told so, because the last one to save would win */
+if (navigator.locks) game.ready.then(() => navigator.locks.request('kardlings', { ifAvailable: true }, (lock) => (lock ? new Promise(() => {}) : match.say('The game is open in another tab too. Play in one: what you win in the other could be lost', true)))).catch(() => {});
 export { nameOf, deptOf, ruleOf };

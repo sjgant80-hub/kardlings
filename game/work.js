@@ -15,8 +15,8 @@ import { replay as replayRecord } from '../vendor/kcc-mesh/contrib.mjs';
 import { canonical } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 import { shrink, checkShrink } from '../src/shrink.mjs';
 import { breed, birthCheck } from '../src/breed.mjs';
-import { kitted, equip, kitChallenge, kitAccept, kitDuel } from '../src/kit.mjs';
-import { challenge, accept, duel } from '../src/arena.mjs';
+import { kitted, equip, kitChallenge, kitAccept, kitDuel, kitRerun } from '../src/kit.mjs';
+import { challenge, accept, duel, rerun as rerunDuel } from '../src/arena.mjs';
 import { replay as framesOf } from '../src/replay.mjs';
 import { strike, partyStrike, partyOf, checkClear } from '../src/raid.mjs';
 import { consent } from '../src/mesh.mjs';
@@ -108,7 +108,7 @@ const ops = {
   /** what the table will print on a card: its measured number, a heart for every rule, and the rules in words */
   async number(m) {
     const g = await groundOf(m), voc = m.own ? null : vocabOf(await once('vocab', () => json('data/vocab.json')), m.set);
-    return { rows: g.ds.gateRows.length, cards: m.cards.map((c) => { const organs = mindsOf(c, g), rules = organs.flatMap((o) => o.body.rules).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id: c.id, gate: organs.length ? numberOf(organs, g) : null, hearts: rules.length, depts: organs.map((o) => o.domain), rules: rules.map((r) => ({ say: m.own ? ruleOwn(r, m.plan) : ruleOf(r, voc), up: r.w > 0, w: r.w, feat: r.feat })) }; }) };
+    return { rows: g.ds.gateRows.length, cards: m.cards.map((c) => { const organs = mindsOf(c, g), rules = organs.flatMap((o) => o.body.rules).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id: c.id, gate: organs.length ? numberOf(organs, g) : null, hearts: rules.length, depts: organs.map((o) => o.domain), rules: rules.map((r) => ({ say: m.own ? ruleOwn(r, m.plan) : ruleOf(r, voc), up: r.w > 0, ...r })) }; }) };
   },
   /** the cards of yours that lift one card most, each tried and measured (src/campaign.mjs autoKit) */
   async kitFor(m) { const g = await groundOf(m), [v, ...others] = await dossiers(m), r = autoKit(v, others, g); return r.ok ? { nodes: r.nodes, alone: r.alone, gate: r.gate, steps: r.steps } : r; },
@@ -188,12 +188,23 @@ const ops = {
       const ch = await kitChallenge(m.keys, vA, lo.loadout, nonce); if (!ch.ok) return ch;
       const ac = await kitAccept(rival, vB, null, ch.challenge); if (!ac.ok) return ac;
       const d = await kitDuel({ v: vA, loadout: lo.loadout, nodes }, { v: vB, nodes: [] }, g, { challenge: ch.challenge, accept: ac.accept });
-      return d.ok ? { receipt: d.receipt, signed: { challenge: ch.challenge, accept: ac.accept }, scores: d.scores, y: d.y, kitted: true } : d;
+      return d.ok ? { receipt: d.receipt, signed: { challenge: ch.challenge, accept: ac.accept }, scores: d.scores, y: d.y, kitted: true, cards: [m.card, b.dossier, ...m.nodes], loadout: lo.loadout } : d;
     }
     const ch = await challenge(m.keys, vA, nonce); if (!ch.ok) return ch;
     const ac = await accept(rival, vB, ch.challenge); if (!ac.ok) return ac;
     const d = await duel(vA, vB, g, { challenge: ch.challenge, accept: ac.accept });
-    return d.ok ? { receipt: d.receipt, signed: { challenge: ch.challenge, accept: ac.accept }, scores: d.scores, y: d.y } : d;
+    return d.ok ? { receipt: d.receipt, signed: { challenge: ch.challenge, accept: ac.accept }, scores: d.scores, y: d.y, cards: [m.card, b.dossier], loadout: null } : d;
+  },
+  /** a saved duel fought again: the two cards, both signatures, the same sixty-four cases */
+  async reduel({ file }) {
+    const [vA, vB, ...nodes] = await dossiers({ cards: file.cards }), g = await groundOf({ set: String(file.receipt.data).split(':')[0] }), t0 = performance.now();
+    const r = file.loadout ? await kitRerun(file.receipt, { v: vA, loadout: file.loadout, nodes }, { v: vB, nodes: [] }, g, file.signed) : await rerunDuel(file.receipt, vA, vB, g, file.signed);
+    return r.ok ? { ms: Math.round(performance.now() - t0) } : r;
+  },
+  /** a strike of a saved run, struck again by the same cards with their owner's consent */
+  async restrike({ boss, strike: s }) {
+    const vs = await dossiers({ cards: s.team.map((x) => x.card) }), r = await checkClear(s.clear, boss, vs.map((v, k) => ({ v, consent: s.team[k].consent })), await groundOf({ set: boss.set }));
+    return r.ok ? { gate: s.clear.gate } : r;
   },
   /** eight cards, one winner: every match a signed duel, every draw from the receipts before it (src/tournament.mjs) */
   async tournament(m) {
@@ -217,7 +228,7 @@ const ops = {
     const g = await groundOf({ set: m.boss.set }), vs = await dossiers(m), list = [];
     for (const v of vs) { const c = await consent(m.keys, v, partyOf(m.boss.set)); if (!c.ok) return c; list.push({ v, consent: c.consent }); }
     const r = await partyStrike(m.boss, list, g);
-    return r.ok ? { clear: r.clear, cleared: r.cleared, best: r.best, members: r.mesh.members.map((x) => ({ card: x.card, joined: x.joined, share: x.share, contribution: x.contribution, why: x.why || null })) } : r;
+    return r.ok ? { team: list.map((x, k) => ({ card: m.cards[k], consent: x.consent })), clear: r.clear, cleared: r.cleared, best: r.best, members: r.mesh.members.map((x) => ({ card: x.card, joined: x.joined, share: x.share, contribution: x.contribution, why: x.why || null })) } : r;
   },
   /** a card's own number on its business, and how its departments stand there */
   async read(m) { const g = await groundOf(m), vs = await dossiers(m); return { rows: g.ds.gateRows.length, cards: vs.map((v) => { const x = mindOf(v, g); return { id: v.id, gate: x.gate, organs: x.organs.map((o) => ({ domain: o.domain, state: o.state, gate: o.gate, rules: o.body ? o.body.rules : [] })) }; }), departments: departments(g) }; },

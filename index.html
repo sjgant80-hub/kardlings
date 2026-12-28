@@ -51,9 +51,9 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs">
+<link rel="modulepreload" href="src/talker.mjs">
 <link rel="modulepreload" href="game/files.js">
 <link rel="modulepreload" href="game/cam.js">
-<link rel="modulepreload" href="src/talker.mjs">
 <link rel="modulepreload" href="src/run.mjs">
 <link rel="modulepreload" href="src/season.mjs">
 <link rel="modulepreload" href="game/cards.js">
@@ -76,6 +76,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="src/cost.mjs">
 <link rel="modulepreload" href="vendor/fall-kit/socket.mjs">
 <link rel="modulepreload" href="src/arena.mjs">
+<link rel="modulepreload" href="src/runproof.mjs">
 <link rel="modulepreload" href="src/replay.mjs">
 <link rel="modulepreload" href="src/guild.mjs">
 <link rel="modulepreload" href="vendor/pixelwhisperer/kards/raid.mjs">
@@ -141,7 +142,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li>Kitted cards won <b>244 of 298</b> duels (81.9%), alone <b>133 of 272</b> (48.9%) (not fully blind: dry-run before the seal; see Proof)</li>
 <li>Combos found on one set of rows held on sealed rows <b>61 of 68</b> times</li>
 <li>All <b>1,000</b> cards beat a coin on sealed rows; the middle card lost 0.2 points</li>
-<li>Save any match: the file plays again, move for move, on any machine</li>
+<li>Save any match or campaign run: the file plays again, move for move, on any machine</li>
 </ul>
 <div class="row"><a class="b go" href="docs/kardlings-white-paper.pdf" download>White paper (PDF)</a><a class="b" href="docs/kardlings-white-paper.md" download>Markdown</a></div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
@@ -196,7 +197,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <g transform="translate(760 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="rgba(73,232,200,.45)"/><text x="82" y="27" text-anchor="middle">A match</text><text class="s" x="82" y="45" text-anchor="middle">a file that replays</text></g>
 </svg>
 <ul class="facts">
-<li><b>41 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
+<li><b>42 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
 <li>Each has tests, and a gate that breaks it on purpose and demands the tests notice</li>
 <li>The board is WebGL2, or a plain canvas where there is none. It draws; it never decides</li>
 <li>Every measurement runs in a worker, so a drag never waits for one</li>

@@ -18,19 +18,19 @@ import { codexViews } from './codex.js';
 
 export function createPanels(ctx) {
   const { scene, sound, art, match, start, home } = ctx, P = { open: null }, box = $('#panel'), body = $('#panel .body'), views = {};
-  let turn = 0, back = null;
+  let turn = 0, back = null, touched = false; body.addEventListener('click', () => { touched = true; }, true);   // a panel you have pressed something in is not drawn again under your hand
 
   // ── opening and closing ─────────────────────────────────────────────────────────────────────────────────────────────
   P.show = async (name, arg) => {
     const n = ++turn, fixed = $('#p-' + name); if (!P.open) back = document.activeElement; $$('.panel.show').forEach((p) => p.classList.remove('show'));
-    P.open = name; document.body.classList.add('paneled'); scene.paused = true; sound.start(); sound.play('over'); scene.dofTo = 1;
+    P.open = name; P.arg = arg; touched = false; document.body.classList.add('paneled'); scene.paused = true; sound.start(); sound.play('over'); scene.dofTo = 1;
     if (fixed) { fixed.classList.add('show'); if (views[name]) views[name](arg, fixed); const b = $('button, a', fixed); if (b) b.focus({ preventScroll: true }); return; }
     if (!views[name]) return P.close(); box.className = 'panel show ' + (views[name].wide ? 'wide' : ''); fill(body, el('p', { class: 'wait' }, '…'));
     const kids = await views[name](arg); if (n !== turn) return; if (kids) fill(body, kids); const b = $('.b.go, .b, button', body); if (b) b.focus({ preventScroll: true });
   };
   P.close = () => { if (!P.open) return; turn++; P.open = null; document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
   /** the panel that is open, drawn again with what has changed */
-  P.again = (arg) => P.show(P.open, arg);
+  P.again = (arg = P.arg) => P.show(P.open, arg);
   P.head = (title, note) => el('h2', {}, title, note ? el('small', {}, note) : null);
   P.say = (s, bad) => match.say(s, bad);
 
@@ -38,15 +38,17 @@ export function createPanels(ctx) {
   P.factsOf = faceFacts;
   P.infoOf = (id) => {
     const l = lineOf(id), c = E.cards.get(id), domain = c ? c.v.genome.organs[0].split(' ')[2] : l ? l.domain : '', many = c && c.v.genome.organs.length > 1, own = E.owns.find((o) => o.name === domain);
-    return { name: nameOf(id), dept: many ? c.v.genome.organs.length + ' departments' : own ? own.title : deptOf(domain), gate: l && !c ? l.gate : null, cost: 0, hearts: 0, rules: [], guest: false };
+    return { name: nameOf(id), dept: many ? c.v.genome.organs.length + ' departments' : own ? own.title : deptOf(domain), gate: l && (!c || (!c.v.receipts.length && !E.st.loadouts[id])) ? l.gate : null, cost: 0, hearts: 0, rules: [], guest: false };
   };
   /** measure what a face prints, for cards of yours and cards of the drop, then set them again */
   P.inform = async (ids) => {
     const own = ids.filter((id) => E.cards.has(id)), rest = ids.filter((id) => !E.cards.has(id) && lineOf(id) && !(infos.get(id) && infos.get(id).rules.length)), put = (id, x) => { const i = P.infoOf(id); infos.set(id, { ...i, gate: x.gate, cost: x.cost, hearts: x.hearts, rules: x.rules, better: x.better, depts: x.depts, n: x.n }); art.fresh(id); };
     (await numbers(own.map((id) => E.cards.get(id).v))).forEach((x, id) => put(id, x));
     const bySet = Map.groupBy ? Map.groupBy(rest, (id) => setOfDomain(lineOf(id).domain)) : rest.reduce((m, id) => { const s = setOfDomain(lineOf(id).domain); m.set(s, [...(m.get(s) || []), id]); return m; }, new Map());
-    await Promise.all([...bySet].map(async ([set, list]) => { const r = await work('number', { set, cards: list.map((id) => ({ id, recipes: [lineOf(id).recipe], bar: Math.round(E.man.bar * 1e6) })) }); if (r.ok) for (const c of r.cards) { const line = lineOf(c.id), peers = [...E.lines.values()].filter((l) => l.domain === line.domain), all = [...E.lines.values()].filter((l) => setOfDomain(l.domain) === set); put(c.id, { ...c, n: r.rows, cost: Math.min(6, Math.floor((6 * all.filter((l) => l.gate < line.gate).length) / all.length) + 1), better: peers.filter((l) => l.gate <= line.gate).length / peers.length }); } }));
+    await Promise.all([...bySet].map(async ([set, list]) => { const r = await (set === match.set ? play : work)('number', { set, cards: list.map((id) => ({ id, recipes: [lineOf(id).recipe], bar: Math.round(E.man.bar * 1e6) })) }); if (r.ok) for (const c of r.cards) { const line = lineOf(c.id), peers = [...E.lines.values()].filter((l) => l.domain === line.domain), all = [...E.lines.values()].filter((l) => setOfDomain(l.domain) === set); put(c.id, { ...c, n: r.rows, cost: Math.min(6, Math.floor((6 * all.filter((l) => l.gate < line.gate).length) / all.length) + 1), better: peers.filter((l) => l.gate <= line.gate).length / peers.length }); } }));
   };
+  /** the same, but a panel never waits for it: what is not here at once is set when it comes, and the panel drawn again */
+  P.soon = async (ids) => { const at = turn; let come = false; const all = P.inform(ids).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) all.then(() => { if (at === turn && P.open && !touched) P.again(); }); };
   /** a card as a button: its painted face, and a line under it */
   P.tile = (id, label, on, more = {}) => { const i = infos.get(id) || P.infoOf(id); return el('button', { type: 'button', class: 'tile' + (more.class ? ' ' + more.class : ''), 'data-card': id, 'aria-label': (label || i.name) + (i.gate ? ', power ' + pts(i.gate) : ''), onclick: on }, art.onto(el('canvas', { width: 384, height: 560 }), id), label ? el('span', {}, label) : null); };
 
@@ -82,14 +84,15 @@ export function createPanels(ctx) {
   P.over = async (r) => {
     const p = E.st.play, won = r.result.won === 0, mode = r.opts.mode || 'quick'; p.played++; if (won) p.won++;
     p.last = { set: r.set, won: r.result.won, margin: r.result.margin }; if (r.receipt) p.receipts = [...p.receipts, r.receipt].slice(-20);
-    if (P.after[mode]) await P.after[mode](r, won); keepState(); await P.show('over', { ...r, mode, take: won && mode !== 'campaign' ? offerOf({ words: r.setup ? r.setup.words : r.opts.words, at: { rookie: 0, regular: 2, sharp: 4 }[r.opts.level] || 0, tries: 0, cards: [] }, freeOf(r.set)) : [] }); P.prepare();
+    if (P.after[mode]) await P.after[mode](r, won); keepState();
+    const take = won && mode !== 'campaign' ? offerOf({ words: r.setup ? r.setup.words : r.opts.words, at: { rookie: 0, regular: 2, sharp: 4 }[r.opts.level] || 0, tries: 0, cards: [] }, freeOf(r.set)) : [];
+    if (take.length) await P.inform(take); await P.show('over', { ...r, mode, take }); P.prepare();
   };
   P.after = {};
   views.over = async (r) => {
     const won = r.result.won === 0, worst = r.debrief.rows.find((x) => x.why), rows = r.debrief.rows.slice(0, 6), word = won ? 'Victory' : r.result.won === 1 ? 'Defeat' : 'Dead level';
-    if (r.take.length) await P.inform(r.take);
     const again = el('div', { class: 'row' }, P.next2[r.mode] ? P.next2[r.mode](r, won) : [btn(won ? 'Next match' : 'New deal', () => P.play(), { class: 'go' }), btn('Same deal again', () => start(r.opts))],
-      r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say('Saved. Drop the file on the board and it plays again, move for move'); }) : null, btn('Menu', () => P.show('menu')));
+      r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say(r.receipt.setup.data.some((id) => String(id).startsWith('own:')) ? 'Saved. It plays again wherever the card of that sheet is open, saved with its rows' : 'Saved. Drop the file on the board and it plays again, move for move'); }) : null, btn('Menu', () => P.show('menu')));
     const lanes = el('div', { class: 'lanes3' }, r.result.lanes.map((w, k) => { const l = match.board.lanes[k].power; return el('span', { class: w === 0 ? 'me' : w === 1 ? 'foe' : '' }, el('b', {}, pts(l[0])), ' v ', pts(l[1])); }));
     const fall = worst ? el('p', { class: 'fall' }, el('b', {}, infos.get(worst.id).name), ' fell ', el('b', { class: 'red' }, pts(worst.short)), ' short of its ' + pts(worst.printed) + ': ' + REASON(worst, r.set)) : null;
     const table = el('ul', { class: 'rows' }, rows.map((x) => { const i = infos.get(x.id), up = x.ended - x.printed; return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: up < 0 ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (up < 0 ? 'red' : 'teal') }, diff(up))); }));
@@ -113,13 +116,14 @@ export function createPanels(ctx) {
   P.take = async (file) => {
     if (!file || P.catch(file)) return; const name = file.name || 'file';
     if (/\.png$/i.test(name) || file.type === 'image/png') {
-      P.say('Reading the card…'); const r = await work('readPng', { bytes: new Uint8Array(await file.arrayBuffer()) }); if (!r.ok) return P.say(r.why, true);
+      P.say('Reading the card…'); const r = await work('readPng', { bytes: new Uint8Array(await file.arrayBuffer()) }); if (!r.ok) return P.say(/PNG|chunk/.test(r.why) ? 'Refused: this picture was damaged or changed on its way here' : r.why, true);
       return P.show('found', r);
     }
     if (/\.json$/i.test(name)) {
       let j; try { j = JSON.parse(await file.text()); } catch { return P.say('This file is not one the game wrote', true); }
       if (j.kind === 'digi-card.wallet') { P.say('Opening your key file…'); const r = await openKeyFile(j); P.say(r.ok ? r.cards + ' card' + (r.cards === 1 ? '' : 's') + ' and your key are back' + (r.refused.length ? ' · refused: ' + r.refused[0] : '') : r.why, !r.ok); return P.show('cards'); }
       if (j.kind === 'kardlings.match.v1') { P.say('Playing that match again…'); return P.show('rerun', j); }
+      if (j.kind === 'kardlings.run.v1' || j.kind === 'kardlings.duel.v1') { P.say('Playing it again…'); return P.show('replay', j); }
       return P.say('This file is not one the game wrote', true);
     }
     if (P.open === 'score' && P.scoring) return P.scoring(file);
