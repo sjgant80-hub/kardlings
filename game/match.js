@@ -167,6 +167,7 @@ export function createMatch({ scene, sound, art, over }) {
           M.board = x.board; await new Promise((done) => { scene.throwTo(c, scene.landing(c), 300, 70 * L().u, () => { thump(c); scene.setLane(act.lane, 0, ev.power, x.board.lanes[act.lane].crowd[0]); reveal(act.lane); done(); }); }); hud(); await scene.sleep(620);
         } else { scene.busy = true; const x = await play('move', { act }); if (n !== M.n) return; if (!x.ok) return; await show(x); await scene.sleep(500); }
       }
+      if (M.watch) return;                                        // what was signed is played once
     }
   }
 

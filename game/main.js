@@ -87,7 +87,8 @@ function home() { match.quit(); panels.close(); attract(); panels.guard(); }
 /** open a match: { set, words, level, edge, mine, guest, rival, teach, mode } */
 async function start(opts) {
   sound.start(); panels.close(); body.classList.add('playing'); game.times.press = performance.now();
-  const r = await match.deal(opts); if (r !== true) { body.classList.remove('playing'); attract(); } else { game.times.dealt = performance.now(); panels.guard(); } return r;
+  const r = await match.deal(opts); if (r === false) return r;                                                                       // another was chosen while this one was being dealt: the table is its own
+  if (r !== true) { body.classList.remove('playing'); attract(); } else { game.times.dealt = performance.now(); panels.guard(); } return r;
 }
 
 // ── one hand on the board: press, drag, let go ───────────────────────────────────────────────────────────────────────
