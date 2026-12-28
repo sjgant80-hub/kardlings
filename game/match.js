@@ -10,7 +10,7 @@ import { vocabOf } from '../src/talker.mjs';
 const { TEAL, CORAL, GOLD, INK } = COLOURS, ROPE = 75, BURN = 20;
 export const infos = new Map();
 
-export function createMatch({ scene, sound, art, over }) {
+export function createMatch({ scene, sound, art, over, last }) {
   const M = { live: false, attract: false, hands: false, watch: null, lent: new Map(), board: null, cards: {}, setup: null, acts: [], peeks: {}, set: 'telco', opts: null, combos: new Map(), told: new Set(), best: null, n: 0, busy: false, ends: 0, first: 0 };
   const L = () => scene.L, say = (s, bad, up) => { const p = $('#say'); p.textContent = s; p.classList.toggle('bad', Boolean(bad)); p.classList.toggle('up', Boolean(up)); if (up) p.style.setProperty('--top', Math.round(scene.laneBox(1).y) + 'px'); p.style.setProperty('--for', Math.max(2.8, 1.3 + String(s).split(' ').length * 0.27).toFixed(1) + 's'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); };   // up for as long as it takes to read
   M.say = say; M.hush = () => $('#say').classList.remove('show');
@@ -127,7 +127,7 @@ export function createMatch({ scene, sound, art, over }) {
     for (const e of r.events) {
       if (!live()) return;
       if (e.e === 'keep' && e.by === 0) { for (const id of e.out) { const c = scene.cards.get(id); c.zone = 'deck'; } sound.play('back'); if (e.out.length) await S(220); if (!live()) return; scene.hand = scene.hand.map((id) => (e.out.includes(id) ? e.in[e.out.indexOf(id)] : id)); for (const id of e.in) { const c = sprite(id, { side: 0, zone: 'hand' }); scene.put(c, { x: L().deck[0], y: L().deck[1], z: 40, ry: Math.PI, s: 0.7 }); sound.play('draw'); } if (e.in.length) await S(520); if (!live()) return; mirror(); }
-      if (e.e === 'turn') { scene.phase = 'play'; scene.energy = e.turn; M.turn = e.turn; hud(e.turn); sound.play('turn'); if (!M.attract) scene.say('Turn ' + e.turn, INK, 900, e.turn === 1 ? '6 turns · hold 2 of 3 lanes' : e.turn === 6 ? 'last turn' : ''); await S(e.turn === 1 ? 260 : 340); }
+      if (e.e === 'turn') { scene.phase = 'play'; scene.energy = e.turn; M.turn = e.turn; if (e.turn === 6 && M.hands) last({ set: M.set, opts: M.opts }); hud(e.turn); sound.play('turn'); if (!M.attract) scene.say('Turn ' + e.turn, INK, 900, e.turn === 1 ? '6 turns · hold 2 of 3 lanes' : e.turn === 6 ? 'last turn' : ''); await S(e.turn === 1 ? 260 : 340); }
       if (e.e === 'draw') { if (e.by) foes(scene.foeHand = scene.foeHand + 1); else { const c = sprite(e.card, { side: 0, zone: 'hand' }); scene.put(c, { x: L().deck[0], y: L().deck[1], z: 60, ry: Math.PI, rz: 0.2, s: 0.7, f: 0 }); scene.hand.push(e.card); sound.play('draw'); mirror(); await S(150); } }
       if (e.e === 'play') {
         if (!e.by) continue; scene.foeHand--; const backs = [...scene.cards.values()].filter((c) => c.zone === 'foe'), from = backs[Math.floor(backs.length / 2)] || { x: scene.foeAt(0, 1)[0], y: scene.foeAt(0, 1)[1] }; if (from.id) scene.remove(from.id);

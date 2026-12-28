@@ -31,7 +31,7 @@ function hands() { stage = $('#crystal'); game.glass = glass; lit = 0; asked = a
 
 const art = createArt({ work: (op, m) => import('./engine.js').then((x) => x.work(op, m)), factsOf: (id) => panels.factsOf(id), infoOf: (id) => infos.get(id) || panels.infoOf(id), makers: () => [E.me.pub, E.man.maker] });
 const scene = createScene({ art, sound, calm });
-const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : r.watch ? panels.show('rerun', r.opts.receipt) : panels.over(r)) });
+const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : r.watch ? panels.show('rerun', r.opts.receipt) : panels.over(r)), last: (m) => panels.last(m) });
 const panels = createPanels({ scene, sound, art, match, start, home });
 const game = { E, scene, match, panels, art, sound, glass, why: '', start, home, times: { boot: performance.now() }, get sharp() { return tempo.sharp; }, get rung() { return rung; } };
 window.kardlings = game;                                          // for the console, and for the checks that play it

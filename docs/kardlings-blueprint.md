@@ -185,8 +185,8 @@
 | --- | --- | ---: |
 | `game/files.js` | Reads the game’s own files, and refuses a wrong one | 1 |
 | `game/link.js` | Makes a link, opens one, hands it over | 2 |
-| `game/panels.js` | What opens over the board | 27 |
-| `game/modes.js` | Campaign, arena, raids, guild | 39 |
+| `game/panels.js` | What opens over the board | 28 |
+| `game/modes.js` | Campaign, arena, raids, guild | 40 |
 | `game/cards.js` | Your cards, the forge, saving and giving | 27 |
 | `game/sheet.js` | Your spreadsheet becomes a card | 11 |
 | `game/hero.js` | Your hero, its apps, your record | 13 |

@@ -71,6 +71,8 @@ export function createPanels(ctx) {
     const bySet = Map.groupBy ? Map.groupBy(rest, (id) => setOfDomain(lineOf(id).domain)) : rest.reduce((m, id) => { const s = setOfDomain(lineOf(id).domain); m.set(s, [...(m.get(s) || []), id]); return m; }, new Map());
     await Promise.all([...bySet].map(async ([set, list]) => { const r = await (set === match.set ? play : work)('number', { set, cards: list.map((id) => ({ id, recipes: [lineOf(id).recipe], bar: Math.round(E.man.bar * 1e6) })) }); if (r.ok) for (const c of r.cards) { const line = lineOf(c.id), peers = [...E.lines.values()].filter((l) => l.domain === line.domain), all = [...E.lines.values()].filter((l) => setOfDomain(l.domain) === set); put(c.id, { ...c, n: r.rows, cost: Math.min(6, Math.floor((6 * all.filter((l) => l.gate < line.gate).length) / all.length) + 1), better: peers.filter((l) => l.gate <= line.gate).length / peers.length }); } }));
   };
+  /** have these cards' faces ready before anybody looks at them */
+  P.paint = (ids, ms = 10) => P.inform(ids).then(() => art.ready(ids, ms));
   /** the same, but a panel never waits for it: what is not here at once is set when it comes, and the panel drawn again */
   P.soon = async (ids) => { const at = turn; let come = false; const all = P.inform(ids).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) { all.then(lifted).then(() => { if (at === turn && P.open && !touched) P.again(); }); } };
   /** a card as a button: its painted face, and a line under it */
@@ -107,12 +109,14 @@ export function createPanels(ctx) {
     if (!r.misled) return 'this crowd was harder than its number says';
     return '“' + r.misled.say + '” misled it on ' + r.misled.wrong + ' of ' + r.misled.of + ' who ' + (r.misled.of > 32 ? a.no : a.yes);
   };
+  /** the three cards a win here would offer. They are known from the deal, so they are painted while the last turn is still being played */
+  const prizes = ({ set, opts }) => ((opts.mode || 'quick') === 'campaign' ? [] : offerOf({ words: opts.words, at: { rookie: 0, regular: 2, sharp: 4 }[opts.level] || 0, tries: 0, cards: [], boss: P.bossOn(set) }, freeOf(set)));
+  P.last = (m) => P.paint(prizes(m));
   P.over = async (r) => {
     const p = E.st.play, won = r.result.won === 0, mode = r.opts.mode || 'quick'; p.played++; if (won) p.won++;
     p.last = { set: r.set, won: r.result.won, margin: r.result.margin }; if (r.receipt) p.receipts = [...p.receipts, r.receipt].slice(-20);
     if (P.after[mode]) await P.after[mode](r, won); keepState();
-    const take = won && mode !== 'campaign' ? offerOf({ words: r.setup ? r.setup.words : r.opts.words, at: { rookie: 0, regular: 2, sharp: 4 }[r.opts.level] || 0, tries: 0, cards: [], boss: P.bossOn(r.set) }, freeOf(r.set)) : [];
-    if (take.length) await P.inform(take); await P.show('over', { ...r, mode, take }); P.prepare();
+    const take = won ? prizes(r) : []; if (take.length) await P.paint(take, 400); await P.show('over', { ...r, mode, take }); P.prepare();
   };
   P.after = {};
   /** this match as a link: whoever opens it sees it played again and checked, and can play the same deal */

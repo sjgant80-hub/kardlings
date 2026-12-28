@@ -70,7 +70,8 @@ export function modeViews({ P, sound, start, match }) {
   }
   const finish = () => { const s = now(); if (!s) return null; E.st.play.runs = [...E.st.play.runs, { set: s.set, score: s.score, won: s.phase === 'won', crowned: s.crowned, at: today() }].slice(-60); E.st.play.run = null; keepState(); return P.show('campaign'); };
   /** a fallen boss leaves three of the strongest cards still in the drop */
-  async function spoils(s) { const r = run(); if (r.spoil) return []; const three = freeOf(s.set).sort((a, b) => b.gate - a.gate).slice(0, 3).map((c) => c.id); if (!three.length) return []; await P.soon(three); return [el('p', { class: 'note' }, 'It leaves three of the strongest. Take one'), el('div', { class: 'tiles three' }, three.map((id) => P.tile(id, id === s.boss ? 'the boss' : pts(gate(id)), async (e) => { if (!(await P.claim(id, e.currentTarget))) return; r.spoil = id; keepState(); P.say(nameOf(id) + ' is yours'); })))]; }
+  const richest = (set) => freeOf(set).sort((a, b) => b.gate - a.gate).slice(0, 3).map((c) => c.id);
+  async function spoils(s) { const r = run(); if (r.spoil) return []; const three = richest(s.set); if (!three.length) return []; await P.soon(three); return [el('p', { class: 'note' }, 'It leaves three of the strongest. Take one'), el('div', { class: 'tiles three' }, three.map((id) => P.tile(id, id === s.boss ? 'the boss' : pts(gate(id)), async (e) => { if (!(await P.claim(id, e.currentTarget))) return; r.spoil = id; keepState(); P.say(nameOf(id) + ' is yours'); })))]; }
   /** the run as a file: its seed, every act, and the signed matches in it */
   async function saveRun() { const s = await sealRun(E.me, run()); if (!s.ok) return P.say(s.why, true); download(utf8(JSON.stringify(s.file)), 'kardlings-run-' + s.file.set + '-' + s.file.sig.slice(0, 6) + '.json', 'application/json'); return P.say('Saved. Drop the file on the board and the whole run is played again'); }
   /** a saved run or duel, dropped on the board: every match, strike and case of it made again here */
@@ -100,9 +101,9 @@ export function modeViews({ P, sound, start, match }) {
   const landed = (spot) => { if (spot.previousElementSibling) spot.previousElementSibling.remove(); };
   async function strikeBoss(s, team, spot) {
     const r = await busy(spot, 'Your cards answer every held-out case together', strikeParty(s.set, team)); if (!r.ok) return P.failed(spot, r.why); const x = act({ do: 'strike', gate: r.clear.gate }); if (!x) return;
-    run().strikes.push({ clear: r.clear, team: r.team }); keepState(); struck(r.clear, team); landed(spot); const beat = r.clear.gate > s.best; sound.play(beat ? 'combo' : 'crack', 60000); if (beat) sound.play('win'); fill(spot, el('p', { class: 'big ' + (beat ? 'teal' : 'red') }, pts(r.clear.gate), el('small', {}, beat ? ' beats ' + pts(s.best) : ' short of ' + pts(s.best) + ': a heart gone')), shares(r), el('div', { class: 'row' }, btn(beat ? 'Take the spoils' : 'Go on', () => P.show('campaign'), { class: 'go' })));
+    run().strikes.push({ clear: r.clear, team: r.team }); keepState(); struck(r.clear, team); landed(spot); const beat = r.clear.gate > s.best; sound.play(beat ? 'combo' : 'crack', 60000); if (beat) { sound.play('win'); P.paint(richest(s.set)); } fill(spot, el('p', { class: 'big ' + (beat ? 'teal' : 'red') }, pts(r.clear.gate), el('small', {}, beat ? ' beats ' + pts(s.best) : ' short of ' + pts(s.best) + ': a heart gone')), shares(r), el('div', { class: 'row' }, btn(beat ? 'Take the spoils' : 'Go on', () => P.show('campaign'), { class: 'go' })));
   }
-  P.after.campaign = (r) => { const s = now(); if (!s || s.phase !== 'job' || r.opts.words !== dealOf(s)) return; if (r.receipt) run().proofs.push(r.receipt); act(matchAct(r.result, r.debrief.top)); };
+  P.after.campaign = (r) => { const s = now(); if (!s || s.phase !== 'job' || r.opts.words !== dealOf(s)) return; if (r.receipt) run().proofs.push(r.receipt); act(matchAct(r.result, r.debrief.top)); if (now() && now().phase === 'offer') P.paint(now().offer); };
   P.next2.campaign = (r, won) => [btn(won ? 'Take a card' : now() && now().phase === 'lost' ? 'See the run' : 'Try again', () => P.show('campaign'), { class: 'go' })];
 
   // ── the arena ───────────────────────────────────────────────────────────────────────────────────────────────────────

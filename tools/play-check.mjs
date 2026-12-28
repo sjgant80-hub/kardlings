@@ -45,7 +45,7 @@ async function open(more = '', o = {}, hash = '') {
   let last = [-99, -99, 0]; const hand = async (at) => { const [x, y] = JSON.parse(at); if (Math.hypot(x - last[0], y - last[1]) < 16) await sleep(Math.max(240, last[2] + 520 - Date.now())); last = [x, y, Date.now()]; if (o.touch) await p.tap(x, y); else await p.click(x, y); await sleep(120); };
   const T = {
     p, eval: p.eval, sleep,
-    ready: () => p.until('window.kardlings && kardlings.times.ready', 60000, 20),
+    ready: async () => { const up = await p.until('window.kardlings && kardlings.times.ready', 60000, 20); await p.eval('(() => { const P = kardlings.panels, over = P.over; P.over = async (r) => { await over(r); window.blank = [...document.querySelectorAll(".panel.show .tiles.three .tile")].filter((t) => !kardlings.art.on(t.dataset.card)).length; }; })()'); return up; },   // counted the moment the end panel is up
     text: () => p.eval('(document.querySelector(".panel.show") || document.body).innerText'),
     /** wait for words in the panel (or on the page) */
     sees: async (re, ms = 40000) => { const s = re.source, f = re.flags; return p.until(`new RegExp(${quote(s)}, ${quote(f)}).test((document.querySelector('.panel.show') || document.body).innerText)`, ms, 80); },
@@ -134,7 +134,7 @@ const acts = {
   async win() {
     if (!A) { A = await open(); await A.ready(); await A.press('PLAY'); await sleep(400); await A.finish(); } const p = A.p; let deals = 1;
     while (!/Take one/i.test(await A.text()) && deals < 9) { await A.press((await p.eval('Boolean([...document.querySelectorAll(".panel.show button")].find((b) => /^New deal/.test(b.innerText)))')) ? 'New deal' : 'Next match'); await p.until('kardlings.match.live && !kardlings.match.attract', 9000); await A.finish(); deals++; }
-    ok('a win offers one of three cards', (await p.eval('document.querySelectorAll(".panel.show .tiles.three .tile").length')) === 3, 'after ' + deals + ' matches'); await fits(A, [['over']]); await p.size(1600, 900); await p.eval('kardlings.panels.show("over", kardlings.panels.arg).then(() => true)'); await sleep(300); await A.pick('.panel.show .tiles.three .tile', 1); ok('it says the card is yours', await A.says(/is yours, signed over by the drop/)); ok('it is in the collection', (await A.held()) === 1); await A.shot('win');
+    ok('a win offers one of three cards', (await p.eval('document.querySelectorAll(".panel.show .tiles.three .tile").length')) === 3, 'after ' + deals + ' matches'); const blank = await p.eval('window.blank'); ok('and all three have their faces the moment the panel opens', blank === 0, blank + ' blank'); await fits(A, [['over']]); await p.size(1600, 900); await p.eval('kardlings.panels.show("over", kardlings.panels.arg).then(() => true)'); await sleep(300); await A.pick('.panel.show .tiles.three .tile', 1); ok('it says the card is yours', await A.says(/is yours, signed over by the drop/)); ok('it is in the collection', (await A.held()) === 1); await A.shot('win');
   },
   /** a match as a file: played again move for move, and refused once a digit is changed. And as a link, for the next act */
   async receipt() {
