@@ -2,9 +2,10 @@
 // outside them, trades decided by pairs only one side gets right, and a guest who answers its own records.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LANES, YES, NO, SCHOOL, PAIRS, COIN, FULL, GUEST, dice, shuffled, dealLanes, scoreOf, fighterOf, scoresOf, powerOf, placesOf, pairsOf, callsOf, hitsOf, judgeOf } from '../src/lane.mjs';
+import { LANES, YES, NO, SCHOOL, PAIRS, COIN, FULL, GUEST, calm, dice, shuffled, gathered, dealLanes, joined, scoreOf, fighterOf, scoresOf, powerOf, placesOf, pairsOf, callsOf, hitsOf, judgeOf } from '../src/lane.mjs';
 import { auc } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
 import { coupleNonNegative, coupled } from '../vendor/dex-frontier/src/compose.mjs';
+import { oof } from '../src/mesh.mjs';
 import { toy } from './helpers.mjs';
 
 const big = toy({ n: 6000, seed: 3 }), rule = (feat, w, v = 50, op = '>') => ({ feat, op, v, w });
@@ -20,6 +21,12 @@ test('dice and shuffled: the same words give the same stream, and a list keeps i
   assert.deepEqual([...got].sort(), [1, 2, 3, 4, 5]);
   assert.deepEqual(got, shuffled(list, dice('s')));
   assert.deepEqual(shuffled([1, 2, 3], (() => { const s = [0.9, 0.1, 0.5]; return () => s.shift(); })()), [2, 3, 1], 'lowest draw first');
+});
+
+test('a rule found twice is one line: its weights added up, and where each copy stood', () => {
+  const r = (feat, op, v, w) => Object.freeze({ feat, op, v, w }), list = Object.freeze([r('a', '>', 1, 2), r('b', '>', 1, 1), r('a', '>', 1, -0.5), r('a', '<=', 1, 1), r('a', '>', 2, 1), r('a', '>', 1, 0.25)]);
+  assert.deepEqual(gathered(list), [{ ...r('a', '>', 1, 1.75), at: [0, 2, 5] }, { ...r('b', '>', 1, 1), at: [1] }, { ...r('a', '<=', 1, 1), at: [3] }, { ...r('a', '>', 2, 1), at: [4] }]);
+  assert.deepEqual(gathered([{ ...r('a', '>', 1, 1), say: 'one' }, { ...r('a', '>', 1, -1), say: 'two' }]), [{ feat: 'a', op: '>', v: 1, w: 0, say: 'one', at: [0, 1] }]); assert.deepEqual(gathered([]), []);
 });
 
 test('the deal: three separate crowds of 32 and 64 unseen cases, and a school with none of them in it', () => {
@@ -103,6 +110,16 @@ test('the judge: a side’s number from its team with the rules it has left, a q
   assert.deepEqual(J.crowd(1, [u('a', 1), u('b', 2), u('g', 1)]), placesOf(scoresOf([a.rules.slice(0, 1), b.rules], lane, school, big)), 'the crowd is ordered by the team that reads it, not by a guest'); assert.equal(J.crowd(1, []), null); assert.equal(J.crowd(1, [u('g', 1)]), null);
   const best = Math.max(...[0, 1, 2].map((l) => J.power(l, [u('a', 3), u('b', 2), u('g', 1)]))); assert.ok(best <= FULL); assert.equal(FULL, 1e6);
   const full = judgeOf([seats[1], seats[1]], { z: { f: sure, on: 0 }, g: { f: sure, on: 1 } }, 'j'); assert.equal(full.power(0, [u('z', 1), u('g', 1)]), FULL, 'a lane never reads past every pair right');
+});
+
+test('minds joined are judged as a raid’s party is, out of fold; what cannot be put in order has no number', () => {
+  const rows = big.ds.gateRows, y = rows.map((i) => big.ds.y[i]), cols = [A, B].map((o) => rows.map((i) => scoreOf(o.body.rules, big.ds.cols, i)));
+  assert.equal(joined(cols, y), Math.round(oof(cols, y) * FULL)); assert.equal(joined(cols.slice(0, 1), y), Math.round(oof(cols.slice(0, 1), y) * FULL)); assert.ok(joined(cols, y) > COIN);
+  const holed = cols[0].map((s, k) => (k === 5 ? NaN : s)); for (const bad of [[holed, cols[1]], [cols[0].map(() => Infinity)], [cols[0].slice(1)], []]) assert.equal(joined(bad, y), null); assert.equal(joined(cols, y.map(() => 'x')), null); assert.equal(joined(cols, y.map(() => 1)), null);
+});
+
+test('calm answers in its own words only when a rule could not', () => {
+  const half = calm((n) => { if (n > 2) throw new Error('too many'); return n / 2; }, () => 'none'); assert.deepEqual([half(1), half(2), half(3)], [0.5, 1, 'none']); assert.equal(calm(() => undefined, () => 1)(), undefined);
 });
 
 test('the judge answers the same question once, whatever order it is asked in, and its trades follow the seed', () => {

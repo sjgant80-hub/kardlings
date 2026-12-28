@@ -7,7 +7,7 @@
 // is not the one you have just played.
 //
 // Pure: the date is handed in as text. Total: a result that is not one is left out, and counted.
-import { dice, shuffled } from './lane.mjs';
+import { calm, dice, shuffled } from './lane.mjs';
 import { expected, RATING, K } from './arena.mjs';
 import { LEVELS } from './foe.mjs';
 
@@ -19,31 +19,31 @@ const isObj = (x) => Object.prototype.toString.call(x) === '[object Object]';
 const MONTH = /^\d{4}-\d{2}/, DAY = /^\d{4}-\d{2}-\d{2}/;
 
 /** the season a moment falls in: '2026-12' (null for text that is no date) */
-export const seasonOf = (iso) => { const m = MONTH.exec(String(iso)); return m ? m[0] : null; };
+export const seasonOf = calm((iso) => { const m = MONTH.exec(String(iso)); return m ? m[0] : null; }, () => null);
 
 /** the deal of a day, the same on every device: { words, set, level } (null for text that is no date) */
-export function dailyOf(iso) {
+export const dailyOf = calm((iso) => {
   const m = DAY.exec(String(iso));
   if (!m) return null;
   const words = 'daily/' + m[0], r = dice(words);
   return { words, set: SETS[Math.floor(r() * SETS.length)], level: LEVELS[2] };
-}
+}, () => null);
 
 /** a season's rivals, lowest rating first: [{ id, name, level, edge, set, rating }] */
-export function rivalsOf(season) {
+export const rivalsOf = calm((season) => {
   const r = dice('kardlings/season/' + season), first = shuffled(FIRST, r), last = shuffled(LAST, r);
   return Array.from({ length: RIVALS }, (_, k) => ({ id: season + '/' + k, name: first[k] + ' ' + last[k], level: LEVELS[Math.floor((k * LEVELS.length) / RIVALS)], edge: k > 11,
     set: SETS[Math.floor(r() * SETS.length)], rating: 800 + k * 45 + Math.floor(r() * 40) }));
-}
+}, () => []);
 
 /** what a season starts you on, from where the last one left you */
-export const carried = (rating) => RATING + Math.round((rating - RATING) / 2);
+export const carried = calm((rating) => RATING + Math.round((rating - RATING) / 2), () => RATING);
 
 /**
  * Your ladder from every ranked result so far, oldest first: [{ season, rival, won: true | false | null (a tie) }].
  * → { season, rating, played, won, streak, best, place, table: [{ name, rating, you }], next, skipped }
  */
-export function ladderOf(results, season) {
+export const ladderOf = calm((results, season) => {
   let rating = RATING, at = null, tally = {}, skipped = 0;
   const open = (s) => { rating = at === null ? RATING : carried(rating); at = s; tally = { played: 0, won: 0, streak: 0, best: rating, last: null }; };
   for (const x of Array.isArray(results) ? results : []) {
@@ -59,6 +59,6 @@ export function ladderOf(results, season) {
   const [next] = rivals.filter((v) => v.id !== tally.last).sort((a, b) => far(a) - far(b));   // as near as each other: the lower rated of the two
   const table = [...rivals.map((v) => ({ name: v.name, rating: v.rating, you: false })), { name: 'You', rating, you: true }].sort((a, b) => b.rating - a.rating || Number(b.you) - Number(a.you));
   return { season, rating, played: tally.played, won: tally.won, streak: tally.streak, best: tally.best, place: table.findIndex((v) => v.you) + 1, table, next, skipped };
-}
+}, () => null);
 
 export default { RIVALS, SETS, seasonOf, dailyOf, rivalsOf, carried, ladderOf };

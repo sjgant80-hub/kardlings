@@ -6,7 +6,7 @@
  "cores": 12,
  "card": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
  "browser": "Chrome/159.0.8154.113",
- "busyBefore": 17,
+ "busyBefore": 34,
  "method": "A match played to turn 5 at each size, one headless window at a time on the real graphics card. loop: pictures a second the game itself drew over 5 s (60 is the most a 60 Hz loop can draw). clash: the same over one whole end of turn. late: frames more than 25 ms after the one before. burst: 120 whole pictures at full sharpness, back to back, waited for; the middle of three. sharp: how sharp the loop was drawing, 1 is every pixel.",
  "sizes": [
   {
@@ -26,18 +26,18 @@
    },
    "clash": {
     "fps": 60.1,
-    "seconds": 3.3,
+    "seconds": 2.8,
     "slow": 0,
-    "frames": 199,
+    "frames": 170,
     "worst": 17
    },
    "sharp": 1,
    "sharpAfter": 1,
-   "burst": 221.2,
+   "burst": 243.4,
    "runs": [
-    199.4,
-    227.1,
-    221.2
+    224.8,
+    256.2,
+    243.4
    ],
    "pixels": "1280 × 720"
   },
@@ -45,70 +45,6 @@
    "name": "1366 × 768",
    "w": 1366,
    "h": 768,
-   "glass": "webgl2",
-   "rung": "laptop",
-   "turn": 5,
-   "cards": 11,
-   "loop": {
-    "fps": 60.1,
-    "seconds": 5,
-    "slow": 0,
-    "frames": 301,
-    "worst": 17
-   },
-   "clash": {
-    "fps": 60,
-    "seconds": 2.3,
-    "slow": 0,
-    "frames": 139,
-    "worst": 17
-   },
-   "sharp": 1,
-   "sharpAfter": 1,
-   "burst": 220.8,
-   "runs": [
-    220.8,
-    229.5,
-    217.7
-   ],
-   "pixels": "1366 × 768"
-  },
-  {
-   "name": "1600 × 900",
-   "w": 1600,
-   "h": 900,
-   "glass": "webgl2",
-   "rung": "laptop",
-   "turn": 5,
-   "cards": 12,
-   "loop": {
-    "fps": 60.1,
-    "seconds": 5,
-    "slow": 0,
-    "frames": 301,
-    "worst": 18
-   },
-   "clash": {
-    "fps": 60.1,
-    "seconds": 2.1,
-    "slow": 0,
-    "frames": 127,
-    "worst": 17
-   },
-   "sharp": 1,
-   "sharpAfter": 1,
-   "burst": 194.5,
-   "runs": [
-    194.6,
-    194.5,
-    194.5
-   ],
-   "pixels": "1600 × 900"
-  },
-  {
-   "name": "1920 × 1080",
-   "w": 1920,
-   "h": 1080,
    "glass": "webgl2",
    "rung": "laptop",
    "turn": 5,
@@ -122,18 +58,82 @@
    },
    "clash": {
     "fps": 60.1,
-    "seconds": 2.5,
+    "seconds": 2.1,
     "slow": 0,
-    "frames": 153,
+    "frames": 128,
     "worst": 17
    },
    "sharp": 1,
    "sharpAfter": 1,
-   "burst": 128.7,
+   "burst": 203.4,
    "runs": [
-    128.7,
-    122.8,
-    136.8
+    203.4,
+    215.1,
+    192.9
+   ],
+   "pixels": "1366 × 768"
+  },
+  {
+   "name": "1600 × 900",
+   "w": 1600,
+   "h": 900,
+   "glass": "webgl2",
+   "rung": "laptop",
+   "turn": 5,
+   "cards": 13,
+   "loop": {
+    "fps": 60.1,
+    "seconds": 5,
+    "slow": 0,
+    "frames": 301,
+    "worst": 17
+   },
+   "clash": {
+    "fps": 60.1,
+    "seconds": 2.9,
+    "slow": 0,
+    "frames": 173,
+    "worst": 17
+   },
+   "sharp": 1,
+   "sharpAfter": 1,
+   "burst": 165.8,
+   "runs": [
+    151.9,
+    184.8,
+    165.8
+   ],
+   "pixels": "1600 × 900"
+  },
+  {
+   "name": "1920 × 1080",
+   "w": 1920,
+   "h": 1080,
+   "glass": "webgl2",
+   "rung": "laptop",
+   "turn": 5,
+   "cards": 11,
+   "loop": {
+    "fps": 60.1,
+    "seconds": 5,
+    "slow": 0,
+    "frames": 301,
+    "worst": 17
+   },
+   "clash": {
+    "fps": 60.1,
+    "seconds": 1.9,
+    "slow": 0,
+    "frames": 112,
+    "worst": 17
+   },
+   "sharp": 1,
+   "sharpAfter": 1,
+   "burst": 127.8,
+   "runs": [
+    127.8,
+    136.7,
+    122
    ],
    "pixels": "1920 × 1080"
   },
@@ -143,6 +143,70 @@
    "h": 1440,
    "glass": "webgl2",
    "rung": "laptop",
+   "turn": 5,
+   "cards": 13,
+   "loop": {
+    "fps": 60.1,
+    "seconds": 5,
+    "slow": 0,
+    "frames": 301,
+    "worst": 17
+   },
+   "clash": {
+    "fps": 60.1,
+    "seconds": 2.8,
+    "slow": 0,
+    "frames": 171,
+    "worst": 17
+   },
+   "sharp": 1,
+   "sharpAfter": 1,
+   "burst": 86.5,
+   "runs": [
+    86.1,
+    86.5,
+    87
+   ],
+   "pixels": "2560 × 1440"
+  },
+  {
+   "name": "390 × 844, a phone",
+   "w": 390,
+   "h": 844,
+   "glass": "webgl2",
+   "rung": "phone",
+   "turn": 5,
+   "cards": 13,
+   "loop": {
+    "fps": 60.1,
+    "seconds": 5,
+    "slow": 0,
+    "frames": 301,
+    "worst": 17
+   },
+   "clash": {
+    "fps": 60.1,
+    "seconds": 1.9,
+    "slow": 0,
+    "frames": 112,
+    "worst": 17
+   },
+   "sharp": 1,
+   "sharpAfter": 1,
+   "burst": 176.8,
+   "runs": [
+    176.8,
+    132.2,
+    177
+   ],
+   "pixels": "780 × 1688"
+  },
+  {
+   "name": "1280 × 720, no graphics card",
+   "w": 1280,
+   "h": 720,
+   "glass": "canvas",
+   "rung": "node",
    "turn": 5,
    "cards": 12,
    "loop": {
@@ -154,82 +218,18 @@
    },
    "clash": {
     "fps": 60.1,
-    "seconds": 2.3,
+    "seconds": 3,
     "slow": 0,
-    "frames": 139,
+    "frames": 182,
     "worst": 17
    },
-   "sharp": 1,
-   "sharpAfter": 1,
-   "burst": 79.3,
+   "sharp": 0.71,
+   "sharpAfter": 0.71,
+   "burst": 91.7,
    "runs": [
-    81.9,
-    75.9,
-    79.3
-   ],
-   "pixels": "2560 × 1440"
-  },
-  {
-   "name": "390 × 844, a phone",
-   "w": 390,
-   "h": 844,
-   "glass": "webgl2",
-   "rung": "phone",
-   "turn": 5,
-   "cards": 14,
-   "loop": {
-    "fps": 60.1,
-    "seconds": 5,
-    "slow": 0,
-    "frames": 301,
-    "worst": 17
-   },
-   "clash": {
-    "fps": 60.1,
-    "seconds": 2.3,
-    "slow": 0,
-    "frames": 138,
-    "worst": 17
-   },
-   "sharp": 1,
-   "sharpAfter": 1,
-   "burst": 155.9,
-   "runs": [
-    155.9,
-    146.7,
-    157.4
-   ],
-   "pixels": "780 × 1688"
-  },
-  {
-   "name": "1280 × 720, no graphics card",
-   "w": 1280,
-   "h": 720,
-   "glass": "canvas",
-   "rung": "node",
-   "turn": 5,
-   "cards": 11,
-   "loop": {
-    "fps": 60.1,
-    "seconds": 5,
-    "slow": 0,
-    "frames": 301,
-    "worst": 17
-   },
-   "clash": {
-    "fps": 60,
-    "seconds": 1.8,
-    "slow": 0,
-    "frames": 111,
-    "worst": 17
-   },
-   "sharp": 1,
-   "sharpAfter": 1,
-   "burst": 67.5,
-   "runs": [
-    67.5,
-    82.2,
-    66
+    91.7,
+    91.9,
+    77.6
    ],
    "pixels": "1280 × 720"
   },
@@ -240,7 +240,7 @@
    "glass": "canvas",
    "rung": "node",
    "turn": 5,
-   "cards": 11,
+   "cards": 13,
    "loop": {
     "fps": 60.1,
     "seconds": 5,
@@ -249,19 +249,19 @@
     "worst": 17
    },
    "clash": {
-    "fps": 58.4,
-    "seconds": 1.8,
+    "fps": 59.1,
+    "seconds": 2.1,
     "slow": 2,
-    "frames": 108,
-    "worst": 50
+    "frames": 123,
+    "worst": 33
    },
    "sharp": 0.84,
    "sharpAfter": 0.84,
-   "burst": 65.4,
+   "burst": 73.8,
    "runs": [
-    65.4,
-    59.8,
-    68.1
+    75.4,
+    73.8,
+    69.4
    ],
    "pixels": "585 × 1266"
   }

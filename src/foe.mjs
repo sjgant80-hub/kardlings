@@ -8,7 +8,7 @@
 //
 // Pure: a view, the cost of each card, a level, a seed and the lanes' own answer in; a list of plays out, every one of
 // them legal in the order it is given.
-import { dice } from './lane.mjs';
+import { calm, dice } from './lane.mjs';
 import { open } from './match.mjs';
 
 export const LEVELS = Object.freeze(['rookie', 'regular', 'sharp']);
@@ -26,14 +26,14 @@ const pick = {
 };
 
 /** the cards a foe swaps out of its opening hand: the dear ones; a rookie keeps whatever it is dealt */
-export const swaps = (view, level) => (level === LEVELS[0] ? [] : view.hand.filter((id) => view.cost[id] > DEAR));
+export const swaps = calm((view, level) => (level === LEVELS[0] ? [] : view.hand.filter((id) => view.cost[id] > DEAR)), () => []);
 
 /**
  * A foe's turn. view: viewOf(state, its side); level: one of LEVELS (one nobody knows plays as a rookie); words: the
  * match's seed; peek(lane, units, card): what that side of the lane would measure with the card added.
  * → [{ card, lane }], in the order it plays them
  */
-export function plan(view, level, words, peek) {
+export const plan = calm((view, level, words, peek) => {
   const r = dice('kardlings/foe/' + words + '/' + view.turn), of = pick[LEVELS.includes(level) ? level : LEVELS[0]], plays = [];
   for (let now = view; ;) {
     const list = of(now, open(now), peek);
@@ -43,6 +43,6 @@ export function plan(view, level, words, peek) {
     now = { ...now, energy: now.energy - now.cost[m.card], hand: now.hand.filter((c) => c !== m.card),
       lanes: now.lanes.map((l, k) => (k === m.lane ? { ...l, room: l.room - 1, mine: [...l.mine, { id: m.card, kept: Infinity }], power: [power, l.power[1]] } : l)) };
   }
-}
+}, () => []);
 
 export default { LEVELS, DEAR, swaps, plan };

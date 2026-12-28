@@ -4,7 +4,7 @@
 // Part of the I/O shell. Every number is a kernel's: a level (src/mind.mjs), a kit (src/campaign.mjs, src/kit.mjs), a
 // fusion (src/breed.mjs), a saved card (src/card.mjs, src/carry.mjs). Every refusal shows the reason the kernel gave.
 import { E, work, play, each, seeds, mine, isMine, homeOf, lifeOf, lineOf, keep, grown, grownFrom, dropSheet, sheetOf, skin, hand, picture, unpack, nextSerial, keepState, homeAt, wear, fielded, mint } from './engine.js';
-import { nameOf, askOf, setOfDomain, serialOf, pts, num, protectedOf, ruleOwn, ASKS } from './words.js';
+import { nameOf, askOf, setOfDomain, serialOf, pts, num, protectedOf, ruleOwn, linesOf, ASKS } from './words.js';
 import { infos } from './match.js';
 import { el, fill, btn, download, busy, legend } from './dom.js';
 import { verify, facts } from '../src/dossier.mjs';
@@ -40,7 +40,7 @@ export function cardViews({ P, art, sound, match }) {
 
   // ── one card ────────────────────────────────────────────────────────────────────────────────────────────────────────
   const face = (id) => art.onto(el('canvas', { width: 384, height: 560, class: 'face', role: 'img', 'aria-label': 'The card ' + nameOf(id) }), id);
-  const ruleList = (rules, most) => el('ul', { class: 'rules' }, rules.slice(0, most).map((r) => el('li', { class: r.up ? 'up' : 'down' }, r.say)), rules.length > most ? el('li', { class: 'more' }, 'and ' + (rules.length - most) + ' more') : null);
+  const ruleList = (rules, most) => { const lines = linesOf(rules), more = lines.slice(most).reduce((n, r) => n + r.at.length, 0); return el('ul', { class: 'rules' }, lines.slice(0, most).map((r) => el('li', { class: r.up ? 'up' : 'down' }, r.say)), more ? el('li', { class: 'more' }, 'and ' + more + ' more') : null); };
   const law = (rules) => { const hit = [...new Set(rules.map((r) => r.feat && protectedOf(r.feat)).filter(Boolean))]; return hit.length ? el('p', { class: 'law' }, 'Reads ' + hit.join(', ') + ': check you may lawfully use that before it decides about a person (Equality Act 2010)') : null; };
   V.card = async (id) => {
     const c = E.cards.get(id), v = c && c.v, line = lineOf(id); if (!c && !line) return [P.head('No such card'), el('p', {}, 'The drop has no card with that number')];
@@ -139,12 +139,12 @@ export function cardViews({ P, art, sound, match }) {
     if (yours) { const had = isMine(id), k = await keep(dossier); if (!k.ok) return [P.head('Refused'), el('p', { class: 'red' }, k.why)]; await unpack(id, note, sent); P.say(had ? 'You hold this card already' : nameOf(id) + ' is yours'); P.prepare(); return V.card(id); }
     E.shown.set(id, { d: dossier, v }); art.fresh(id); const set = setOfDomain(v.genome.organs[0].split(' ')[2]), plan = note && note.has ? note.note.plan : null, f = facts(v); let x = null, from = set;
     if (set) x = await work('number', { set, cards: [fielded(v)] }); else if (note && note.table) { from = note.data; const opts = { target: 'outcome', positive: 'yes', name: note.name }; await play('own', { key: from, text: note.table, opts, plan }); x = await work('number', { own: { key: from, text: note.table, opts }, plan, cards: [fielded(v)] }); }
-    const c = x && x.ok ? x.cards[0] : null, rules = c ? c.rules : note && note.has ? note.note.mind.organs.flatMap((o) => o.body.rules).map((r) => ({ say: ruleOwn(r, plan), up: r.w > 0, feat: r.feat })) : [], number = c ? c.gate : note && note.has ? note.gate : 0;
+    const c = x && x.ok ? x.cards[0] : null, rules = c ? c.rules : note && note.has ? note.note.mind.organs.flatMap((o) => o.body.rules).map((r) => ({ ...r, say: ruleOwn(r, plan), up: r.w > 0 })) : [], number = c ? c.gate : note && note.has ? note.gate : 0;
     infos.set(id, { name: nameOf(id), dept: set ? P.infoOf(id).dept : note && note.has ? note.note.title : f.title, gate: number, cost: 0, hearts: rules.length, rules, guest: true, better: 0 }); art.fresh(id);
     const fight = async () => { const q = set ? { set, words: 'sent/' + id.slice(0, 8) + '/' + E.st.play.played } : {}, m = P.next(); return P.play({ ...m, ...q, rival: 'key ' + v.owner.slice(0, 8), foe: { ...fielded(v), gate: number, from } }); };
     return [el('div', { class: 'two card' }, face(id), el('div', {}, P.head(nameOf(id), 'belongs to key ' + v.owner.slice(0, 8)), el('p', { class: 'big' }, number ? pts(number) : '–', el('small', {}, c ? ' measured again here on ' + num(x.rows) + ' cases' : note && note.has ? ' as key ' + note.by.slice(0, 8) + ' signed it' : ' its records are not in this browser')), ruleList(rules, 6), law(rules),
       el('ul', { class: 'facts' }, el('li', {}, 'Every signature in its life checks, from key ' + v.maker.slice(0, 8)), line ? el('li', {}, 'drop ' + serialOf(line.serial)) : null, note && note.has && !note.table ? el('li', {}, 'It came without its rows: it can score a sheet, not fight') : null),
-      el('div', { class: 'row' }, c ? btn('Fight it', fight, { class: 'go' }) : null, note && note.has ? btn('Score a sheet', () => P.show('score', { note: note.note, name: nameOf(id), gate: number }), { class: c ? '' : 'go' }) : null)))];
+      el('div', { class: 'row' }, c && !set && P.waiting ? btn('Open the match', () => P.show('rerun', P.waiting), { class: 'go' }) : null, c ? btn('Fight it', fight, { class: !set && P.waiting ? '' : 'go' }) : null, note && note.has ? btn('Score a sheet', () => P.show('score', { note: note.note, name: nameOf(id), gate: number }), { class: c ? '' : 'go' }) : null)))];
   };
   V.found.wide = true;
   Object.assign(P, { face, ruleList, law, failed, place, beside, saveCard, ASKS });

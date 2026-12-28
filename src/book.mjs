@@ -8,6 +8,7 @@
 // Pure apart from the platform's own inflate. Total: a file that is no workbook is refused in words, never thrown.
 import { entries, read } from '../vendor/seed-laptop/src/parse/zip.mjs';
 import { tree, walk, textIn, local } from '../vendor/seed-laptop/src/parse/xml.mjs';
+import { calm } from './lane.mjs';
 import { pressed } from './carry.mjs';
 
 export const TOP = 20;                 // a heading is looked for in the first twenty rows
@@ -22,10 +23,11 @@ const all = (root, name) => { const out = []; walk(root, (n) => { if (local(n.na
 const rich = (n) => n.kids.map((k) => ({ t: textIn, r: rich }[local(k.name)] || (() => ''))(k)).join('');
 
 /** does a number format show a day? quoted text, colours and escaped letters in its code say nothing about that */
-export const showsDay = (id, code) => DAYS.includes(id) || /[dy]/i.test(String(code || '').replace(/\x22[^\x22]*\x22|\[[^\]]*\]|\\./g, ''));
+export const showsDay = calm((id, code) => DAYS.includes(id) || /[dy]/i.test(String(code || '').replace(/\x22[^\x22]*\x22|\[[^\]]*\]|\\./g, '')), () => false);
 
-/** which column a cell stands in: A1 is 0, AA7 is 26 */
-export const columnOf = (ref) => [.../^[A-Z]{1,3}/.exec(ref)[0]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+const column = (ref) => [.../^[A-Z]{1,3}/.exec(ref)[0]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+/** which column a cell stands in: A1 is 0, AA7 is 26; -1 for no cell. A workbook that names no cell is refused, so its reader asks the bare rule */
+export const columnOf = calm(column, () => -1);
 
 /** a cell as text: words, yes or no, a day, or the number as it is kept */
 function said(c, shared, days) {
@@ -37,10 +39,10 @@ function said(c, shared, days) {
 
 const filled = (row) => row.filter((c) => c.trim()).length;
 /** where the table starts: the first of the top rows with two cells or more, and at least half as full as the fullest */
-export function headingAt(rows) {
+export const headingAt = calm((rows) => {
   const top = rows.slice(0, TOP).map(filled), widest = Math.max(...top);
   return top.findIndex((n) => n >= 2 && 2 * n >= widest);
-}
+}, () => -1);
 
 /** an Excel file's bytes → { ok, sheet: its name, text } | a refusal */
 export async function bookOf(bytes) {
@@ -63,7 +65,7 @@ export async function bookOf(bytes) {
     for (const s of all(book, 'sheet')) {
       const target = String(at.get(s.attrs['r:id'])), cells = all(await part(target.startsWith('/') ? target.slice(1) : 'xl/' + target), 'row').map((r) => {
         const row = [];
-        for (const c of named(r, 'c')) row[columnOf(c.attrs.r)] = said(c, shared, days);
+        for (const c of named(r, 'c')) row[column(c.attrs.r)] = said(c, shared, days);
         return Array.from(row, (x) => x || '');
       }).filter(filled);
       const from = headingAt(cells), rows = cells.slice(from), wide = rows.length ? rows[0].length : 0;

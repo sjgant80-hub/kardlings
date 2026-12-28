@@ -4,10 +4,12 @@
 //
 // Part of the I/O shell (it draws and it listens), so not mutation-gated; tools/play-check.mjs opens every panel.
 import { E, work, play, faceFacts, keepState, numbers, bring, freeOf, take, mine, isMine, lineOf, homeOf, lifeOf, keyFile, openKeyFile, keep } from './engine.js';
-import { nameOf, deptOf, askOf, setOfDomain, serialOf, pts, diff, num, ASKS } from './words.js';
+import { nameOf, deptOf, askOf, setOfDomain, serialOf, pts, diff, num, linesOf, ASKS } from './words.js';
 import { infos } from './match.js';
 import { $, $$, el, fill, btn, download, legend } from './dom.js';
 import { offerOf } from '../src/run.mjs';
+import { better } from '../src/match.mjs';
+import { addressOf, handOver, inside } from './link.js';
 import { dailyOf, SETS as SEASON } from '../src/season.mjs';
 import { utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 import { cardViews } from './cards.js';
@@ -48,7 +50,7 @@ export function createPanels(ctx) {
   };
   /** measure what a face prints, for cards of yours and cards of the drop, then set them again */
   P.inform = async (ids) => {
-    const own = ids.filter((id) => E.cards.has(id)), rest = ids.filter((id) => !E.cards.has(id) && lineOf(id) && !(infos.get(id) && infos.get(id).rules.length)), put = (id, x) => { const i = P.infoOf(id); infos.set(id, { ...i, gate: x.gate, cost: x.cost, hearts: x.hearts, rules: x.rules, better: x.better, depts: x.depts, n: x.n }); art.fresh(id); };
+    const own = ids.filter((id) => E.cards.has(id)), rest = ids.filter((id) => !E.cards.has(id) && lineOf(id) && (match.lent.has(id) || !(infos.get(id) && infos.get(id).rules.length))), put = (id, x) => { const i = P.infoOf(id); infos.set(id, { ...i, gate: x.gate, cost: x.cost, hearts: x.hearts, rules: x.rules, better: x.better, depts: x.depts, n: x.n }); art.fresh(id); };
     (await numbers(own.map((id) => E.cards.get(id).v))).forEach((x, id) => put(id, x));
     const bySet = Map.groupBy ? Map.groupBy(rest, (id) => setOfDomain(lineOf(id).domain)) : rest.reduce((m, id) => { const s = setOfDomain(lineOf(id).domain); m.set(s, [...(m.get(s) || []), id]); return m; }, new Map());
     await Promise.all([...bySet].map(async ([set, list]) => { const r = await (set === match.set ? play : work)('number', { set, cards: list.map((id) => ({ id, recipes: [lineOf(id).recipe], bar: Math.round(E.man.bar * 1e6) })) }); if (r.ok) for (const c of r.cards) { const line = lineOf(c.id), peers = [...E.lines.values()].filter((l) => l.domain === line.domain), all = [...E.lines.values()].filter((l) => setOfDomain(l.domain) === set); put(c.id, { ...c, n: r.rows, cost: Math.min(6, Math.floor((6 * all.filter((l) => l.gate < line.gate).length) / all.length) + 1), better: peers.filter((l) => l.gate <= line.gate).length / peers.length }); } }));
@@ -97,26 +99,37 @@ export function createPanels(ctx) {
     if (take.length) await P.inform(take); await P.show('over', { ...r, mode, take }); P.prepare();
   };
   P.after = {};
+  /** this match as a link: whoever opens it sees it played again and checked, and can play the same deal */
+  P.challenge = (r, words, more) => {
+    const own = r.receipt.setup.data.some((id) => String(id).startsWith('own:')), made = addressOf('match', r.receipt), next = own ? 'It opens wherever the card of that sheet is open, saved with its rows' : 'Whoever opens it sees this match checked, and can play the same deal';
+    return btn('Challenge', async (e) => { const at = e.currentTarget, a = await made; if (!a.ok) return P.say(a.why, true); const how = await handOver(at, words, a.url); if (how !== 'kept') P.say({ sent: 'Sent. ', copied: 'Link copied. ', shown: 'Copy the line in the box. ' }[how] + next); }, more);
+  };
+  /** what you say when you send it */
+  P.boast = (r) => 'I held ' + r.result.lanes.filter((w) => w === 0).length + ' of 3 lanes against a ' + LEVEL[r.receipt.setup.level] + ' rival in Kardlings, ' + diff(r.result.margin) + ' points. Same cards, your turn:';
   views.over = async (r) => {
-    const won = r.result.won === 0, worst = r.debrief.rows.find((x) => x.why), rows = r.debrief.rows.slice(0, 6), word = won ? 'Victory' : r.result.won === 1 ? 'Defeat' : 'Dead level';
+    const won = r.result.won === 0, worst = r.debrief.rows.find((x) => x.why), small = innerWidth < 700 && innerHeight < 760 && r.take.length, rows = r.debrief.rows.slice(0, small ? (r.opts.receipt ? 3 : 4) : 6), word = won ? 'Victory' : r.result.won === 1 ? 'Defeat' : 'Dead level';
     const again = el('div', { class: 'row' }, P.next2[r.mode] ? P.next2[r.mode](r, won) : [btn(won ? 'Next match' : 'New deal', () => P.play(), { class: 'go' }), btn('Same deal again', () => start(r.opts))],
-      r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say(r.receipt.setup.data.some((id) => String(id).startsWith('own:')) ? 'Saved. It plays again wherever the card of that sheet is open, saved with its rows' : 'Saved. Drop the file on the board and it plays again, move for move'); }) : null, btn('Menu', () => P.show('menu')));
+      r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say(r.receipt.setup.data.some((id) => String(id).startsWith('own:')) ? 'Saved. It plays again wherever the card of that sheet is open, saved with its rows' : 'Saved. Drop the file on the board and it plays again, move for move'); }) : null, r.receipt && r.mode !== 'daily' ? P.challenge(r, P.boast(r)) : null, btn('Menu', () => P.show('menu')));
+    const dare = r.opts.receipt ? against(r.result, r.opts.receipt) : null;
     const lanes = el('div', { class: 'lanes3' }, r.result.lanes.map((w, k) => { const l = match.board.lanes[k].power; return el('span', { class: w === 0 ? 'me' : w === 1 ? 'foe' : '' }, el('b', {}, pts(l[0])), ' v ', pts(l[1])); }));
     const fall = worst ? el('p', { class: 'fall' }, el('b', {}, infos.get(worst.id).name), ' fell ', el('b', { class: 'red' }, pts(worst.short)), ' short of its ' + pts(worst.printed) + ': ' + REASON(worst, r.set)) : null;
     const table = el('ul', { class: 'rows' }, el('li', { class: 'cap' }, el('b', {}, r.debrief.rows.length > rows.length ? rows.length + ' of your ' + r.debrief.rows.length + ' cards' : 'Your cards'), el('span', { class: 'n' }, 'on the card → here')), rows.map((x) => { const i = infos.get(x.id), up = x.ended - x.printed; return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: up < 0 ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (up < 0 ? 'red' : 'teal') }, diff(up))); }));
     const pick = r.take.length ? el('div', {}, el('h3', {}, 'Take one'), el('div', { class: 'tiles three' }, r.take.map((id) => P.tile(id, null, async (e) => { const t = e.currentTarget; if (t.parentNode.classList.contains('done')) return; t.parentNode.classList.add('done'); t.classList.add('on'); sound.play('land', 0.9); const g = await take(id); if (!g.ok) { P.say(g.why, true); return; } P.say(infos.get(id).name + ' is yours, signed over by the drop'); P.prepare(); })))) : null;
-    const held = r.result.lanes.filter((w) => w === 0).length; return [P.head(word, (r.result.won === null ? diff(r.result.margin) + ' points' : held + ' of 3 lanes') + (r.combo ? ' · best combo ' + diff(r.combo.receipt.lift) : '')), lanes, el('div', { class: pick ? 'two' : '' }, el('div', {}, fall, table), pick), again];
+    const held = r.result.lanes.filter((w) => w === 0).length; return [P.head(word, (r.result.won === null ? diff(r.result.margin) + ' points' : held + ' of 3 lanes') + (r.combo ? ' · best combo ' + diff(r.combo.receipt.lift) : '')), lanes, dare, el('div', { class: pick ? 'two' : '' }, el('div', {}, fall, table), pick), again];
   };
   views.over.wide = true;
   P.next2 = {};
+  /** the deal of a link, played: your result beside the one that came with it */
+  const against = (mine, receipt) => { const b = better(mine, receipt.result), whose = receipt.by === E.me.pub ? 'your own' : 'their', say = (x) => x.lanes.filter((w) => w === 0).length + ' of 3 lanes, ' + diff(x.margin); return el('p', { class: 'dare' }, el('b', { class: b > 0 ? 'teal' : b < 0 ? 'red' : '' }, (b > 0 ? 'Better than ' : b < 0 ? 'Short of ' : 'Level with ') + whose + ' result'), ' · you ' + say(mine) + ' · ' + whose.replace(/^their$/, 'theirs') + ' ' + say(receipt.result)); };
+  P.next2.dare = (r) => [btn('Try again', () => start(r.opts), { class: 'go' }), btn('Next match', () => P.play())];
   const place = (m) => Math.max(0, Math.min(100, (m - 450000) / 5000)).toFixed(1) + '%';
 
   // ── a card in a lane, up close ──────────────────────────────────────────────────────────────────────────────────────
   P.token = (id) => P.show('token', id);
   views.token = (id) => {
-    const d = match.detail(id); if (!d) return P.close();
+    const d = match.detail(id); if (!d) return P.close(); const row = (gone) => (r) => el('li', { class: (r.up ? 'up' : 'down') + gone }, r.say);
     return [el('div', { class: 'two card' }, art.onto(el('canvas', { width: 384, height: 560 }), id), el('div', {}, P.head(d.name, d.side ? 'your rival’s' : 'yours'), el('p', { class: 'big score' }, pts(d.gate), el('small', {}, ' of 100 on cases it never saw')),
-      el('ul', { class: 'rules' }, d.all.map((r, k) => el('li', { class: (r.up ? 'up' : 'down') + (k >= d.kept ? ' gone' : '') }, r.say))), legend(askOf(match.set).yes)))];
+      el('ul', { class: 'rules' }, linesOf(d.all.slice(0, d.kept)).map(row('')), linesOf(d.all.slice(d.kept)).map(row(' gone'))), legend(askOf(match.set).yes)))];
   };
 
   // ── anything dropped on the board: a sheet, a card, a match, a key ──────────────────────────────────────────────────
@@ -137,9 +150,15 @@ export function createPanels(ctx) {
     if (P.open === 'score' && P.scoring) return P.scoring(file);
     return P.show('sheet', { file });
   };
-  views.rerun = async (receipt) => {
-    const r = await play('rerun', { receipt }); if (!r.ok) return [P.head('Refused'), el('p', { class: 'big red' }, r.why)];
-    const w = r.result.won; return [P.head('Checked', 'played again here in ' + (r.ms / 1000).toFixed(2) + ' s'), el('p', { class: 'big' }, w === 0 ? 'Won' : w === 1 ? 'Lost' : 'Level', el('small', {}, ' · ' + diff(r.result.margin) + ' points')), el('ul', { class: 'facts' }, el('li', {}, r.moves + ' moves, each made again by the same rules'), el('li', {}, 'every mind grown again from its recipe'), el('li', {}, 'the same result, to the last digit'), el('li', {}, 'signed by key ' + receipt.by.slice(0, 8))), el('div', { class: 'row' }, btn('Play', () => P.play(), { class: 'go' }))];
+  /** a signed match, from its file or its link: played again here first, then open to whoever has it */
+  views.rerun = async (from) => {
+    const got = typeof from === 'string' ? await inside(from) : { ok: true, value: from }, receipt = got.value, r = got.ok ? await play('rerun', { receipt }) : got; P.waiting = r.sheet ? from : null;   // it waits for a card somebody has yet to send
+    if (r.sheet) return [P.head('Not yet', 'one card is missing'), el('p', {}, r.why), el('div', { class: 'row' }, btn('Open the card', P.pickFile, { class: 'go' }), btn('Play', () => P.play()), btn('Menu', () => P.show('menu')))];
+    if (!r.ok) return [P.head('Refused'), el('p', { class: 'big red why' }, r.why), el('div', { class: 'row' }, btn('Play', () => P.play(), { class: 'go' }), btn('Menu', () => P.show('menu')))];
+    const { setup: s, acts, by } = receipt, mine = by === E.me.pub, w = r.result.won, level = LEVEL[s.level], deal = { receipt, set: s.set, words: s.words, level: s.level, edge: s.edge };
+    return [P.head(mine ? 'Your match' : 'A challenge', 'played again and checked here in ' + (r.ms / 1000).toFixed(2) + ' s'), el('p', { class: 'big word' }, (mine ? 'You ' : 'They ') + (w === 0 ? 'won' : w === 1 ? 'lost' : 'drew level'), el('small', {}, ' · ' + r.result.lanes.filter((x) => x === 0).length + ' of 3 lanes · ' + diff(r.result.margin) + ' points')),
+      el('ul', { class: 'facts' }, el('li', {}, askOf(s.set).name + ', against a ' + level + ' rival'), el('li', {}, r.moves + ' moves, each made again by the same rules: the same result, to the last digit'), el('li', {}, 'Signed by key ' + by.slice(0, 8)), el('li', {}, 'Your turn: the same cards, the same draws, the same rival')),
+      el('div', { class: 'row' }, btn('Play this deal', () => start({ ...deal, rival: level, teach: !E.st.play.played, mode: 'dare' }), { class: 'go' }), btn('Watch it', async () => { if ((await start({ ...deal, rival: 'Watching · ' + level, watch: acts, mode: 'watch' })) === true) P.say('Hold the board to run it faster'); }), btn('Menu', () => P.show('menu')))];
   };
 
   Object.assign(P, { views, nameOf, serialOf, ASKS, isMine, homeOf, lifeOf, keep, num, pts, diff, dailyOf });
@@ -157,7 +176,8 @@ export function createPanels(ctx) {
   const MOVED = Object.fromEntries(Object.entries({ how: 'what what-is-it start first faq about', proof: 'drop explorer evals paper', brochure: 'business', sheet: 'own mint', raids: 'mesh', cards: 'wallet open boot kit send fusion builds', record: 'base estate', hero: 'talk talker', campaign: 'levels' }).flatMap(([at, was]) => was.split(' ').map((w) => [w, at])));
   /** a link into the game: #card=N opens a card, any panel opens by its name, and an old address lands on what it meant */
   P.link = async (hash) => {
-    const h = String(hash || '').replace('#', ''), n = /^card=(\d{1,4})$/.exec(h), at = MOVED[h] || h; if (!h) return false;
+    const h = String(hash || '').replace('#', ''), n = /^card=(\d{1,4})$/.exec(h), at = MOVED[h] || h, sent = /^(match|guild)\b/.exec(h); if (!h) return false;
+    if (sent) { if (sent[1] === 'match') P.say('Playing that match again…'); P.show(sent[1] === 'match' ? 'rerun' : 'guild', h); return false; }   // it stays in the address: a message app's own browser hands it on, and a reload finds it
     if (n) { const l = [...E.lines.values()].find((x) => x.serial === Number(n[1])); if (l) { P.show('card', l.card); return false; } }
     if (h === 'first-game') { await start({ set: 'telco', level: 'rookie', words: 'first', edge: false, mine: [], guest: null, teach: true, rival: 'Rookie', mode: 'quick' }); return true; }
     if (views[at] || $('#p-' + at)) P.show(at); return false;

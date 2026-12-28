@@ -24,7 +24,7 @@ import { vocabOf } from '../src/talker.mjs';
 import { setOfDomain, ruleOf, ruleOwn } from './words.js';
 import { json } from './files.js';
 
-export const E = { me: null, hex: null, maker: null, man: null, vocab: null, admission: null, lines: new Map(), log: null, reg: null, tail: [], cards: new Map(), shown: new Map(), owns: [], hero: null, checked: new Set(), st: null, ready: null, whole: null };
+export const E = { me: null, hex: null, maker: null, man: null, vocab: null, admission: null, lines: new Map(), log: null, reg: null, tail: [], cards: new Map(), shown: new Map(), lent: new Map(), owns: [], hero: null, checked: new Set(), st: null, ready: null, whole: null };
 
 // ── what this browser keeps ───────────────────────────────────────────────────────────────────────────────────────────
 let dbp = null, held = null;
@@ -305,7 +305,7 @@ export const bosses = () => bossesOf(E.admission);
 /** what a card's face says: its facts as the painter reads them, for a card you hold or a line of the drop */
 export function faceFacts(id) {
   const held = E.cards.get(id) || E.shown.get(id); if (held) return { facts: facts(held.v), theme: held.v.theme };
-  const l = E.lines.get(id), [set, ...rest] = l ? l.domain.split('-') : ['custom', 'card'];
+  const l = E.lines.get(id), [set, ...rest] = (l ? l.domain : E.lent.get(id) || 'custom-card').split('-');   // lent: a card in somebody else's match, by its first department
   return { facts: { id, title: [set, ...rest].map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ').slice(0, 24), dataset: set, department: rest.join('-').slice(0, 16), stage: 0, rarity: rarityOf(0), generation: 0, parents: [] }, theme: l ? themeOf(l.serial) : 'synthwave-v1' };
 }
 

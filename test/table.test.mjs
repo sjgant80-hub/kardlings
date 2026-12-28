@@ -28,10 +28,18 @@ test('laid out: twelve cards a side, each with its measured number, its cost and
 
 test('a card’s minds: the recipes that clear its bar here; several departments are measured joined, out of fold', () => {
   const two = { recipes: [line('a').recipe, line('b').recipe], bar: 500000 }, organs = mindsOf(two, ground); assert.deepEqual(organs.map((o) => o.domain), ['toy-a', 'toy-b']); assert.equal(numberOf(organs.slice(0, 1), ground), line('a').gate);
-  const rows = ground.ds.gateRows, col = (o) => rows.map((i) => o.body.rules.reduce((s, r) => s + ((r.op === '>' ? ground.ds.cols[r.feat][i] > r.v : ground.ds.cols[r.feat][i] <= r.v) ? r.w : 0), 0));
+  const rows = [1, 0].flatMap((v) => ground.ds.gateRows.filter((i) => ground.ds.y[i] === v)), col = (o) => rows.map((i) => o.body.rules.reduce((s, r) => s + ((r.op === '>' ? ground.ds.cols[r.feat][i] > r.v : ground.ds.cols[r.feat][i] <= r.v) ? r.w : 0), 0));
   assert.equal(numberOf(organs, ground), Math.round(oof(organs.map(col), rows.map((i) => ground.ds.y[i])) * 1e6)); assert.ok(numberOf(organs, ground) > line('a').gate);
   assert.deepEqual(mindsOf({ ...two, bar: 990000 }, ground), [], 'a mind under its own bar does not answer'); assert.equal(mindsOf({ recipes: ['nonsense', line('a').recipe], bar: 500000 }, ground).length, 1); assert.deepEqual(mindsOf({ recipes: ['x'], bar: 1 }, ground), []);
   for (const bad of [null, {}, { recipes: 'x' }, 4]) assert.deepEqual(mindsOf(bad, ground), []); let asked = null; mindsOf({ recipes: [line('a').recipe], bar: 612345 }, ground, (r, v, bar) => { asked = [r, v.name, bar]; return { ok: false }; }); assert.deepEqual(asked, [line('a').recipe, 'toy-a', 0.612345]);
+});
+
+test('however rare one answer is, a card of two minds has a number: each fold holds some of both', () => {
+  const minds = mindsOf({ recipes: [line('a').recipe, line('b').recipe], bar: 1 }, ground), yes = ground.ds.gateRows.filter((i) => ground.ds.y[i]), no = ground.ds.gateRows.filter((i) => !ground.ds.y[i]);
+  for (const at of [[0, 4], [1, 9], [2, 3], [0, 40]]) { const rows = no.slice(0, 41); at.forEach((k, n) => rows.splice(k, 0, yes[n])); const n = numberOf(minds, { ...ground, ds: { ...ground.ds, gateRows: rows } }); assert.ok(Number.isInteger(n) && n >= 0 && n <= 1000000, 'two of forty-three, at ' + at + ': ' + n); }
+  assert.equal(numberOf(minds, { ...ground, ds: { ...ground.ds, gateRows: [...yes.slice(0, 30), ...no.slice(0, 30)] } }), numberOf(minds, { ...ground, ds: { ...ground.ds, gateRows: yes.slice(0, 30).flatMap((i, k) => [no[k], i]) } }), 'the order the rows came in changes nothing');
+  assert.equal(numberOf([], ground), null, 'no mind, no number'); assert.equal(numberOf(minds, { ...ground, ds: { ...ground.ds, gateRows: no } }), null, 'one answer only, no number');
+  const lost = { ...ground, ds: { ...ground.ds, gateRows: no } }; assert.equal(layOut(setup({ data: [ground.id, mineOwn.id, null], guests: [{ id: 'pair', recipes: [line('a').recipe, line('b').recipe], bar: 1 }, null] }), book({ grounds: { [ground.id]: ground, [mineOwn.id]: lost }, grow: (r, v, b) => organOf(r, viewOf(ground, v.name), b) })).why, 'pair cannot be measured on these records');
 });
 
 test('your card is measured, costed among the drop and dealt to you; its table gives it every rule of its whole mind', () => {

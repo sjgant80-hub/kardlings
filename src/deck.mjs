@@ -11,7 +11,7 @@
 // four cards always hold one that costs 1, so nobody ever sits out the first turn.
 //
 // Pure and deterministic: scores and a seed in, two ordered lists of ids out.
-import { dice, shuffled } from './lane.mjs';
+import { calm, dice, shuffled } from './lane.mjs';
 import { byId } from './tournament.mjs';
 
 export const COSTS = 6;        // a card costs 1 to 6
@@ -22,22 +22,22 @@ export const FIRST = 4;        // the opening hand always holds a card that cost
 const no = (why) => ({ ok: false, why });
 
 /** the cost of a score among a business's scores: 1 for the lowest sixth, 6 for the highest */
-export function costOf(gate, gates) {
+export const costOf = calm((gate, gates) => {
   const below = gates.filter((g) => g < gate).length;
   return Math.min(COSTS, Math.floor((COSTS * below) / gates.length) + 1);
-}
+}, () => 1);
 
 /** every drop card of one business with its cost, lowest first. cards: the drop's lines [{ card, domain, gate, … }] */
-export function poolOf(cards, set) {
+export const poolOf = calm((cards, set) => {
   const mine = cards.filter((c) => c.domain.startsWith(set + '-')).map((c) => ({ id: c.card, domain: c.domain, gate: c.gate }));
   return mine.sort((a, b) => a.gate - b.gate || byId(a.id, b.id)).map((c, k) => ({ ...c, cost: Math.floor((COSTS * k) / mine.length) + 1 }));
-}
+}, () => []);
 
 /** put a card into a deck where the card nearest its cost was (the first such card); marked, so the next one takes another */
-export function takePlace(deck, card) {
+export const takePlace = calm((deck, card) => {
   const open = deck.filter((x) => !x.held), at = open.reduce((m, x) => (Math.abs(x.cost - card.cost) < Math.abs(m.cost - card.cost) ? x : m), open[0]);
   return deck.map((x) => (x === at ? { ...card, held: true } : x));
-}
+}, () => []);
 
 /** a deck in the order it is drawn, with a card that costs 1 among the first four */
 function ordered(deck, r) {
@@ -50,7 +50,7 @@ function ordered(deck, r) {
  * guests: [yours or null, theirs or null]; edge: true when the other side is dealt the strongest of each cost.
  * → { ok, decks: [[{ id, cost, … }], […]] } | a refusal
  */
-export function dealDecks(words, pool, { mine = [], guests = [null, null], edge = false } = {}) {
+export const dealDecks = calm((words, pool, { mine = [], guests = [null, null], edge = false } = {}) => {
   if (!Array.isArray(pool)) return no('decks are dealt from a business’s cards');
   const r = dice('kardlings/decks/' + words), held = new Set(mine.map((x) => x.id)), sides = [[], []];
   for (let cost = 1; cost <= COSTS; cost++) {
@@ -64,6 +64,6 @@ export function dealDecks(words, pool, { mine = [], guests = [null, null], edge 
   sides[0] = own.reduce(takePlace, sides[0]);
   guests.forEach((g, by) => { if (g) sides[by] = takePlace(sides[by], { ...g, guest: true }); });
   return { ok: true, decks: sides.map((d) => ordered(d, r)) };
-}
+}, () => no('these cards cannot be dealt'));
 
 export default { COSTS, EACH, SIZE, OWN, costOf, poolOf, takePlace, dealDecks };

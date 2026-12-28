@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { SETS, openSet, viewOf, ownGround } from '../../src/data.mjs';
 import { organOf, searchOf, scoreRow } from '../../src/mind.mjs';
-import { readSheet, questionsOf, planOf, tableOf, searchesOf, scoreSheet, OUTCOME } from '../../src/sheet.mjs';
+import { readSheet, questionsOf, planOf, tableOf, searchesOf, scoreSheet, OUTCOME, LEAST } from '../../src/sheet.mjs';
 import { CORE, LATER } from '../shell-list.mjs';
 import { quotes, asCsv } from '../quotes.mjs';
 import { worldBossesOf, bossesOf } from '../../src/raid.mjs';
@@ -13,7 +13,7 @@ import { viewOf as seat } from '../../src/match.mjs';
 import { debrief } from '../../src/debrief.mjs';
 import { costCase, YEARS } from '../../src/cost.mjs';
 import { teamCase, sourcesOf } from '../../src/teamcase.mjs';
-import { ASKS, PROTECTED, SPARE, nameOf, deptOf, ruleOf, ruleOwn, pts, diff, num, askOf } from '../../game/words.js';
+import { ASKS, PROTECTED, SPARE, nameOf, deptOf, ruleOf, ruleOwn, linesOf, pts, diff, num, askOf } from '../../game/words.js';
 
 export const at = (p) => new URL('../../' + p, import.meta.url);
 export const json = (p) => { if (!existsSync(at(p))) throw new Error(p + ' is missing: measure it first'); return JSON.parse(readFileSync(at(p), 'utf8')); };
@@ -53,7 +53,7 @@ export function traced(ground, man, vocab, words = 'paper/1') {
   }
   const first = turns[0].mine[0], id = Object.keys(T.cards).find((k) => nameOf(k) === first.name && T.cards[k].gate === first.gate);
   const crowds = T.state.lanes.map((l, k) => ({ power: l.power.slice(), places: l.sides.map((units) => T.judge.crowd(k, units)) }));
-  return { words, turns, crowds, result: T.state.result, fell: debrief(T, 0).map((r) => ({ ...r, name: nameOf(r.id) })), card: { ...of(id), id, rules: T.cards[id].f.rules.map((r) => ({ say: ruleOf(r, voc), w: r.w })) } };
+  return { words, turns, crowds, result: T.state.result, fell: debrief(T, 0).map((r) => ({ ...r, name: nameOf(r.id) })), card: { ...of(id), id, rules: linesOf(T.cards[id].f.rules.map((r) => ({ ...r, say: ruleOf(r, voc) }))) } };
 }
 
 /** the brochure's worked example: the made-up quotes grown as the game grows any sheet, then scored on quotes it never saw */
@@ -62,7 +62,7 @@ export function worked() {
   const o = searchesOf(g.id).map((x) => organOf(searchOf('quotes', x.seed, x.grow), viewOf(g, 'quotes'), BAR)).reduce((a, b) => (b.gate > a.gate ? b : a)), mind = { organs: [{ domain: 'quotes', state: o.state, body: o.body }], coupling: null, threshold: o.body.threshold };
   const s = scoreSheet(plan, mind, g.ds.gateRows.map((i) => scoreRow(mind, g, i)), fresh.head, fresh.rows, (r) => { const t = ruleOwn(r, plan); return t.startsWith(SPARE) ? null : t; }); if (!s.ok || o.state !== 'live') throw new Error('the worked example made no card'); const last = fresh.head.length - 1;
   const row = (k) => [...fresh.rows[k].slice(0, last), String(s.rows[k].rank), s.rows[k].call, s.rows[k].why, fresh.rows[k][last]], order = s.rows.map((_, k) => k).sort((a, b) => s.rows[b].rank - s.rows[a].rank || a - b), fifth = Math.round(order.length / 5), won = (ks) => [ks.filter((k) => fresh.rows[k][last] === 'Yes').length, ks.length];
-  return { rows: old.rows.length, fresh: fresh.rows.length, gate: o.gate, head: [...fresh.head.slice(0, last), 'rank', 'says won', 'why', 'what happened'], sample: [...order.slice(0, 3), ...order.slice(-3)].map(row), top: won(order.slice(0, fifth)), low: won(order.slice(-fifth)), rules: o.body.rules.map((r) => ({ say: ruleOwn(r, plan), w: r.w })) };
+  return { rows: old.rows.length, fresh: fresh.rows.length, gate: o.gate, head: [...fresh.head.slice(0, last), 'rank', 'says won', 'why', 'what happened'], sample: [...order.slice(0, 3), ...order.slice(-3)].map(row), top: won(order.slice(0, fifth)), low: won(order.slice(-fifth)), rules: linesOf(o.body.rules.map((r) => ({ ...r, say: ruleOwn(r, plan) }))) };
 }
 
 /** the share of everyone it happened to that stands in the top fifth of a card's list, ties at the edge split evenly */
@@ -94,9 +94,9 @@ export async function facts() {
   const first = organOf(man.first.recipe, viewOf(g.open.shop, man.first.domain), man.bar), voc = vocab.sets ? vocab.sets.shop : vocab.shop;
   const game = Object.fromEntries(['play', 'fps', 'balance'].map((k) => [k, json(`data/game/${k}.json`)]));
   return {
-    when: new Date(game.play.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), receipt, organs, rulings: all.length, held: all.filter((r) => r.held).length, failed: all.filter((r) => !r.held), saw: (k, id) => organs[k - 1].rulings.find((r) => r.id === id).saw,
-    kernels, gated: new Map(receipt.kernels.map((x) => [x.src.slice(4), x])), grounds: g.rows, departments, worlds, bosses, man, cards: 1 + man.cards.length, vendor: json('vendor/SOURCES.json').sources, trace: traced(g.open.telco, man, vocab),
-    first: { id: man.first.card, name: nameOf(man.first.card), domain: man.first.domain, gate: man.first.gate, recipe: man.first.recipe, rules: first.body.rules.map((r) => ({ say: ruleOf(r, voc), w: r.w })) },
+    when: new Date(game.play.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), least: LEAST, receipt, organs, rulings: all.length, held: all.filter((r) => r.held).length, failed: all.filter((r) => !r.held), saw: (k, id) => organs[k - 1].rulings.find((r) => r.id === id).saw,
+    kernels, gated: new Map(receipt.kernels.map((x) => [x.src.slice(4), x])), grounds: g.rows, departments, worlds, bosses, man, cards: 1 + man.cards.length, vendor: [...json('vendor/SOURCES.json').sources, json('vendor/light/SOURCE.json')], trace: traced(g.open.telco, man, vocab),
+    first: { id: man.first.card, name: nameOf(man.first.card), domain: man.first.domain, gate: man.first.gate, recipe: man.first.recipe, rules: linesOf(first.body.rules.map((r) => ({ ...r, say: ruleOf(r, voc) }))) },
     worked: worked(), fifths: fifths(g.open, man, departments), shell: shell(), kit: organs[9].rulings.find((r) => r.id === 'Q3').saw.match(/\d+ of \d+/g).flatMap((x) => x.split(' of ').map(Number)), gatedCount: receipt.kernels.length, protectedCount: PROTECTED.length, protectedNames: [...PROTECTED].sort(),
     costs: [work(10000, 2, 2), work(100000, 2, 10), work(1000000, 2, 100)], sources: { cost: work(100000, 2, 10).used.sources, team: sourcesOf(basis), lock }, ...game,
   };

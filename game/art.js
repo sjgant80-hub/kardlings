@@ -1,13 +1,17 @@
 // game/art.js — THE FACES. Every creature, scene, frame and card back is drawn by the estate's own painter
 // (vendor/pixelwhisperer/kards, integer-only, the engine a card's PNG is checked against); this file sets the game's
 // facts over the foot of that face: the name, the two strongest rules, the measured number, the cost and the hearts.
+import { linesOf } from './words.js';
+
 const W = 384, H = 560;
 const TINT = { up: '#ffcf6a', down: '#7fa3bd', ink: '#e9f2f6', soft: '#aebecb', mute: '#6f8698', teal: '#49e8c8', panel: '#050c16' };
 
 export function createArt({ work, factsOf, infoOf, makers }) {
-  const faces = new Map(), backs = [null, null], tmp = document.createElement('canvas'), tg = tmp.getContext('2d');
+  // faces are set in ordinary memory: on a canvas of the graphics card the first few made Chrome build its own programs for
+  // text and shadows, and the picture stood still for a fifth of a second just as the hand turned over
+  const PLAIN = { willReadFrequently: true }, faces = new Map(), backs = [null, null], tmp = document.createElement('canvas'), tg = tmp.getContext('2d', PLAIN);
   tmp.width = 192; tmp.height = 280;
-  const blank = (key) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#071220'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b3042'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); return { key, stamp: 1, canvas: c, g, px: null, back: null, bw: 0, bh: 0, on: false }; };
+  const blank = (key) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', PLAIN); g.fillStyle = '#071220'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b3042'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); return { key, stamp: 1, canvas: c, g, px: null, back: null, bw: 0, bh: 0, on: false }; };
 
   function fit(g, text, wide) { if (g.measureText(text).width <= wide) return text; let s = text; while (s.length > 2 && g.measureText(s + '…').width > wide) s = s.slice(0, -1); return s.trimEnd() + '…'; }
   function gem(g, x, y, r, value) {
@@ -31,13 +35,13 @@ export function createArt({ work, factsOf, infoOf, makers }) {
   function compose(f) {
     const { g } = f, i = infoOf(f.key); if (!f.px) return;
     tg.putImageData(new ImageData(f.px, 192, 280), 0, 0); g.imageSmoothingEnabled = false; g.drawImage(tmp, 0, 0, W, H);
-    const hue = i.guest ? '#c39bff' : TINT.teal, rules = i.rules || [], room = rules.length > 5 ? 4 : 5;
+    const hue = i.guest ? '#c39bff' : TINT.teal, rules = linesOf(i.rules || []), room = rules.length > 5 ? 4 : 5, more = rules.slice(room).reduce((n, r) => n + r.at.length, 0);
     g.fillStyle = TINT.panel; g.fillRect(14, 354, 356, 194); g.fillStyle = hue; g.fillRect(14, 354, 356, 3);
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = TINT.ink; g.font = '700 31px "Hanken Grotesk"'; g.fillText(fit(g, i.name, 210), 28, 393);
     g.textAlign = 'right'; g.fillStyle = i.guest ? hue : TINT.mute; g.font = '700 15px "JetBrains Mono"'; g.fillText(i.guest ? 'GUEST' : i.hearts ? i.hearts + (i.hearts === 1 ? ' RULE' : ' RULES') : '', 358, 390);
     // each heart is one rule the mind reads by; a rule that breaks in a lane is a heart gone
-    g.textAlign = 'left'; rules.slice(0, room).forEach((r, k) => { const y = 426 + k * 26; g.fillStyle = r.up ? TINT.up : TINT.down; g.font = '700 15px "JetBrains Mono"'; g.fillText(r.up ? '▲' : '▼', 28, y); g.fillStyle = TINT.soft; g.font = '500 20px "Hanken Grotesk"'; g.fillText(fit(g, r.say, 304), 50, y); });
-    if (rules.length > room) { g.fillStyle = TINT.mute; g.font = '500 18px "Hanken Grotesk"'; g.fillText('and ' + (rules.length - room) + ' more', 50, 426 + room * 26); }
+    g.textAlign = 'left'; rules.slice(0, room).forEach((r, k) => { const y = 426 + k * 26; g.fillStyle = r.up ? TINT.up : TINT.down; g.font = '700 15px "JetBrains Mono"'; g.fillText(r.up ? '▲' : '▼', 28, y); g.fillStyle = TINT.soft; g.font = '500 20px "Hanken Grotesk"'; g.fillText(fit(g, r.one, 304 - g.measureText(r.times).width) + r.times, 50, y); });
+    if (more) { g.fillStyle = TINT.mute; g.font = '500 18px "Hanken Grotesk"'; g.fillText('and ' + more + ' more', 50, 426 + room * 26); }
     if (i.gate !== null && i.gate !== undefined) badge(g, 65, 326, 106, 60, (i.gate / 10000).toFixed(1), i.guest);
     if (i.hearts) heart(g, 338, 326, i.hearts);
     if (i.cost) gem(g, 42, 42, 37, i.cost);

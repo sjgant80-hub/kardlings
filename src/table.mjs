@@ -10,13 +10,12 @@
 // from what its own seat can see; its cards go down when you end the turn, and then the lanes clash.
 //
 // Pure: a setup, the drop and the opened grounds in, a table out. No clock, no key, no network.
-import { dealLanes, fighterOf, judgeOf, scoreOf } from './lane.mjs';
+import { calm, dealLanes, fighterOf, joined, judgeOf, scoresOf } from './lane.mjs';
 import { begin, step, viewOf } from './match.mjs';
 import { costOf, poolOf, dealDecks } from './deck.mjs';
 import { plan, swaps } from './foe.mjs';
 import { organOf } from './mind.mjs';
 import { viewOf as recordsOf } from './data.mjs';
-import { oof } from './mesh.mjs';
 import { decodeSeed } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
 
 export const YOU = 0, FOE = 1;
@@ -27,17 +26,18 @@ const isObj = (x) => Object.prototype.toString.call(x) === '[object Object]';
  * A card's live departments on a ground: each recipe expressed there, those that clear the card's own bar.
  * grow — organOf, or a stand-in that remembers what it grew
  */
-export function mindsOf(card, ground, grow = organOf) {
-  if (!isObj(card) || !Array.isArray(card.recipes)) return [];
-  return card.recipes.map((recipe) => { const d = decodeSeed(recipe); return d.ok ? grow(recipe, recordsOf(ground, d.seed.domain), card.bar / 1e6) : d; }).filter((o) => o.ok && o.state === 'live');
-}
+export const mindsOf = calm((card, ground, grow = organOf) => card.recipes.map((recipe) => { const d = decodeSeed(recipe); return d.ok ? grow(recipe, recordsOf(ground, d.seed.domain), card.bar / 1e6) : d; }).filter((o) => o.ok && o.state === 'live'), () => []);
 
-/** the number printed on a card at the table: its one department's GATE score, or its departments joined, out of fold */
-export function numberOf(organs, ground) {
+/**
+ * The number printed on a card at the table: its one mind's GATE score, or its minds joined and judged out of fold. The
+ * cases that happened are laid down first, so each fold holds some of both answers however rare one of them is. null for
+ * a card that cannot be measured here
+ */
+export const numberOf = calm((organs, ground) => {
   if (organs.length === 1) return organs[0].gate;
-  const { cols, y, gateRows } = ground.ds;
-  return Math.round(oof(organs.map((o) => gateRows.map((i) => scoreOf(o.body.rules, cols, i))), gateRows.map((i) => y[i])) * 1e6);
-}
+  const { y, gateRows } = ground.ds, all = { yes: gateRows.filter((i) => y[i]), no: gateRows.filter((i) => !y[i]) };
+  return joined(organs.map((o) => scoresOf([o.body.rules], all, [], ground)), [...all.yes.map(() => 1), ...all.no.map(() => 0)]);
+}, () => null);
 
 /**
  * Lay a match out.
@@ -56,6 +56,7 @@ export function layOut(setup, book) {
       const organs = mindsOf(card, grounds[on], grow);
       if (!organs.length) throw new RangeError(card.id + ' has no live mind on these records');
       const gate = numberOf(organs, grounds[on]);
+      if (gate === null) throw new RangeError(card.id + ' cannot be measured on these records');
       minds[card.id] = { organs, on };
       facts[card.id] = { gate, cost: costOf(gate, gates) };
       return { id: card.id, ...facts[card.id] };
@@ -79,7 +80,7 @@ export function layOut(setup, book) {
 }
 
 /** what a lane would measure for one side with a card added to it: the preview under a card held over a lane */
-export const peek = (table, by, lane, card) => table.judge.power(lane, [...table.state.lanes[lane].sides[by], { id: card, kept: table.cards[card].hearts }]);
+export const peek = calm((table, by, lane, card) => table.judge.power(lane, [...table.state.lanes[lane].sides[by], { id: card, kept: table.cards[card].hearts }]), () => null);
 
 /** the foe's turn, settled as the turn begins */
 function settle(table) {
@@ -91,7 +92,7 @@ function settle(table) {
  * One move of yours: { do: 'keep', swap: [ids] } | { do: 'play', card, lane } | { do: 'end' }. The foe's part follows by
  * itself. → { ok, table, events } | a refusal in words a player can read
  */
-export function move(table, act) {
+export const move = calm((table, act) => {
   if (!isObj(table) || !isObj(act)) return no('that is not a move');
   const events = [];
   let state = table.state;
@@ -105,6 +106,6 @@ export function move(table, act) {
   const next = { ...table, state };
   if (act.do !== 'play') next.plan = state.phase === 'play' ? settle(next) : [];
   return { ok: true, table: next, events };
-}
+}, () => no('that table cannot be played'));
 
 export default { YOU, FOE, mindsOf, numberOf, layOut, peek, move };

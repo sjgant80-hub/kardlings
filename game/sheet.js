@@ -4,10 +4,10 @@
 // Nothing here sends anything anywhere: the file is opened in this page, read in a worker, kept in this browser.
 // Part of the I/O shell; reading, planning and scoring a sheet are src/sheet.mjs and src/book.mjs, growing is src/mind.mjs.
 import { E, work, sheetWork, each, mint, addSheet, homeAt, noteFor, keepState } from './engine.js';
-import { nameOf, pts, num, ruleOwn, ASKS } from './words.js';
+import { nameOf, pts, num, ruleOwn, linesOf, ASKS } from './words.js';
 import { el, fill, btn, download, busy, legend } from './dom.js';
 import { utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
-import { ROUNDS, searchesOf } from '../src/sheet.mjs';
+import { ROUNDS, searchesOf, LEAST } from '../src/sheet.mjs';
 
 const BAR = 0.6, BIG = 40e6;
 const NUMBER = /\.(numbers|ods|xls|pdf|docx?)$/i;
@@ -46,7 +46,7 @@ export function sheetViews({ P, art, sound }) {
 
   async function open(file) {
     if (job) job.live = false; const t = await textOf(file); if (!t.ok) return refused(t.why); const key = 'sheet/' + performance.now(), s = await sheetWork('sheet', { key, text: t.text }); if (!s.ok) return refused(s.why);
-    if (!s.questions.length) return refused('No column here has two answers with ten rows of each, so there is nothing to predict yet'); job = { key, ...called(file), ...s, at: 0, live: true }; ask(0); return [box];
+    if (!s.questions.length) return refused('No column here has two answers with ' + LEAST + ' rows of each, so there is nothing to predict yet'); job = { key, ...called(file), ...s, at: 0, live: true }; ask(0); return [box];
   }
   const refused = (why) => [P.head('Not this one'), el('p', { class: 'red' }, why), el('div', { class: 'row' }, btn('Choose another', () => pick((f) => P.show('sheet', { file: f })), { class: 'go' }), btn('Close', P.close))];
 
@@ -66,7 +66,7 @@ export function sheetViews({ P, art, sound }) {
     return [P.head(j.title, num(j.rows) + ' rows · ' + j.columns + ' columns'),
       el('div', { class: 'chips' }, j.questions.slice(0, 6).map((x, k) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === j.at), onclick: () => ask(k) }, x.say + '?'))), j.questions.length > 1 ? el('p', { class: 'note' }, 'Ask it any of these' + (j.questions.slice(0, 6).some((x) => 'over' in x.q) ? '. A column of numbers is asked about its middle value' : '')) : null,
       el('div', { class: 'grow' }, el('p', { class: 'huge' + (live() ? ' on' : '') }, b ? pts(b.gate) : '50.0'), el('div', { class: 'meter', role: 'progressbar', 'aria-valuemin': '50', 'aria-valuemax': '100', 'aria-valuenow': b ? pts(b.gate) : '50' }, el('i', { style: 'width:' + Math.max(0, ((b ? b.gate : 500000) - 500000) / 5000) + '%' }), el('u', { style: 'left:20%' })), el('p', { class: 'note' }, say || (p ? 'of 100, on ' + num(p.judged) + ' rows it never saw. A coin gets 50 · ' + done + ' of ' + ROUNDS.length + ' minds grown, on ' + num(p.grown) + ' others' : 'Reading…'))),
-      b ? el('ul', { class: 'rules' }, b.rules.slice().sort((x, y) => Math.abs(y.w) - Math.abs(x.w)).slice(0, 5).map((r) => el('li', { class: r.w > 0 ? 'up' : 'down' }, ruleOwn(r, p.plan)))) : null, b ? legend(j.questions[j.at].say) : null,
+      b ? el('ul', { class: 'rules' }, linesOf(b.rules.slice().sort((x, y) => Math.abs(y.w) - Math.abs(x.w)).map((r) => ({ ...r, say: ruleOwn(r, p.plan) }))).slice(0, 5).map((r) => el('li', { class: r.up ? 'up' : 'down' }, r.say))) : null, b ? legend(j.questions[j.at].say) : null,
       p && p.plan.out.length ? el('p', { class: 'note' }, 'Left out: ' + p.plan.out.slice(0, 3).map((o) => o.name + ' (' + o.why + ')').join(', ') + (p.plan.out.length > 3 ? ' and ' + (p.plan.out.length - 3) + ' more' : '')) : null,
       el('div', { class: 'row' }, btn(j.id ? 'Sealing…' : 'Play it', () => seal(q, true), { class: 'go', disabled: !live() || j.id }), btn('Keep it', () => seal(q, false), { disabled: !live() || j.id }), btn('Another sheet', () => pick((f) => P.show('sheet', { file: f }))))];
   }

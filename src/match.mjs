@@ -12,7 +12,7 @@
 //
 // Pure: a state and an act in, a new state and what happened out; the state handed in is never changed. Junk is refused in
 // plain words, never thrown. No clock: the rope that ends a slow turn is the page's, and it ends it with this same clash.
-import { LANES, COIN } from './lane.mjs';
+import { LANES, COIN, calm } from './lane.mjs';
 
 export const TURNS = 6;
 export const SLOTS = 3;       // cards a side may have in one lane
@@ -49,11 +49,13 @@ function nextTurn(s, events) {
 }
 
 /** how a finished board stands: who holds each lane, who holds more of them, and by how much in all (side 0 less side 1) */
-export function resultOf(lanes) {
+export const resultOf = calm((lanes) => {
   const margin = lanes.reduce((t, l) => t + l.power[0] - l.power[1], 0), signs = lanes.map((l) => Math.sign(l.power[0] - l.power[1]));
   const lead = Math.sign(signs.reduce((t, x) => t + x, 0)) || Math.sign(margin), side = { 1: 0, '-1': 1, 0: null };
   return { won: side[lead], lanes: signs.map((x) => side[x]), margin };
-}
+}, () => ({ won: null, lanes: [], margin: 0 }));
+/** two results of one deal, both side 0's: a win over a level match over a loss, then the wider margin. → 1 when a is the better, 0 level, -1 */
+export const better = calm((a, b) => { const rank = (r) => [1, null, 0].indexOf(r.won); return Math.sign(rank(a) - rank(b) || a.margin - b.margin) || 0; }, () => 0);
 
 const acts = {
   keep(s, act, judge, events) {
@@ -117,15 +119,13 @@ export function step(state, act, judge) {
 }
 
 /** what one side can see: its own hand, both boards, the numbers on them, and how many cards the other holds — never which */
-export function viewOf(state, by) {
+export const viewOf = calm((state, by) => {
   const them = 1 - by;
   return { turn: state.turn, energy: state.energy[by], hand: [...state.hands[by]], theirs: state.hands[them].length, cost: { ...state.cost },
     lanes: state.lanes.map((l) => ({ mine: l.sides[by].map((u) => ({ ...u })), foe: l.sides[them].map((u) => ({ ...u })), power: [l.power[by], l.power[them]], room: SLOTS - l.sides[by].length })) };
-}
+}, () => null);
 
 /** the plays open to a side right now: [{ card, lane }] */
-export function open(view) {
-  return view.hand.filter((c) => view.cost[c] <= view.energy).flatMap((card) => view.lanes.flatMap((l, lane) => (l.room ? [{ card, lane }] : [])));
-}
+export const open = calm((view) => view.hand.filter((c) => view.cost[c] <= view.energy).flatMap((card) => view.lanes.flatMap((l, lane) => (l.room ? [{ card, lane }] : []))), () => []);
 
-export default { TURNS, SLOTS, OPEN, HAND, begin, step, resultOf, viewOf, open };
+export default { TURNS, SLOTS, OPEN, HAND, begin, step, resultOf, better, viewOf, open };

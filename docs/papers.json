@@ -1,0 +1,31 @@
+{
+ "kind": "kardlings.papers",
+ "v": 1,
+ "note": "written by tools/make-docs.mjs: what each PDF was printed from, and the PDF itself (SHA-256)",
+ "papers": [
+  {
+   "file": "docs/kardlings-blueprint",
+   "name": "Blueprint",
+   "pages": 15,
+   "bytes": 1343013,
+   "from": "09e9e5293ed83c3fadac614b1c83a34589814fc27cfc8eea6c536133bdea3daf",
+   "pdf": "a631c071dfc5011371e0b9379a6429989431b3fefa515345aeb008718909f152"
+  },
+  {
+   "file": "docs/kardlings-brochure",
+   "name": "Brochure",
+   "pages": 14,
+   "bytes": 1748831,
+   "from": "0b88f06391da6da272e8aeb85b85cb202bc230440158b082a47a3450b7f19757",
+   "pdf": "2c834659bec4ecfbe0fb7e4a47ff770b08e1f1d96da192c7700dd76f62fd74b1"
+  },
+  {
+   "file": "docs/kardlings-white-paper",
+   "name": "White paper",
+   "pages": 27,
+   "bytes": 2256011,
+   "from": "ba8edf154f0cf0394a190cc953f46646b0b5d0bda96d692b8864cf6e01f5ff12",
+   "pdf": "23a22cfc5af9f6322b5ca589964f997b06e458a79b76de27db3242dad1b7f33c"
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 // game/match.js — ONE MATCH ON THE BOARD: deals, drags, previews, the foe's turn, the clash, the combo reveal, the end.
 // The worker holds the table and every number; this file plays them out. A press is answered on the very next frame: the
 // card moves at once, on what the worker measured ahead, and the worker's reply confirms it.
-import { E, play, work, onPlay, lifeOf, sealed } from './engine.js';
+import { E, play, work, onPlay, lifeOf, lineOf, fielded, sealed } from './engine.js';
 import { nameOf, deptOf, setOfDomain, askOf, pts, diff, ruleOf } from './words.js';
 import { COLOURS } from './scene.js';
 import { $, el, fill } from './dom.js';
@@ -11,7 +11,7 @@ const { TEAL, CORAL, GOLD, INK } = COLOURS, ROPE = 75, BURN = 20;
 export const infos = new Map();
 
 export function createMatch({ scene, sound, art, over }) {
-  const M = { live: false, attract: false, board: null, cards: {}, setup: null, acts: [], peeks: {}, set: 'telco', opts: null, combos: new Map(), told: new Set(), best: null, n: 0, busy: false, ends: 0, first: 0 };
+  const M = { live: false, attract: false, hands: false, watch: null, lent: new Map(), board: null, cards: {}, setup: null, acts: [], peeks: {}, set: 'telco', opts: null, combos: new Map(), told: new Set(), best: null, n: 0, busy: false, ends: 0, first: 0 };
   const L = () => scene.L, say = (s, bad) => { const p = $('#say'); p.textContent = s; p.classList.toggle('bad', Boolean(bad)); p.style.setProperty('--for', Math.max(2.8, 1.3 + String(s).split(' ').length * 0.27).toFixed(1) + 's'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); };   // up for as long as it takes to read
   M.say = say;
   onPlay((m) => { if (m.on === 'peeks') { M.peeks = m.peeks; M.hintAt = performance.now(); if (scene.target !== null && scene.drag) hover(scene.target); } });
@@ -23,16 +23,22 @@ export function createMatch({ scene, sound, art, over }) {
   }
   const sprite = (id, more) => { const c = M.cards[id]; return scene.card(id, { gate: c.gate, cost: c.cost, hearts: c.hearts, kept: c.hearts, foil: Math.max(0, (c.better - 0.82) / 0.18), ...more }); };
 
+  /** the cards of somebody else's match that are neither the drop's own nor yours as they stand: what they are worth was measured by the table, not here */
+  function lentTo(receipt) {
+    const same = (c) => (lineOf(c.id) && lineOf(c.id).recipe === c.recipes.join()) || (E.cards.has(c.id) && fielded(E.cards.get(c.id).v).recipes.join() === c.recipes.join());
+    return new Map((receipt ? [...receipt.setup.mine, ...receipt.setup.guests] : []).filter((c) => c && !same(c)).map((c) => [c.id, c]));
+  }
+
   // ── the deal ────────────────────────────────────────────────────────────────────────────────────────────────────────
   M.deal = async (opts) => {
-    const n = ++M.n; Object.assign(M, { live: true, attract: Boolean(opts.attract), opts, acts: [], combos: new Map(), told: new Set(), best: null, peeks: {}, ends: 0 });
+    const n = ++M.n; Object.assign(M, { live: true, attract: Boolean(opts.attract), watch: opts.watch || null, hands: !opts.attract && !opts.watch, lent: lentTo(opts.receipt), opts, acts: [], combos: new Map(), told: new Set(), best: null, peeks: {}, ends: 0 });
     stopRope(); scene.fast(1); scene.clear(); scene.phase = M.attract ? 'title' : 'keep'; scene.attract = M.attract; scene.busy = true;
     // four backs leave the deck on the press; they turn over when the table has been laid and their faces are painted
     if (!M.attract) for (let k = 0; k < 4; k++) setTimeout(() => { if (n !== M.n || M.dealt === n) return; const id = 'wait/' + n + '/' + k, c = scene.card(id, { side: 0, zone: 'hand', cost: 99, foil: 0 }); scene.put(c, fromDeck()); scene.hand.push(id); sound.play('draw'); }, k * 90);
     const r = await play('deal', opts); if (n !== M.n) return false; M.dealt = n;
     if (!r.ok) { M.live = false; say(r.why, true); return r; }
     Object.assign(M, { board: r.board, cards: r.cards, setup: r.setup, set: r.set });
-    for (const c of Object.values(r.cards)) inform(c, r.set);
+    for (const c of Object.values(r.cards)) { inform(c, r.set); if (M.lent.has(c.id)) E.lent.set(c.id, c.depts[0]); }
     for (const id of Object.keys(r.cards)) art.fresh(id);
     const laid = scene.hand.map((id) => { const c = scene.cards.get(id), at = { x: c.x, y: c.y, z: c.z, rx: c.rx, ry: Math.PI, rz: c.rz, s: c.s }; scene.remove(id); return at; });
     scene.clear(); if (!scene.dust || scene.dust.rows !== r.crowd.rows) scene.fillDust(r.crowd.rows, r.crowd.yes);
@@ -41,7 +47,7 @@ export function createMatch({ scene, sound, art, over }) {
     scene.foeHand = r.board.theirs; foes(r.board.theirs, true);
     scene.phase = 'keep'; scene.hand = []; hud();
     r.board.hand.forEach((id, k) => { const c = sprite(id, { side: 0, zone: 'hand' }); scene.put(c, laid[k] || fromDeck()); scene.hand.push(id); if (!laid[k]) sound.play('draw'); });
-    mirror(); if (M.attract) { await scene.sleep(1500); if (n === M.n) autopilot(n); return true; }
+    mirror(); if (!M.hands) { await scene.sleep(M.attract ? 1500 : 900); if (n === M.n) autopilot(n); return true; }
     scene.busy = false; if (opts.teach) { setTimeout(() => { if (n === M.n) M.keep([]); }, 700); return true; }   // the first match goes straight to its first turn
     document.body.classList.add('keep'); return true;
   };
@@ -57,7 +63,7 @@ export function createMatch({ scene, sound, art, over }) {
   M.ahead = async (opts) => { const r = await play('ahead', opts); if (r.ok) art.ready([...new Set(r.ids)], 10); return r.ok; };
 
   // ── your moves ──────────────────────────────────────────────────────────────────────────────────────────────────────
-  const free = () => M.live && !M.attract && !scene.busy;
+  const free = () => M.live && M.hands && !scene.busy;
   /** why a card cannot go to a lane now, or '' */
   M.why = (id, lane) => {
     if (!M.board || scene.phase !== 'play') return 'wait for your turn'; const c = M.cards[id];
@@ -98,7 +104,7 @@ export function createMatch({ scene, sound, art, over }) {
   // ── combos: what the cards you hold together there are worth on every held-out case, measured while you drag ─────────
   const team = (lane, more = []) => [...M.board.lanes[lane].mine.map((u) => u.id), ...more].filter((id) => !infos.get(id).guest);
   function together(ids) {
-    const key = [...ids].sort().join(); if (!M.combos.has(key)) M.combos.set(key, work('measure', { set: M.set, cards: [...ids].map((id) => (E.cards.has(id) ? lifeOf(id) : id)) })); return M.combos.get(key);
+    if (ids.some((id) => M.lent.has(id))) return Promise.resolve({ ok: false }); const key = [...ids].sort().join(); if (!M.combos.has(key)) M.combos.set(key, work('measure', { set: M.set, cards: [...ids].map((id) => (E.cards.has(id) ? lifeOf(id) : id)) })); return M.combos.get(key);
   }
   function probe(id) { if (infos.get(id).guest) return; M.board.lanes.forEach((l, k) => { if (l.mine.length && l.mine.length < 3 && team(k).length) together(team(k, [id])); }); }
   async function reveal(lane) {
@@ -107,7 +113,7 @@ export function createMatch({ scene, sound, art, over }) {
     const q = scene.sleep(180); await q; if (n !== M.n) return; const f = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], [ink, accent, edge] = r.sigil.colors.map(f);
     scene.rune({ cells: r.sigil.cells, ink, accent, edge, x: L().laneX(lane), y: L().laneY, lift: r.receipt.lift, head: r.sigil.name || 'COMBO' }); sound.play('combo', r.receipt.lift); scene.quake(5);
     const x = L().laneX(lane); scene.burst(x, L().laneY, 40, 70, GOLD, 1.3); if (!M.best || r.receipt.lift > M.best.receipt.lift) M.best = r;
-    if (!M.attract) say(r.receipt.parts.filter((p) => p.joined).map((p) => nameOf(p.card)).join(' + ') + ': ' + pts(r.receipt.gate) + ' on all ' + r.receipt.n.toLocaleString('en-GB') + ' cases, ' + diff(r.receipt.lift) + ' over the best of them alone');
+    if (!M.attract && M.live) say(r.receipt.parts.filter((p) => p.joined).map((p) => nameOf(p.card)).join(' + ') + ': ' + pts(r.receipt.gate) + ' on all ' + r.receipt.n.toLocaleString('en-GB') + ' cases, ' + diff(r.receipt.lift) + ' over the best of them alone');
   }
 
   // ── the turn: yours, then what comes back ───────────────────────────────────────────────────────────────────────────
@@ -137,22 +143,23 @@ export function createMatch({ scene, sound, art, over }) {
       if (e.e === 'over') { await S(500); if (live()) await finish(e, r.board); return; }
     }
     if (!live()) return; M.board = r.board; r.board.lanes.forEach((l, k) => { for (const side of [0, 1]) { scene.setLane(k, side, l.power[side], l.crowd[side], true); [l.mine, l.foe][side].forEach((u, slot) => { const c = scene.cards.get(u.id); if (c) { c.slot = slot; c.kept = u.kept; } }); } });
-    scene.energy = r.board.energy[0]; scene.busy = false; mirror(); hud(); if (!M.attract) { rope(); hintSoon(); }
+    scene.energy = r.board.energy[0]; scene.busy = false; mirror(); hud(); if (M.hands) { rope(); hintSoon(); }
   }
 
   // ── the end ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   async function finish(e, board) {
-    const n = M.n; M.board = board; stopRope(); board.lanes.forEach((l, k) => { for (const s of [0, 1]) scene.setLane(k, s, l.power[s], l.crowd[s], true); scene.lanes[k].won = e.lanes[k]; }); scene.phase = 'over'; hud(); const [word, col] = e.won === 0 ? ['Victory', TEAL] : e.won === 1 ? ['Defeat', CORAL] : ['Dead level', GOLD];
+    const n = M.n; M.board = board; stopRope(); board.lanes.forEach((l, k) => { for (const s of [0, 1]) scene.setLane(k, s, l.power[s], l.crowd[s], true); scene.lanes[k].won = e.lanes[k]; }); scene.phase = 'over'; hud(); const [word, col] = e.won === 0 ? [M.watch ? 'Won' : 'Victory', TEAL] : e.won === 1 ? [M.watch ? 'Lost' : 'Defeat', CORAL] : ['Dead level', GOLD];
     if (!M.attract) sound.play(e.won === 0 ? 'win' : 'lose'); if (e.won === 0 && !M.attract) for (const k of [0, 1, 2]) if (e.lanes[k] === 0) scene.burst(L().laneX(k), L().laneY, 40, 90, k % 2 ? GOLD : TEAL, 1.5);
-    if (!M.attract) scene.say(word, col, 1900, e.lanes.filter((w) => w === 0).length + ' of 3 lanes'); await scene.sleep(M.attract ? 2600 : 1500); if (n !== M.n) return; M.live = false; const d = M.attract ? null : await play('debrief'); if (n !== M.n) return;
-    const seal = M.attract ? null : await sealed(M.setup, M.acts, board.result); over({ attract: M.attract, result: board.result, debrief: d, receipt: seal && seal.ok ? seal.receipt : null, combo: M.best, opts: M.opts, set: M.set, cards: M.cards });
+    if (!M.attract) scene.say(word, col, 1900, e.lanes.filter((w) => w === 0).length + ' of 3 lanes'); await scene.sleep(M.attract ? 2600 : 1500); if (n !== M.n) return; M.live = false; const d = M.hands ? await play('debrief') : null; if (n !== M.n) return;
+    const seal = M.hands ? await sealed(M.setup, M.acts, board.result) : null; $('#say').classList.remove('show');   // what was said of the match does not stand in front of how it ended
+    over({ attract: M.attract, watch: Boolean(M.watch), result: board.result, debrief: d, receipt: seal && seal.ok ? seal.receipt : null, combo: M.best, opts: M.opts, set: M.set, cards: M.cards });
   }
   M.quit = () => { M.n++; M.live = false; stopRope(); scene.drag = null; document.body.classList.remove('keep'); $('#ghost').classList.remove('show'); unhint(); };
 
-  // ── the board behind the title plays itself, by the same rules ──────────────────────────────────────────────────────
+  // ── the board behind the title plays itself, by the same rules; a match you watch plays the moves it was signed with ──
   async function autopilot(n) {
     while (n === M.n && M.live) {
-      const r = await play('auto', {}); if (n !== M.n || !r.ok || !r.acts.length) return;
+      const r = M.watch ? { ok: true, acts: M.watch } : await play('auto', {}); if (n !== M.n || !r.ok || !r.acts.length) return;
       for (const act of r.acts) {
         if (n !== M.n) return;
         if (act.do === 'keep') { scene.busy = true; const x = await play('move', { act }); if (n !== M.n) return; if (x.ok) await show(x); } else if (act.do === 'play') {
@@ -188,7 +195,7 @@ export function createMatch({ scene, sound, art, over }) {
   }
   M.hud = hud;
   function mirror() {
-    if (M.attract) { fill($('#hand')); fill($('#lanes')); return; }
+    if (!M.hands) { fill($('#hand')); fill($('#lanes')); return; }
     const had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.card : null;
     fill($('#hand'), scene.hand.filter((id) => infos.has(id)).map((id, k) => { const i = infos.get(id); return el('button', { type: 'button', 'data-card': id, 'aria-label': i.name + ', ' + i.dept + ', costs ' + i.cost + ', power ' + pts(i.gate) + ', ' + i.hearts + ' rules. Card ' + (k + 1), onfocus: () => { scene.hover = id; }, onblur: () => { if (scene.hover === id) scene.hover = null; }, onclick: () => M.choose(id) }, i.name); }));
     if (had) { const b = $('#hand [data-card="' + had + '"]') || $('#hand button'); if (b) b.focus({ preventScroll: true }); }

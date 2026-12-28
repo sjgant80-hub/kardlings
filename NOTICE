@@ -39,6 +39,9 @@ tools/vendor-check.mjs compares every byte):
   - vendor/seed-laptop — sjgant80-hub/seed-laptop (MIT): opening the zip and the XML inside an Excel file.
   - vendor/house — sjgant80-hub/house-standard: the colours and the type. Its three typefaces are Fraunces, Hanken Grotesk and
     JetBrains Mono, each under the SIL Open Font License 1.1 (the licence stands beside each font).
+  - vendor/light — sjgant80-hub/konomi-tongue (MIT): LIGHT, the lossless codec that makes a match small enough to be a link.
+    Created in the Konomi frame. Powered by the Konomi architecture, created by Thomas Frumkin, used with his permission. Its own
+    vendor/light/SOURCE.json pins every file, and vendor/light/pin.test.mjs compares them.
   - .witness — sjgant80-hub/witness v0.6: the mutation gate.
 The three rungs a device stands on (a laptop, a phone, a node) are konomi-mesh's idea; the code that uses them is this build's.
 

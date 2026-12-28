@@ -2,7 +2,7 @@
 // words. Each column is read one way, what is left out says why, and the same plan scores next month's rows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEW, TELL, OUTCOME, MOST, ROUNDS, searchesOf, cut, readSheet, numberIn, dayIn, kindOf, questionsOf, isYes, sayQuestion, drawRows, growOn, planOf, caseOf, tableOf, scoreSheet } from '../src/sheet.mjs';
+import { FEW, LEAST, TELL, OUTCOME, MOST, ROUNDS, searchesOf, cut, readSheet, numberIn, dayIn, kindOf, questionsOf, isYes, sayQuestion, drawRows, growOn, planOf, caseOf, tableOf, scoreSheet } from '../src/sheet.mjs';
 import { ownGround } from '../src/data.mjs';
 import { organOf, searchOf, scoreRow, seedsFor } from '../src/mind.mjs';
 import { rng } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
@@ -38,13 +38,13 @@ test('each column reads one way, or is left out with its reason', () => {
 test('the question is guessed: a yes/no column by its name, then the others from the last, then whether a number is high', () => {
   assert.deepEqual(questionsOf(S.head, S.rows)[0], { column: 'Churned', yes: 'Yes', no: 'No' }); assert.deepEqual(questionsOf(S.head, S.rows).map((q) => q.column), ['Churned', 'Pays by', 'Spend', 'Months']); assert.equal(sayQuestion({ column: 'Churned', yes: 'Yes' }), 'Churned is Yes'); assert.equal(sayQuestion({ column: 'Spend', over: 420 }), 'Spend over 420');
   assert.equal(isYes({ column: 'a', yes: 'Yes' }, 'Yes'), true); assert.equal(isYes({ column: 'a', yes: 'Yes' }, 'yes'), false); assert.equal(isYes({ column: 'a', over: 5 }, '6'), true); assert.equal(isYes({ column: 'a', over: 5 }, '5'), false);
-  const col = (n, yes) => Array.from({ length: n }, (_, i) => [String((i * i) % 97), i < yes ? 'Yes' : 'No']); assert.deepEqual(questionsOf(['v', 'Won'], col(40, 10)).map((q) => q.column), ['Won', 'v']); assert.deepEqual(questionsOf(['v', 'Won'], col(40, 9)).map((q) => q.column), ['v'], 'ten rows of each answer, or it is no question'); assert.deepEqual(questionsOf(['v', 'Won'], col(19, 9)), []);
+  const col = (n, yes) => Array.from({ length: n }, (_, i) => [String((i * i) % 97), i < yes ? 'Yes' : 'No']); assert.equal(LEAST, 12); assert.deepEqual(questionsOf(['v', 'Won'], col(40, 12)).map((q) => q.column), ['Won', 'v']); assert.deepEqual(questionsOf(['v', 'Won'], col(40, 28)).map((q) => q.column), ['Won', 'v']); assert.deepEqual(questionsOf(['v', 'Won'], col(40, 11)).map((q) => q.column), ['v'], 'twelve rows of each answer, or it is no question'); assert.deepEqual(questionsOf(['v', 'Won'], col(40, 29)).map((q) => q.column), ['v']); assert.deepEqual(questionsOf(['v', 'Won'], col(23, 11)), []);
   const three = Array.from({ length: 40 }, (_, i) => [String((i * i) % 97), i % 2 ? 'x' : 'y', i % 3 ? 'p' : 'q', String((i * 7) % 41)]); assert.deepEqual(questionsOf(['a', 'b', 'c', 'Total paid'], three).map((q) => q.column), ['c', 'b', 'Total paid', 'a']); assert.deepEqual(questionsOf(['a', 'Won', 'c', 'd'], three).map((q) => q.column), ['Won', 'c', 'd', 'a']);
 });
 
-test('a number is a question only when ten rows stand above its middle value: level with it is not above it', () => {
+test('a number is a question only when twelve rows stand above its middle value: level with it is not above it', () => {
   const level = (above) => Array.from({ length: 40 }, (_, i) => [String(i < above ? 100 + i : i < 30 ? 5 : 4 - i / 100)]);
-  assert.deepEqual(questionsOf(['v'], level(9)), []); assert.deepEqual(questionsOf(['v'], level(10)), [{ column: 'v', over: 5 }]);
+  assert.deepEqual(questionsOf(['v'], level(11)), []); assert.deepEqual(questionsOf(['v'], level(12)), [{ column: 'v', over: 5 }]);
 });
 
 test('a column that puts 995 in every thousand pairs of cases in order gives the answer away; one pair fewer, and it is a measurement', () => {
@@ -60,7 +60,7 @@ test('the plan: words become yes/no measurements, the reference is left out, and
   assert.equal(plan.ok, true, plan.why); const names = plan.measures.map((m) => m.name); assert.deepEqual([names[0], names.slice(1, 4).sort(), ...names.slice(4)], ['Months', ['Plan now is Basic', 'Plan now is Plus', 'Plan now is Pro'], 'Spend', 'Pays by is ' + plan.measures.at(-1).value]);
   assert.deepEqual(plan.out, [{ name: 'Customer id', why: 'it is free text' }]);
   const x = caseOf(plan, S.head, S.rows[0]); assert.equal(x.Months, people[0].months); assert.equal(x.Spend, people[0].spend); assert.equal(x['Plan now is ' + people[0].plan], 1); assert.equal(['Basic', 'Plus', 'Pro'].reduce((s, p) => s + x['Plan now is ' + p], 0), 1);
-  assert.equal(planOf(S.head, S.rows, undefined).why, 'no column of this sheet has two answers with at least ten rows each, so there is nothing to predict'); assert.equal(planOf(S.head, S.rows, { column: 'gone', yes: 'x' }).ok, false); assert.equal(planOf(['Won'], S.rows.map((r) => [r[5]]), { column: 'Won', yes: 'Yes' }).why, 'no column besides the answer can be read as a measurement');
+  assert.equal(planOf(S.head, S.rows, undefined).why, 'no column of this sheet has two answers with at least 12 rows each, so there is nothing to predict'); assert.equal(planOf(S.head, S.rows, { column: 'gone', yes: 'x' }).ok, false); assert.equal(planOf(['Won'], S.rows.map((r) => [r[5]]), { column: 'Won', yes: 'Yes' }).why, 'no column besides the answer can be read as a measurement');
 });
 
 test('blanks and strange cells take the column’s middle value; a column that gives the answer away is left out, said so', () => {
@@ -102,5 +102,7 @@ test('every row says why: the rules it met for the answer, then against it, the 
   const why = (r, say) => scoreSheet(p, m, [0], h, [r], say).rows[0].why;
   assert.equal(why(['3', '1500', 'Pro', 'Cash']), 'for: Spend > 1400, Months <= 12. against: Pays by is Cash > 0, Plan now is Pro > 0'); assert.equal(why(['3', '10', 'Basic', 'Visa']), 'for: Months <= 12'); assert.equal(why(['30', '10', 'Pro', 'Visa']), 'against: Plan now is Pro > 0'); assert.equal(why(['30', '10', 'Basic', 'Visa']), 'it meets none of the rules', 'a rule that adds nothing is no reason');
   assert.equal(why(['3', '1500', 'Pro', 'Cash'], (x) => (x.feat === 'Months' ? null : x.feat.toUpperCase())), 'for: SPEND. against: PAYS BY IS CASH, PLAN NOW IS PRO', 'said by whoever knows the words; a rule with no words is left out'); for (const bad of [null, 4, 'x', {}]) assert.equal(why(['3', '10', 'Basic', 'Visa'], bad), 'for: Months <= 12');
+  const twice = { organs: [{ domain: 'own', state: 'live', body: { rules: [rule('Months', '<=', 12, 2), rule('Spend', '>', 5, 1.5), rule('Months', '<=', 12, -3), rule('Spend', '>', 5, 1), rule('Pays by is Cash', '>', 0, 1), rule('Pays by is Cash', '>', 0, -1)] } }], coupling: null, threshold: 0 };
+  assert.equal(scoreSheet(p, twice, [0], h, [['3', '10', 'Basic', 'Cash']]).rows[0].why, 'for: Spend > 5. against: Months <= 12', 'a rule held twice is one reason, by what its weights come to, and none when they come to nothing');
   const sly = scoreSheet({ ...p, question: { column: '=1+1', yes: 'x' } }, m, [0], h, [['3', '10', 'Basic', 'Visa']]); assert.ok(sly.csv.split('\n')[0].split(',').slice(4).every((c) => c.startsWith('kardling ')), 'no cell of ours opens as a formula'); assert.match(sly.csv.split('\n')[1], /,\d+,(yes|no),(for|against|it) ?/);
 });

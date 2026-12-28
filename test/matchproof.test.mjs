@@ -2,12 +2,12 @@
 // changed file fails its signature, and a false result signed by its own player fails when it is played.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KIND, MOST, playThrough, sealMatch, shapeOk, needs, rerunMatch } from '../src/matchproof.mjs';
+import { KIND, MOST, MINDS, playThrough, sealMatch, shapeOk, needs, rerunMatch } from '../src/matchproof.mjs';
 import { canonical } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 import { key, toy, toyDrop, memory } from './helpers.mjs';
 
 const ground = toy({ n: 1200, departments: ['a', 'b', 'c'], seed: 5 }), drop = toyDrop(ground, { n: 30 }), book = { grow: memory(), drop, bar: 500000, grounds: { [ground.id]: ground } }, me = await key('player');
-const setup = { set: 'toy', data: [ground.id, null, null], words: 'proof', level: 'regular', edge: false, mine: [{ id: 'mine', recipes: [drop[0].recipe, drop[1].recipe], bar: 500000 }], guests: [null, null] }, end = { do: 'end' }, acts = [{ do: 'keep', swap: [] }, end, end, end, end, end, end];
+const setup = { set: 'toy', data: [ground.id, null, null], words: 'proof', level: 'regular', edge: false, mine: [{ id: '00000000000000a1', recipes: [drop[0].recipe, drop[1].recipe], bar: 500000 }], guests: [null, null] }, end = { do: 'end' }, acts = [{ do: 'keep', swap: [] }, end, end, end, end, end, end];
 const P = playThrough(setup, acts, book); assert.equal(P.ok, true, P.why); const { receipt } = await sealMatch(me, setup, acts, P.result), copy = (over = {}) => ({ ...JSON.parse(JSON.stringify(receipt)), ...over });
 const reseal = async (over) => { const r = copy(over); return (await sealMatch(me, r.setup, r.acts, r.result)).receipt; };
 
@@ -20,6 +20,12 @@ test('a receipt is short, signed, and holds the setup, the moves and the result,
   assert.deepEqual(Object.keys(receipt).sort(), ['acts', 'by', 'kind', 'result', 'setup', 'sig']); assert.equal(receipt.kind, KIND); assert.equal(receipt.by, me.pub); assert.deepEqual(await shapeOk(receipt), { ok: true }); assert.ok(canonical(receipt).length < 2000); assert.deepEqual(needs(receipt), [ground.id]);
   assert.equal((await sealMatch(null, setup, acts, P.result)).why, 'a match is signed by the player who played it'); assert.equal((await sealMatch({}, setup, acts, P.result)).ok, false);
   for (const bad of [[{ ...setup, extra: 1 }, acts, P.result], [setup, 'x', P.result], [setup, acts, null], [null, acts, P.result]]) assert.equal((await sealMatch(me, ...bad)).why, 'only a finished match has a receipt');
+});
+
+test('a card in a receipt is known by its sixteen letters, and a deal brings no more minds than cards can hold', async () => {
+  const card = setup.mine[0], dealt = async (mine, guests = [null, null]) => shapeOk(await reseal({ setup: { ...setup, mine, guests } })), NOT = 'this match was dealt with something that is not a card';
+  for (const id of ['mine', '00000000000000A1', '00000000000000a', '00000000000000a1a', '\x22]', 1234567890123456, null]) { assert.equal((await dealt([{ ...card, id }])).why, NOT, String(id)); assert.equal((await dealt([], [null, { ...card, id }])).why, NOT, String(id)); }
+  assert.equal(MINDS, 280); const many = (n) => ({ ...card, recipes: Array(n).fill('x') }); assert.deepEqual(await dealt([many(200)], [many(80), null]), { ok: true }); assert.equal((await dealt([many(200)], [many(80), many(1)])).why, NOT); assert.deepEqual(await dealt([]), { ok: true });
 });
 
 test('re-run anywhere, the very same match comes out', async () => {

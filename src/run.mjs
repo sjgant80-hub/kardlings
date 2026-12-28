@@ -19,10 +19,10 @@
 // matches inside it are proved by their own receipts (src/matchproof.mjs).
 //
 // Pure and total: an act that cannot be made is refused in plain words and changes nothing.
-import { dice, shuffled } from './lane.mjs';
+import { calm, dice, joined, shuffled } from './lane.mjs';
 import { LEVELS } from './foe.mjs';
 import { scoreRow } from './mind.mjs';
-import { oof, MAX_MEMBERS } from './mesh.mjs';
+import { MAX_MEMBERS } from './mesh.mjs';
 
 export const HEARTS = 3;
 export const OFFER = 3;
@@ -33,21 +33,21 @@ const job = (level) => ({ kind: 'job', level });
 const FORKS = [[job('regular'), { kind: 'forge' }], [job('regular'), { kind: 'gift' }], [job('sharp'), job('regular')], [{ kind: 'forge' }, { kind: 'gift' }]];
 
 /** the map a seed deals: seven stops, each a list of one or two places to go */
-export function mapOf(words) {
+export const mapOf = calm((words) => {
   const r = dice('kardlings/map/' + words);
   return [[job('rookie')], ...shuffled(FORKS, r).map((f) => shuffled(f, r)), [job('sharp')], [{ kind: 'boss' }]];
-}
+}, () => []);
 
 /** begin a run. boss: { set, best, bar } from src/raid.mjs worldBossesOf, scores in millionths */
-export const beginRun = (words, boss) => ({ words: String(words), set: boss.set, bar: boss.bar, best: boss.best, map: mapOf(words), at: -1, path: [], phase: 'map', hearts: HEARTS, tries: 0, score: 0, stars: [], cards: [], offer: null, crowned: false });
+export const beginRun = calm((words, boss) => ({ words: String(words), set: boss.set, bar: boss.bar, best: boss.best, map: mapOf(words), at: -1, path: [], phase: 'map', hearts: HEARTS, tries: 0, score: 0, stars: [], cards: [], offer: null, crowned: false }), () => null);
 
 /** where the run stands: the place you are at, or null before the first */
-export const placeOf = (run) => (run.at < 0 ? null : run.map[run.at][run.path[run.at]]);
+export const placeOf = calm((run) => (run.at < 0 ? null : run.map[run.at][run.path[run.at]]), () => null);
 /** the seed of the match being played: a new deal for every stop and every try */
-export const dealOf = (run) => [run.words, run.at, run.tries].join('/');
+export const dealOf = calm((run) => [run.words, run.at, run.tries].join('/'), () => '');
 
 /** the level a stop is played at: the place's own, and one easier for every try already lost there */
-export const levelOf = (level, tries) => LEVELS[Math.max(0, LEVELS.indexOf(level) - tries)];
+export const levelOf = calm((level, tries) => LEVELS[Math.max(0, LEVELS.indexOf(level) - tries)], () => LEVELS[0]);
 
 /**
  * What cards would score together if they struck now, by the strike's own rule (src/mesh.mjs assemble): the best-proven
@@ -55,31 +55,32 @@ export const levelOf = (level, tries) => LEVELS[Math.max(0, LEVELS.indexOf(level
  * asks each card to lead a coin over 400 redraws; a mind over the bar does. cards: [{ id, mind }] (src/mind.mjs mindOf).
  * → millionths, or 0 with nobody to field
  */
-export function together(cards, ground) {
+export const together = calm((cards, ground) => {
   const { gateRows: rows, y } = ground.ds, field = new Map();
   for (const { mind } of cards.filter((c) => c.mind.gate !== null).sort((a, b) => b.mind.gate - a.mind.gate || a.id.localeCompare(b.id, 'en'))) {
     const domains = mind.organs.filter((o) => o.state === 'live').map((o) => o.domain).join('+');
     if (!field.has(domains)) field.set(domains, mind);
   }
-  const cols = [...field.values()].slice(0, MAX_MEMBERS).map((mind) => rows.map((i) => scoreRow(mind, ground, i)));
-  return cols.length ? Math.round(oof(cols, rows.map((i) => y[i])) * 1e6) : 0;
-}
+  return joined([...field.values()].slice(0, MAX_MEMBERS).map((mind) => rows.map((i) => scoreRow(mind, ground, i))), rows.map((i) => y[i])) ?? 0;
+}, () => 0);
 
 /**
  * The cards offered at a stop: one from each of three departments, none you already hold. pool: src/deck.mjs poolOf.
  * Each is the best of two cards at the first stop, and of one more at every stop after it.
  */
-export function offerOf(run, pool) {
+function offers(run, pool) {
   const r = dice('kardlings/offer/' + dealOf(run)), held = new Set(run.cards), open = pool.filter((c) => !held.has(c.id));
   const depts = shuffled([...new Set(open.map((c) => c.domain))].sort(), r).slice(0, OFFER), draws = 2 + run.at;
   return depts.map((d) => shuffled(open.filter((c) => c.domain === d), r).slice(0, draws).reduce((a, b) => (b.gate > a.gate ? b : a)).id);
 }
+/** the same for whoever asks: nothing is offered to junk */
+export const offerOf = calm(offers, () => []);
 
 /** the stars of a won job: the win, all three lanes, a lane at or over the bar */
-export const starsOf = (run, won) => 1 + Number(won.lanes === 3) + Number(won.top >= run.bar);
+export const starsOf = calm((run, won) => 1 + Number(won.lanes === 3) + Number(won.top >= run.bar), () => 0);
 const lose = (run) => { const hearts = run.hearts - 1; return { ...run, hearts, tries: run.tries + 1, phase: hearts ? run.phase : 'lost' }; };
 const gain = (run, millionths) => run.score + Math.max(0, Math.round(millionths / TENTH));
-const offered = (run, pool) => ({ ...run, phase: 'offer', offer: offerOf(run, pool) });
+const offered = (run, pool) => ({ ...run, phase: 'offer', offer: offers(run, pool) });
 
 const acts = {
   go(run, act, pool) {
@@ -116,10 +117,10 @@ export function advance(run, act, pool) {
 }
 
 /** a run from its seed and its acts, or the first act that cannot be made. → { ok, run } | a refusal */
-export function replayRun(words, boss, list, pool) {
+export const replayRun = calm((words, boss, list, pool) => {
   let run = beginRun(words, boss);
   for (const [k, act] of list.entries()) { const r = advance(run, act, pool); if (!r.ok) return no('step ' + (k + 1) + ': ' + r.why); run = r.run; }
   return { ok: true, run };
-}
+}, () => no('that is not a run'));
 
 export default { HEARTS, OFFER, mapOf, beginRun, placeOf, dealOf, levelOf, together, offerOf, starsOf, advance, replayRun };

@@ -32,6 +32,7 @@ import { germinate } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed
 import { cutHere } from './letters.js';
 import { ruleOf, ruleOwn, SPARE } from './words.js';
 import { bookOf } from '../src/book.mjs';
+import { toCode, fromCode } from '../src/link.mjs';
 import { paintArt, spriteOf, checkFacts, THEMES, RAR, PIXEL } from '../vendor/pixelwhisperer/kards/kardart.mjs';
 import { paintBack } from '../vendor/pixelwhisperer/kards/back.mjs';
 import { buildSigil, comboName } from '../vendor/pixelwhisperer/kards/build.mjs';
@@ -110,7 +111,7 @@ const ops = {
   /** what the table will print on a card: its measured number, a heart for every rule, and the rules in words */
   async number(m) {
     const g = await groundOf(m), voc = m.own ? null : vocabOf(await once('vocab', () => json('data/vocab.json')), m.set);
-    return { rows: g.ds.gateRows.length, cards: m.cards.map((c) => { const organs = mindsOf(c, g), rules = organs.flatMap((o) => o.body.rules).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id: c.id, gate: organs.length ? numberOf(organs, g) : null, hearts: rules.length, depts: organs.map((o) => o.domain), rules: rules.map((r) => ({ say: m.own ? ruleOwn(r, m.plan) : ruleOf(r, voc), up: r.w > 0, ...r })) }; }) };
+    return { rows: g.ds.gateRows.length, cards: m.cards.map((c) => { const organs = mindsOf(c, g), rules = organs.flatMap((o) => o.body.rules).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id: c.id, gate: numberOf(organs, g), hearts: rules.length, depts: organs.map((o) => o.domain), rules: rules.map((r) => ({ say: m.own ? ruleOwn(r, m.plan) : ruleOf(r, voc), up: r.w > 0, ...r })) }; }) };
   },
   /** the cards of yours that lift one card most, each tried and measured (src/campaign.mjs autoKit) */
   async kitFor(m) { const g = await groundOf(m), [v, ...others] = await dossiers(m), r = autoKit(v, others, g); return r.ok ? { nodes: r.nodes, alone: r.alone, gate: r.gate, steps: r.steps } : r; },
@@ -120,7 +121,7 @@ const ops = {
   /** one held-out case read by one card, rule by rule: what counted, the score, the call it makes, and what happened */
   async trace(m) {
     const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), i = g.ds.gateRows[m.n % g.ds.gateRows.length], voc = vocabOf(await once('vocab', () => json('data/vocab.json')), m.set), a = answer(x, caseAt(g, i)), same = (r) => a.fired.some((f) => f.feat === r.feat && f.op === r.op && f.v === r.v), all = g.ds.gateRows.map((k) => scoreRow(x, g, k));
-    return { rules: x.organs.filter((o) => o.state === 'live').flatMap((o) => o.body.rules).sort((p, q) => Math.abs(q.w) - Math.abs(p.w)).map((r) => ({ say: ruleOf(r, voc), up: r.w > 0, w: r.w, on: same(r) })), score: a.score, call: a.label === 1, was: g.ds.y[i] === 1, below: all.filter((s) => s < a.score).length, of: all.length };
+    return { rules: x.organs.filter((o) => o.state === 'live').flatMap((o) => o.body.rules).sort((p, q) => Math.abs(q.w) - Math.abs(p.w)).map((r) => ({ ...r, say: ruleOf(r, voc), on: same(r) })), score: a.score, call: a.label === 1, was: g.ds.y[i] === 1, below: all.filter((s) => s < a.score).length, of: all.length };
   },
   /** the record of what you made and what your parties measured, brought up to date: every entry through its own gate */
   async ledger(m) {
@@ -256,6 +257,9 @@ const ops = {
     return { now: together(held, g), with: more.map((x) => together([...held, x], g)) };
   },
   /** a card as a picture; it: the note to sign into it, sent: a note that came with it, passed on as it was signed */
+  /** what the game signed, as a code short enough for an address, and back */
+  code(m) { return toCode(m.value); },
+  uncode(m) { return fromCode(m.code); },
   async png(m) { const r = await cardOf(m.card, paintArt); if (!r.ok) return r; if (m.sent) return { png: embed(r.png, m.sent.payloadB64, m.sent.manifest) }; return m.it ? withNote(r.png, m.keys, m.it) : { png: r.png }; },
   async readPng(m) {
     const r = await readCard(m.bytes, paintArt); if (!r.ok) return r;
@@ -264,9 +268,11 @@ const ops = {
   },
 };
 
+/** the one fault of the joining sum a player's own sheet can meet, in words */
+const PLAIN = { 'singular system': 'One of the two answers is too rare in this sheet to judge two minds together. More rows of it fix that' };
 self.onmessage = async ({ data: m }) => {
   let r;
-  try { r = Object.prototype.hasOwnProperty.call(ops, m.op) ? { ok: true, ...(await ops[m.op](m)) } : no('unknown work'); } catch (e) { r = no(String((e && e.message) || e)); }
+  try { r = Object.prototype.hasOwnProperty.call(ops, m.op) ? { ok: true, ...(await ops[m.op](m)) } : no('unknown work'); } catch (e) { const said = String((e && e.message) || e); r = no(PLAIN[said] || said); }
   const move = [r.px, r.back, r.png].filter((x) => x && x.buffer instanceof ArrayBuffer).map((x) => x.buffer);
   self.postMessage({ n: m.n, r }, move);
 };

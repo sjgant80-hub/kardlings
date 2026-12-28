@@ -13,6 +13,7 @@
 //
 // Pure apart from the signature and the platform's own deflate. Total: a file that lies is refused in words, not thrown.
 import { embed, read } from '../vendor/fallkard-forge/card.mjs';
+import { calm } from './lane.mjs';
 import { ownGround } from './data.mjs';
 import { OUTCOME } from './sheet.mjs';
 import { sign, verify as verifySig } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
@@ -30,20 +31,22 @@ const unsigned = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !
 const b64 = (u8) => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
 const raw = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 /** bytes through a platform stream to its end; null at the first byte past the most it may give */
-export async function pressed(bytes, stream, most) {
+async function press(bytes, stream, most) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = [];
   let size = 0;
   for (let r = await reader.read(); !r.done; r = await reader.read()) { size += r.value.length; if (size > most) { await reader.cancel(); return null; } parts.push(r.value); }
   return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
+/** the same for whoever asks: null as well for bytes the stream cannot read */
+export const pressed = (bytes, stream, most) => press(bytes, stream, most).catch(() => null);
 /** can the game open a picture of so many bytes? */
-export const opens = (bytes) => bytes <= LARGEST;
+export const opens = calm((bytes) => bytes <= LARGEST, () => false);
 
 /** the scale a card's scores are ranked on: a hundred evenly spaced scores of the cases it was judged on */
-export function scaleOf(scores) {
+export const scaleOf = calm((scores) => {
   const s = scores.slice().sort((a, b) => a - b);
   return Array.from({ length: TICKS }, (_, k) => s[Math.floor(((k + 0.5) * s.length) / TICKS)]);
-}
+}, () => []);
 
 const text = (x) => typeof x === 'string', number = Number.isFinite;
 const RULE = (r) => isObj(r) && text(r.feat) && ['>', '<='].includes(r.op) && number(r.v) && number(r.w);
@@ -60,7 +63,7 @@ export const noteOk = (n) => Boolean(isObj(n) && text(n.title) && isObj(n.plan) 
 export async function withNote(png, keys, it) {
   try {
     if (!noteOk(it.note)) return no('this card has no mind to write down');
-    const own = it.table === null ? '' : b64(await pressed(utf8(it.table), new CompressionStream('deflate'), TEXT));
+    const own = it.table === null ? '' : b64(await press(utf8(it.table), new CompressionStream('deflate'), TEXT));
     const s = { kind: KIND, card: it.card, data: it.data, gate: it.gate, name: it.name, note: b64(utf8(JSON.stringify(it.note))), rows: own.length, by: keys.pub };
     const out = embed(png, own, { ...s, sig: await sign(keys, utf8(canonical(s))) });
     return opens(out.length) ? { ok: true, png: out } : no('its rows make a picture of ' + (out.length / 1e6).toFixed(1) + ' MB and the most the game opens is 4: save it without them');
@@ -83,7 +86,7 @@ export async function noteOf(png, card) {
     if (!noteOk(note)) return no('the note in this picture holds no mind');
     const { by, data, gate, name } = manifest, kept = { ok: true, has: true, by, data, gate, name, note, table: null };
     if (manifest.rows === 0) return kept;
-    const bytes = await pressed(raw(payloadB64), new DecompressionStream('deflate'), TEXT);
+    const bytes = await press(raw(payloadB64), new DecompressionStream('deflate'), TEXT);
     if (bytes === null) return no('the rows in this picture are more than a table may hold');
     const table = new TextDecoder().decode(bytes), g = ownGround(table, { target: OUTCOME, positive: 'yes', name });
     return g.ok && g.id === data ? { ...kept, table } : no('the rows in this picture are not the ones the note was signed for');

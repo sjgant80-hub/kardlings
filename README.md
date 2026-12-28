@@ -9,7 +9,8 @@ The card game where every card is a real mind. Drag a card to a lane: that is th
 - **Your own spreadsheet plays.** Drop in a CSV or an Excel file and a card grows from it, on your device. Nothing is uploaded
 - **Then it works.** Give that card a new sheet and every row comes back ranked, with the reason in your own column names
 - **It is yours.** A card is one picture. Open it on another machine, with the network off, and it is the same mind
-- **It can be checked.** Every match and every campaign run saves as a file that anyone can play again, move for move
+- **It can be checked.** Send a match as a link: whoever opens it sees it played again, move for move, watches it, and plays the
+  very same deal against you. A match, a campaign run and a duel each save as a file that does the same
 
 No account, no server, no install. After one visit it runs offline, and it installs like an app if you want it to.
 
@@ -25,7 +26,7 @@ Each is written from the records by `node tools/make-docs.mjs`; CI refuses a num
 
 ## How it is built
 
-- **43 rule files** in `src/` decide everything: facts in, numbers out, no screen, no clock. Every one is mutation-gated by
+- **44 rule files** in `src/` decide everything: facts in, numbers out, no screen, no clock. Every one is mutation-gated by
   witness v0.6 on GitHub’s runner on every push, with nothing set aside
 - **The board** in `game/` draws what they return, in WebGL2, or on a plain canvas where there is none
 - **Every measurement runs in a worker**, so a drag never waits for one
@@ -104,14 +105,14 @@ writes the claimant’s card to `out/`, and prints a claim-gated reply. The tool
 |---|---|
 | `index.html` · `talk.html` | the game · the one page that may reach an AI provider, with your own key, when you ask it to |
 | `game/` | what draws it and what you press |
-| `src/` | the 43 rule files; the [blueprint](docs/kardlings-blueprint.md) says what each one decides |
+| `src/` | the 44 rule files; the [blueprint](docs/kardlings-blueprint.md) says what each one decides |
 | `test/` · `.witness/` | their tests · the mutation gate, pinned byte for byte |
 | `tools/` | the checks, the papers, the experiments |
 | `drop/` · `decoder/v1/` | the thousand cards and every search behind them · the exact files that read a card, frozen at the drop |
 | `data/` | the six public datasets, their hashes and licences (`data/SOURCES.json`), and the eighteen organs’ records |
 | `data/witness/receipt.json` | the mutation gate’s last receipt, as GitHub’s runner wrote it |
 | `data/game/` | what was measured of the game itself: a whole play-through, frames a second, the balance of 3,000 matches and 600 campaign runs |
-| `vendor/` | code of the same house, each part from one commit (`vendor/SOURCES.json`) |
+| `vendor/` | code of the same house, each part from one commit (`vendor/SOURCES.json`); `vendor/light/` is LIGHT, which makes a match small enough to be a link |
 
 ## Credits
 

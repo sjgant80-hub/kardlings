@@ -2,7 +2,7 @@
 
 The game: https://sjgant80-hub.github.io/kardlings/ · repository sjgant80-hub/kardlings (renamed from digi-card on
 2026-10-22). Upgraded in place on 2026-12-28 from a document with a game inside it to a full-screen game: the 29 rule files
-that were here are unchanged but for the hero’s wording, 14 joined them, and the page is new. Everything here can be
+that were here are unchanged but for the hero’s wording, 15 joined them, and the page is new. Everything here can be
 checked from the repository itself.
 
 ## The gate — run before every push, all of it
@@ -10,11 +10,11 @@ checked from the repository itself.
 | step | command | what it proves |
 |---|---|---|
 | tests | `node --test test/*.test.mjs` | every rule file, fuzzed; the words gate and the vocabulary run inside it |
-| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 18 acts, every way to play, every file saved and opened again on a second machine, four screen sizes, a phone, the network off |
+| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 19 acts, every way to play, every file saved and opened again on a second machine, four screen sizes, a phone, the network off |
 | the pages | `node tools/page-check.mjs` | words, credits, wiring, links, outside addresses, and every number against its record |
 | the papers | `node tools/make-docs.mjs --check` | the Markdown is what the records say, each PDF was printed from it |
 | offline | `node tools/shell-list.mjs --check` | the list of files the game keeps is the list it loads |
-| vendoring | `node tools/vendor-check.mjs` | every reused file is byte for byte its source at its pinned commit |
+| vendoring | `node tools/vendor-check.mjs` · `node --test vendor/light/pin.test.mjs` | every reused file is byte for byte its source at its pinned commit |
 | the drop | `node tools/drop-check.mjs` | the 1,000-card drop replays from nothing to its head through decoder #0001 |
 | words | `node tools/copy-gate.mjs` | no word the game never says, on any surface |
 | organs | `for k in 1..18: node tools/order.mjs --organ $k && (node tools/judge-$k.mjs --check \|\| node tools/superseded.mjs --organ $k)` | each organ sealed before measured, judged by its sealed rules only |
@@ -38,11 +38,23 @@ Traps:
   `src/claims.mjs` and drifted (CI red on 1624a9a); it now carries the page organ 7 was sealed with. After touching ANY
   file an organ pins (BASE in `tools/organ.mjs`: dossier, card, registry, data, mind, breed, mesh, claims, drop, cost,
   organ, order, data/SOURCES.json, vendor/SOURCES.json, drop/manifest.json, drop/log.json), run every organ’s judge.
+- **A link is for ever.** `src/link.mjs` presses a match with LIGHT and a fixed text of its own, `SPOKEN`. Change one letter of
+  it, or the codec under `vendor/light/`, and every link already sent stops opening. A new text needs a new mark (`K2`), with
+  `K1` still read. Two tests hold both to their hash.
+- **A rule never throws.** `calm()` in `src/lane.mjs` wraps each one and says what it answers to junk; `test/junk.test.mjs` puts
+  junk in every seat of every function of every new rule file, and finds a new file by itself. A guard that `calm` made
+  needless leaves a mutant alive: take the guard out.
+- **A mind can hold one rule twice** (159 of the drop’s 1,000 do). `gathered()` in `src/lane.mjs` tells it as one line; `linesOf()` in
+  `game/words.js` puts it in words. List rules through it, and count hearts from the rules themselves.
+- **A card’s face is set in ordinary memory** (`willReadFrequently` in `game/art.js`). On a canvas of the graphics card the first
+  few faces held the picture still for a fifth of a second. Both boards copy a face once (`faceOf`) and never draw from it.
+- **Never read the board’s own canvas back.** After two reads Chrome takes a 2D canvas off the graphics card for good. A check that
+  must wait for a picture copies one pixel out first (`tools/fps.mjs`).
 - **Chrome only.** `tools/chrome.mjs` starts Google Chrome with a throwaway profile, headless, and closes it.
 
 ## The game — how the page is put together
 
-- **Rules decide, the page shows.** `src/` holds the 43 rule files: facts in, numbers out. `game/` holds no rule.
+- **Rules decide, the page shows.** `src/` holds the 44 rule files: facts in, numbers out. `game/` holds no rule.
 - **Three workers.** `game/play.js` holds the table and its judge; `game/work.js` does the slow work (two to four of them,
   and one of its own for a raid search); a painter makes faces. `game/engine.js` owns them, the key and what is kept.
 - **Ahead of the hand.** The next match is laid out before PLAY is pressed, and what each lane would hold is worked out when
@@ -65,8 +77,8 @@ rule file it used is still here. Where its rooms went:
 |---|---|
 | Fusion lab, Train it, Kit it for me, Shrink the build, Re-skin | a card’s own page: Level up, Kit it, Shrink kit, Fuse, New skin |
 | Work overnight | Cards → Train all: it searches whenever you are not in a match |
-| Raids: copy my strikes, add a friend’s | the guild’s code carries each member’s best strikes, and every browser checks them on the records |
-| Arena: fight a friend’s challenge code | drop a friend’s card on the board and press Fight it: a whole match against it |
+| Raids: copy my strikes, add a friend’s | the guild’s link carries each member’s best strikes, and every browser checks them on the records |
+| Arena: fight a friend’s challenge code | Challenge, at the end of any match: a link. Your friend sees your match checked, then plays the same deal. Or drop a friend’s card on the board and press Fight it |
 | The mesh, and its credits | a party at a world boss joins your cards by the same rule and credits each one’s share |
 | Gear, hero, interview, own AI key | Hero, and `talk.html` for anything that leaves the machine |
 | Base, estate, proof explorer | Your record |
@@ -80,6 +92,7 @@ rule file it used is still here. Where its rooms went:
 | a card | PNG | the card’s whole signed life in its top sixteen rows; its face is painted again from it and compared |
 | a card grown on your own sheet | PNG | and a signed note of its rules and how to read a sheet (`src/carry.mjs`); its rows only if you chose to send them |
 | a match | `kardlings.match.v1` | setup, moves, end, signature: under 1.5 KB |
+| a match, or a guild, as a link | `#match=K1…K` · `#guild=K1…K` | the same signed thing, pressed by LIGHT (`src/link.mjs`): about 330 letters for a match. It stands after the `#`, which a browser never sends to a server |
 | a campaign run | `kardlings.run.v1` | every step, match and strike |
 | a duel | `kardlings.duel.v1` | both cards and both signatures |
 | a key file | `digi-card.wallet` | your key, your cards, your hero’s pass |

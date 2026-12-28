@@ -13,6 +13,8 @@ jobs:
         run: node --test test/*.test.mjs
       - name: vendored code is byte-identical to its sources
         run: node tools/vendor-check.mjs
+      - name: LIGHT, which every link is pressed with, is byte-identical to its source and still reads what it wrote
+        run: node --test vendor/light/pin.test.mjs
       - name: the drop re-runs from decoder #0001
         run: node tools/drop-check.mjs
       - name: the shared records contract is the kernel's own build records, made again byte for byte

@@ -2,7 +2,7 @@
 // the weaker side's rules, six turns, two lanes to win; every refusal in words, and no state ever changed in place.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TURNS, SLOTS, OPEN, HAND, begin, step, resultOf, viewOf, open } from '../src/match.mjs';
+import { TURNS, SLOTS, OPEN, HAND, begin, step, resultOf, better, viewOf, open } from '../src/match.mjs';
 import { COIN } from '../src/lane.mjs';
 
 const ids = (p, n = 12) => Array.from({ length: n }, (_, k) => p + k), decks = [ids('a'), ids('b')], each = (v) => Object.fromEntries(decks.flat().map((id) => [id, v]));
@@ -102,4 +102,9 @@ test('no act changes the state it was given, and junk is refused in words, never
   for (const x of [null, undefined, [], 7]) assert.equal(step(x, { do: 'clash' }, J).why, 'that is not a move');
   for (const by of [2, -1, undefined, '0']) for (const what of ['keep', 'play']) assert.equal(step(s, { do: what, by, card: 'a0', lane: 0 }, J).why, 'a move is made by side 0 or side 1');
   assert.equal(step({ phase: 'play' }, { do: 'clash' }, J).why, 'that state cannot be played'); assert.equal(step(s, { do: 'play', by: 0, card: 'a0', lane: 0 }, null).why, 'that state cannot be played');
+});
+
+test('two results of one deal: a win beats a level match beats a loss, and then the wider margin counts', () => {
+  const r = (won, margin) => ({ won, lanes: [], margin }); assert.equal(better(r(0, -5), r(null, 0)), 1); assert.equal(better(r(null, 0), r(1, 9000)), 1); assert.equal(better(r(1, 9000), r(0, 1)), -1);
+  assert.equal(better(r(0, 7), r(0, 6)), 1); assert.equal(better(r(1, -7), r(1, -6)), -1); assert.equal(better(r(0, 6), r(0, 6)), 0); assert.equal(better({}, {}), 0); assert.equal(better(null, r(0, 1)), 0);
 });

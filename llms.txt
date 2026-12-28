@@ -14,9 +14,10 @@ Source: https://github.com/sjgant80-hub/kardlings (MIT)
 - Your own data: a CSV or Excel file becomes a card whose power is measured on rows held back from it. The card then ranks every row of a new sheet and says why, and the scored sheet downloads.
 - A card is one 384 x 576 PNG holding its sealed recipe, its owners and its levels. Opened elsewhere, offline, it is the same mind.
 - Matches, campaign runs and duels save as small signed files that anyone can play again, move for move.
+- A match is also a link. Whoever opens it sees it checked, can watch it, and can play the very same deal and compare. What the link holds stands after the #, which a browser never sends to a server.
 
 ## Ways to play
-- Campaign (seven stops, the last a boss) · Arena (a monthly ladder, a daily deal, duels, cups) · Raids (eight departments nobody has solved, and six world bosses) · Guilds (friends’ cards and raid strikes, joined by a code each browser checks) · The forge (level, train every card overnight, kit, shrink a kit into one card, fuse, new skins) · Your hero
+- Campaign (seven stops, the last a boss) · Arena (a monthly ladder, a daily deal, duels, cups) · Raids (eight departments nobody has solved, and six world bosses) · Guilds (friends’ cards and raid strikes, joined by a link each browser checks) · The forge (level, train every card overnight, kit, shrink a kit into one card, fuse, new skins) · Your hero
 
 ## Privacy
 - Records never leave the device. The game may reach its own address only. One separate page, talk.html, can send a question to an AI provider: only with the player's own key, only when they ask, only inside the limit they signed.

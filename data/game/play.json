@@ -1,0 +1,44 @@
+{
+ "kind": "kardlings.play",
+ "v": 1,
+ "at": "2026-12-28T11:47:02.280Z",
+ "browser": "Chrome/159.0.8154.113",
+ "processor": "12th Gen Intel(R) Core(TM) i7-1255U",
+ "checks": 195,
+ "landing": {
+  "firstCard": 5,
+  "ready": 975
+ },
+ "press": {
+  "counted": 39,
+  "slowest": 64,
+  "over100": 0
+ },
+ "receipt": {
+  "bytes": 850,
+  "seconds": 0.04
+ },
+ "link": {
+  "letters": 330,
+  "seconds": 0.35
+ },
+ "own": {
+  "rows": 900,
+  "firstNumber": 0.2,
+  "allMinds": 1,
+  "power": 76.3
+ },
+ "scored": {
+  "rows": 900,
+  "auc": 77.6
+ },
+ "run": {
+  "steps": 19,
+  "matches": 5,
+  "strikes": 1,
+  "bytes": 17248,
+  "seconds": 6.1,
+  "minutes": 0.6
+ },
+ "strike": 27.7
+}

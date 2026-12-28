@@ -70,18 +70,20 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="game/cam.js">
 <link rel="modulepreload" href="game/letters.js">
 <link rel="modulepreload" href="src/run.mjs">
+<link rel="modulepreload" href="src/match.mjs">
+<link rel="modulepreload" href="game/link.js">
 <link rel="modulepreload" href="src/season.mjs">
 <link rel="modulepreload" href="game/cards.js">
 <link rel="modulepreload" href="game/sheet.js">
 <link rel="modulepreload" href="game/modes.js">
 <link rel="modulepreload" href="game/hero.js">
 <link rel="modulepreload" href="game/codex.js">
+<link rel="modulepreload" href="src/lane.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/germinate.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/src/compose.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/src/select.mjs">
 <link rel="modulepreload" href="src/data.mjs">
-<link rel="modulepreload" href="src/lane.mjs">
 <link rel="modulepreload" href="src/tournament.mjs">
 <link rel="modulepreload" href="src/kit.mjs">
 <link rel="modulepreload" href="src/mesh.mjs">
@@ -105,7 +107,6 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="vendor/dex-frontier/src/fresh.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/src/fresh2.mjs">
 <link rel="modulepreload" href="vendor/dex-frontier/src/stats.mjs">
-<link rel="modulepreload" href="src/match.mjs">
 <link rel="modulepreload" href="vendor/fall-os/organs/estate.mjs">
 <link rel="modulepreload" href="vendor/pixelwhisperer/kards/estate.mjs">
 <link rel="modulepreload" href="vendor/pixelwhisperer/kards/kardart.mjs">
@@ -160,7 +161,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li>Kitted cards won <b>244 of 298</b> duels (81.9%), alone <b>133 of 272</b> (48.9%) (not fully blind: dry-run before the seal; see Proof)</li>
 <li>Combos found on one set of rows held on sealed rows <b>61 of 68</b> times</li>
 <li>All <b>1,000</b> cards beat a coin on sealed rows; the middle card lost 0.2 points</li>
-<li>Save any match or campaign run: the file plays again, move for move, on any machine</li>
+<li>A match plays again on any machine, move for move, from its file or a link. A campaign run, from its file</li>
 </ul>
 <div class="row"><a class="b go" href="docs/kardlings-white-paper.pdf" download>White paper (PDF)</a><a class="b" href="docs/kardlings-white-paper.md" download>Markdown</a></div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
@@ -196,7 +197,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <ul class="facts">
 <li><b>Where do our rows go?</b> Nowhere. The page is allowed to talk to its own address only</li>
 <li><b>Where are they kept?</b> In this browser. “Forget its rows”, on its card, drops a sheet. Clear the site’s data and all of it goes</li>
-<li><b>What does a saved card carry?</b> Its rules and thresholds, not one row, unless you choose “with its rows”</li>
+<li><b>What does a card or a match link carry?</b> Rules and moves, not one row, unless you save “with its rows”. No server ever sees what a link holds</li>
 <li><b>Who holds the key?</b> You. It signs in this browser and no script can read it out</li>
 <li><b>Data protection?</b> No processor and no transfer: you stay the only controller</li>
 <li><b>Decisions about people?</b> A card that reads age, sex or race says so (Equality Act 2010)</li>
@@ -206,9 +207,9 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-blueprint" aria-label="Blueprint"><button class="x" type="button" aria-label="Close">✕</button><h2>Blueprint<small>how it is built</small></h2>
-<ul class="flow" aria-label="From records to a match"><li><b>Records</b><span>your sheet, or the drop</span></li><li><b>A mind</b><span>3 to 6 plain rules</span></li><li><b>A card</b><span>sealed, signed, a PNG</span></li><li class="on"><b>A lane</b><span>96 cases it never saw</span></li><li><b>A match</b><span>a file that replays</span></li></ul>
+<ul class="flow" aria-label="From records to a match"><li><b>Records</b><span>your sheet, or the drop</span></li><li><b>A mind</b><span>3 to 6 plain rules</span></li><li><b>A card</b><span>sealed, signed, a PNG</span></li><li class="on"><b>A lane</b><span>96 cases it never saw</span></li><li><b>A match</b><span>a link that replays</span></li></ul>
 <ul class="facts">
-<li><b>43 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
+<li><b>44 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
 <li>Each has tests, and a gate that breaks it on purpose and demands the tests notice</li>
 <li>The board is WebGL2, or a plain canvas where there is none. It draws; it never decides</li>
 <li>Every measurement runs in a worker, so a drag never waits for one</li>

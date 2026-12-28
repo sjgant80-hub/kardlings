@@ -29,7 +29,7 @@ function hands() { stage = $('#crystal'); game.glass = glass; hold(stage); rung 
 
 const art = createArt({ work: (op, m) => import('./engine.js').then((x) => x.work(op, m)), factsOf: (id) => panels.factsOf(id), infoOf: (id) => infos.get(id) || panels.infoOf(id), makers: () => [E.me.pub, E.man.maker] });
 const scene = createScene({ art, sound, calm });
-const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : panels.over(r)) });
+const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : r.watch ? panels.show('rerun', r.opts.receipt) : panels.over(r)) });
 const panels = createPanels({ scene, sound, art, match, start, home });
 const game = { E, scene, match, panels, art, sound, glass, why: '', start, home, times: { boot: performance.now() }, get sharp() { return tempo.sharp; }, get rung() { return rung; } };
 window.kardlings = game;                                          // for the console, and for the checks that play it
@@ -66,11 +66,12 @@ async function start(opts) {
 // ── one hand on the board: press, drag, let go ───────────────────────────────────────────────────────────────────────
 let down = null;
 const where = (e) => { const x = e.clientX, y = e.clientY; scene.pointer = [x, y]; return [x, y]; };
-const mine = () => match.live && !match.attract && !panels.open;
+const mine = () => match.live && match.hands && !panels.open, watching = () => match.live && Boolean(match.watch) && !panels.open;
 function hold(stage) {
 stage.addEventListener('pointerdown', (e) => {
   const [x, y] = where(e); sound.start(); if (e.button) return;
   if (panels.open) { panels.close(); return; }
+  if (watching()) { scene.fast(3.2); return; }                    // a match you watch runs faster while you hold the board
   if (!mine()) return;
   if (scene.busy) { scene.fast(3.2); return; }
   scene.touch = e.pointerType !== 'mouse'; const id = scene.handAt(x, y);
@@ -104,7 +105,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (k === 'escape') { if (panels.open) panels.close(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
   if (k === 'm') { panels.sound(); return; }
-  if (!mine()) { if ((k === 'enter' || k === ' ') && !panels.open && e.target === body) $('#play').click(); return; }
+  if (!mine()) { if ((k === 'enter' || k === ' ') && !panels.open && !watching() && e.target === body) $('#play').click(); return; }
   if (scene.phase === 'keep') { if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]); else if (k === 'e') $('#keep').click(); return; }
   if (k === 'e') match.end(); else if (k === 'h') { match.opts.teach = true; match.hint(); } else if (match.held && /^[1-3]$/.test(k)) match.toLane(+k - 1); else if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]);
 });
@@ -120,7 +121,7 @@ game.ready = (async () => {
   play('warm', { set: 'telco' }); const opened = boot(); size();                    // the records and the state load while the title paints
   await painted; glaze(); sound.open(); requestAnimationFrame(frame); Promise.race([fonts, wait(1500)]).then(() => { glass.letters(); art.freshAll(); });
   await opened; sound.set(E.st.play.sound); panels.ready(); game.times.ready = performance.now(); body.classList.add('open');
-  if (window.early) { panels.play(); body.classList.remove('early'); $('#play').textContent = 'PLAY'; return true; }                                  // PLAY was pressed before the game was here
+  if (window.early) { body.classList.remove('early'); $('#play').textContent = 'PLAY'; if (!/^#(match|guild)/.test(location.hash)) { panels.play(); return true; } }   // PLAY was pressed before the game was here
   panels.prepare(); if (!(await panels.link(location.hash))) attract();
   return true;
 })();

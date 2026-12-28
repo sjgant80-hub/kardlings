@@ -14,6 +14,7 @@ import { MAX_TURNS, crown, opening, route, kindsAsked, fromMemory, costOf, turns
 import { reply, sayRule, asks } from '../src/talker.mjs';
 import { facts } from '../src/dossier.mjs';
 import { SETS } from '../src/data.mjs';
+import { gathered } from '../src/lane.mjs';
 import { sayOutcome } from '../src/copy.mjs';
 import { parseExport, extractFacts, dedupe, bucket, recall, BUCKETS } from '../vendor/fall-os/seed.mjs';
 
@@ -56,7 +57,7 @@ export const INTERVIEW = ['You are helping me introduce myself to my Kardlings h
 // ── the question: rules, then memory, then your key, else a plain no ──────────────────────────────────────────────────
 /** the opening a key gets: the same bytes for the same hero, card, memory and kit */
 function openingNow() {
-  const { v, set, ctx, now } = H, f = facts(v), lo = E.st.loadouts[v.id], rules = ctx.mind.organs.filter((o) => o && o.state === 'live').flatMap((o) => o.body.rules).slice().sort((x, y) => Math.abs(y.w) - Math.abs(x.w) || (x.feat < y.feat ? -1 : 1)).map((r) => sayRule(r, ctx.voc) + ', it leans ' + (r.w > 0 ? 'yes' : 'no'));
+  const { v, set, ctx, now } = H, f = facts(v), lo = E.st.loadouts[v.id], rules = gathered(ctx.mind.organs.filter((o) => o && o.state === 'live').flatMap((o) => o.body.rules)).sort((x, y) => Math.abs(y.w) - Math.abs(x.w) || (x.feat < y.feat ? -1 : 1)).map((r) => sayRule(r, ctx.voc) + ', it leans ' + (r.w > 0 ? 'yes' : 'no'));
   return opening(now, { card: { title: f.title, department: f.department, rarity: f.rarity, stage: f.stage, gate: Number.isInteger(ctx.gate) ? ctx.gate : null, outcome: SETS[set] ? sayOutcome(set, SETS[set].outcome) : 'happened', rules }, memory: memoryLines(), gear: lo ? [lo.nodes.length + ' card(s) and ' + lo.tools.length + ' app(s) in its kit'] : [] });
 }
 const done = async (k) => { const all = (await load('hero-acts')) || {}, a = (all[H.v.id] ||= { asked: 0, keyed: 0 }); a[k]++; await save('hero-acts', all); await head(); };

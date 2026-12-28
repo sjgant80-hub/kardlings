@@ -1,6 +1,7 @@
 // game/words.js — how the game says things: a card's short name, a score in points, a rule on one line, a business's
 // question. Words only: every number here was measured by a kernel in src/ and is handed in.
 import { sayRule } from '../src/talker.mjs';
+import { gathered } from '../src/lane.mjs';
 
 const A = ['Al', 'Bram', 'Cor', 'Del', 'El', 'Fen', 'Gal', 'Hal', 'Ivo', 'Jun', 'Kel', 'Lor', 'Mar', 'Nel', 'Ori', 'Pel', 'Quin', 'Ros', 'Sel', 'Tor', 'Una', 'Vel', 'Wil', 'Yar', 'Zan', 'Bel', 'Dor', 'Fal', 'Gor', 'Lin', 'Mir', 'Tam'];
 const B = ['bo', 'da', 'dric', 'ia', 'ix', 'kin', 'la', 'mo', 'na', 'nor', 'o', 'ric', 'sa', 'ta', 'tin', 'vi', 'wyn', 'za', 'bert', 'den', 'fa', 'go', 'lis', 'mund', 'ny', 'pa', 'ra', 'ston', 'to', 'va', 'win', 'zo'];
@@ -47,6 +48,9 @@ function sideOf(rule, voc) {
 export const ruleOf = (rule, voc) => sideOf(rule, voc) || plainly((voc ? sayRule(rule, voc) : 'when ' + rule.feat + (rule.op === '>' ? ' is above ' : ' is at or below ') + rule.v)
   .replace(/^when (?:the |it )?/, '').replace(' is at or below ', ' ≤ ').replace(' is above ', ' > ').replace(/-?\d+(?:\.\d+)?(?= |$)/g, short)
   .replace(/ New Taiwan dollars/, ' TWD').replace(/ dollars a month/, ' a month').replace(/ \(no 0.*\)$/, '').replace(/^has no /, 'no ').replace(/^has /, ''));
+
+/** a card's rules as the lines it shows: one it holds twice is said once, with how many of its hearts it is */
+export const linesOf = (rules) => gathered(rules).map((r) => { const n = r.at.length, one = (n > 1 && r.w === 0 ? SPARE : '') + r.say, times = n > 1 ? ' ×' + n : ''; return { ...r, up: r.w > 0, one, times, say: one + times }; });
 
 const dayOf = (n) => { const d = new Date(Math.round(n) * 86400000); return Number.isNaN(d.getTime()) ? String(n) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
 /** a rule grown on your own sheet, in your sheet's words: how its measurement was read decides how it is said */

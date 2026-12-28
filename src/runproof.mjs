@@ -10,6 +10,7 @@
 //
 // Pure apart from the signature: the matches and the strikes are handed back to the caller to play. Total: a file that is
 // not a run is refused in plain words, never thrown.
+import { calm } from './lane.mjs';
 import { beginRun, advance, placeOf, dealOf, levelOf } from './run.mjs';
 import { sign, verify as verifySig } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
 import { canonical, utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
@@ -24,7 +25,7 @@ const unsigned = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !
 const same = (a, b) => canonical(a) === canonical(b);
 
 /** what a finished match is to a run: won or not, the lanes held, the points held over the foe, your best lane */
-export const matchAct = (result, top) => ({ do: 'match', won: result.won === 0, lanes: result.lanes.filter((w) => w === 0).length, margin: result.margin, top });
+export const matchAct = calm((result, top) => ({ do: 'match', won: result.won === 0, lanes: result.lanes.filter((w) => w === 0).length, margin: result.margin, top }), () => null);
 
 /** seal a run with its player's key. run: { words, set, out, acts, proofs, strikes }. → { ok, file } | a refusal */
 export async function sealRun(keys, run) {
