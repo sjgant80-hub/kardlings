@@ -35,19 +35,35 @@ export const serialOf = (n) => '#' + String(n).padStart(4, '0');
 
 const short = (n) => { const x = Number(n); return Math.abs(x) >= 100 ? num(Math.round(x)) : String(Math.round(x * 100) / 100); };
 /** what reads oddly once a rule is cut short, said plainly; a unit its own name already gives is dropped */
-const PLAIN = [[/^no pays /, 'does not pay '], [/^no (born|on) /, 'not $1 '], [/^no a change/, 'no change'], [/^weekend$/, 'a weekend'], [/^no weekend$/, 'a weekday'], [/ \((?:the middle|999|-1 paid)[^)]*\)/, ''], [/ (?:a share )?from 0 to 1$/, ''], [/ (?:a code|an index|a quarterly rate)$/, ''], [/the last contact of a previous campaign/, 'the last campaign'], [/^internet service is/, 'internet is']];
-const plainly = (s) => PLAIN.reduce((t, [a, b]) => t.replace(a, b), s).replace(/^(.*?)( [≤>] -?[\d,.]+) (.+)$/, (all, what, n, unit) => (unit === 'years' || what.includes(unit.split(' ').pop()) ? what + n : all));
+const PLAIN = [[/^no pays /, 'does not pay '], [/^no (born|on) /, 'not $1 '], [/^no a change/, 'no change'], [/^weekend$/, 'visited at a weekend'], [/^no weekend$/, 'visited on a weekday'], [/ \((?:the middle|999|-1 paid)[^)]*\)/, ''], [/ (?:a share )?from 0 to 1$/, ''], [/ (?:a code|an index|a quarterly rate)$/, ''], [/the last contact of a previous campaign/, 'the last campaign'],
+  [/^internet service is none$/, 'no internet'], [/^internet service is none or dsl$/, 'no internet, or DSL'], [/^internet service is dsl or fiber optic$/, 'has internet'], [/^internet service is fiber optic$/, 'fibre-optic internet'], [/^contract is one year or two year$/, 'one- or two-year contract'], [/^contract is two year$/, 'two-year contract'], [/^contract is month-to-month$/, 'month-to-month contract'], [/^contract is month-to-month or one year$/, 'monthly or one-year contract'], [/^(no )?senior citizen$/, (all, no) => (no ? 'not ' : '') + 'a senior citizen'],
+  [/^contacted on a mobile is cellular$/, 'called on a mobile'], [/^contacted on a mobile is telephone$/, 'called on a landline'], [/^outcome of the previous campaign is nonexistent$/, 'no campaign before this one'], [/^outcome of the previous campaign is nonexistent or failure$/, 'no campaign before, or it failed'], [/^outcome of the previous campaign is failure or success$/, 'a campaign before this one'], [/^outcome of the previous campaign is success$/, 'the last campaign succeeded'],
+  [/euribor rate (.*) percent$/, 'Euribor $1%'], [/^consumer confidence index/, 'consumer confidence'], [/^employment variation rate/, 'employment variation'], [/administrative pages/, 'admin pages'], [/informational pages/, 'info pages'], [/^(time on .*) seconds$/, '$1 s'],
+  [/^education is professional course or university degree$/, 'professional course or degree'], [/^education is university degree$/, 'university degree'], [/ or other education$/, ' or other'], [/private household service$/, 'household service'],
+  // the scale of this record says one month late, two months late and so on; what stands at nought and below it is a code
+  [/^repayment status in (\w+) ([>≤]) (.+) months late$/, (all, month, op, n) => (n === '0' ? (op === '>' ? 'late in ' : 'not late in ') + month : n === '1' ? op + ' 1 month late in ' + month : 'repayment code in ' + month + ' ' + op + ' ' + n)],
+  [/^relationship in the household/, 'family role'], [/^marital status is never married$/, 'never married'], [/^marital status is not never married$/, 'is or was married'], [/ is (not )?(not in family|own child|other service|spouse absent|without pay)$/, ' is $1‘$2’'], [/^race is (not )?(.+)$/, (all, no, r) => 'race is ' + (no || '') + r.split(' ').map(cap).join(' ')], [/ or (?=.* or )/g, ', '],
+  [/^(admitted from|discharged to) is (not )?(.+)$/, (all, a, no, b) => (no || '') + a + ' ' + b], [/discharged to against/, 'discharged against'], [/^admission type is (not )?(.+)$/, (all, no, b) => (no || '') + (/^[aeiu]/.test(b) ? 'an ' : 'a ') + b], [/^(\w+) is none$/, (all, drug) => 'not on ' + drug], [/^(\w+) is down, steady or up$/, (all, drug) => 'on ' + drug], [/([>≤]) -/, '$1 −']];
+const plainly = (s) => PLAIN.reduce((t, [a, b]) => t.replace(a, b), s).replace(/^(.*?)( [≤>] −?[\d,.]+) (.+)$/, (all, what, n, unit) => (unit === 'years' || (unit !== 's' && what.includes(unit.split(' ').pop())) ? what + n : all));
+const three = (s) => cap(s).slice(0, 3);
 /** a cut outside every value its column can hold never changes a score: it is armour, and it is called that */
 export const SPARE = 'spare rule: ';
 function sideOf(rule, voc) {
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k), c = voc && own(voc.columns, rule.feat) ? voc.columns[rule.feat] : null, g = voc && !c ? Object.values(voc.groups || {}).find((x) => own(x.members, rule.feat)) : null;
   if (!c && !g) return null; const at = g || c.kind === 'flag' || c.kind === 'tri' ? [0, 1] : c.kind === 'levels' ? Object.values(c.levels) : null; if (!at) return null;
-  if (rule.v >= Math.max(...at) || rule.v < Math.min(...at)) return SPARE + (g ? g.say + ' ' + g.members[rule.feat][0] : c.say);
-  if (!c || c.kind !== 'levels') return null; const up = rule.op === '>', on = Object.entries(c.levels).sort((a, b) => a[1] - b[1]).filter(([, v]) => (up ? v > rule.v : v <= rule.v)), steps = new Set(on.map(([, v]) => v)).size;
-  return steps > 3 ? c.say + (up ? ' from ' + on[0][0] + ' on' : ' up to ' + on[on.length - 1][0]) : null;   // a long list of levels is said by its end
+  if (rule.v >= Math.max(...at) || rule.v < Math.min(...at)) return SPARE + (g ? plainly(g.say) + ' ' + (g.say === 'race' ? cap : String)(g.members[rule.feat][0]) : c.say);
+  return null;
+}
+/** a rule its columns' own names say too long or too oddly for a card */
+function sideWords(rule, voc) {
+  const c = voc && Object.prototype.hasOwnProperty.call(voc.columns || {}, rule.feat) ? voc.columns[rule.feat] : null, up = rule.op === '>'; if (!c) return null;
+  if (rule.feat === 'nr.employed') return ('people in work ' + (up ? '> ' : '≤ ') + num(Math.round(rule.v * 1000))).replace(' -', ' −'); if (c.kind === 'tri') return (up ? '' : 'no ') + c.say + (up === rule.v >= 0.5 ? '' : ', or not known');
+  if (c.kind !== 'levels') return null; const all = Object.entries(c.levels), on = [...new Set(all.map(([, v]) => v))].sort((a, b) => a - b).filter((v) => (up ? v > rule.v : v <= rule.v)).map((v) => all.find(([, x]) => x === v)[0]), day = c.levels.monday === 1;
+  if (day || c.levels.january === 1) return 'last called ' + (on.length > 2 ? three(on[0]) + ' to ' + three(on[on.length - 1]) : (day ? 'on ' : 'in ') + (on.length > 1 ? on.map(three).join(' or ') : (day ? 'a ' : '') + cap(on[0])));
+  return on.length > (c.say === 'education' ? 2 : 3) ? c.say + (up ? ' from ' + on[0] + ' on' : ' up to ' + on[on.length - 1]) : null;   // a long list of levels is said by its end
 }
 /** a rule on one line, as the talker says it, cut to what fits a card: "tenure ≤ 12 months" */
-export const ruleOf = (rule, voc) => sideOf(rule, voc) || plainly((voc ? sayRule(rule, voc) : 'when ' + rule.feat + (rule.op === '>' ? ' is above ' : ' is at or below ') + rule.v)
+export const ruleOf = (rule, voc) => sideOf(rule, voc) || sideWords(rule, voc) || plainly((voc ? sayRule(rule, voc) : 'when ' + rule.feat + (rule.op === '>' ? ' is above ' : ' is at or below ') + rule.v)
   .replace(/^when (?:the |it )?/, '').replace(' is at or below ', ' ≤ ').replace(' is above ', ' > ').replace(/-?\d+(?:\.\d+)?(?= |$)/g, short)
   .replace(/ New Taiwan dollars/, ' TWD').replace(/ dollars a month/, ' a month').replace(/ \(no 0.*\)$/, '').replace(/^has no /, 'no ').replace(/^has /, ''));
 

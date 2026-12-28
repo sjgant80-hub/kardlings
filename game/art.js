@@ -40,7 +40,7 @@ export function createArt({ work, factsOf, infoOf, makers }) {
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = TINT.ink; g.font = '700 31px "Hanken Grotesk"'; g.fillText(fit(g, i.name, 210), 28, 393);
     g.textAlign = 'right'; g.fillStyle = i.guest ? hue : TINT.mute; g.font = '700 15px "JetBrains Mono"'; g.fillText(i.guest ? 'GUEST' : i.hearts ? i.hearts + (i.hearts === 1 ? ' RULE' : ' RULES') : '', 358, 390);
     // each heart is one rule the mind reads by; a rule that breaks in a lane is a heart gone
-    g.textAlign = 'left'; rules.slice(0, room).forEach((r, k) => { const y = 426 + k * 26; g.fillStyle = r.up ? TINT.up : TINT.down; g.font = '700 15px "JetBrains Mono"'; g.fillText(r.up ? '▲' : '▼', 28, y); g.fillStyle = TINT.soft; g.font = '500 20px "Hanken Grotesk"'; g.fillText(fit(g, r.one, 304 - g.measureText(r.times).width) + r.times, 50, y); });
+    g.textAlign = 'left'; rules.slice(0, room).forEach((r, k) => { const y = 426 + k * 26; g.fillStyle = r.up ? TINT.up : TINT.down; g.font = '700 15px "JetBrains Mono"'; g.fillText(r.up ? '▲' : '▼', 28, y); g.fillStyle = TINT.soft; g.font = '500 20px "Hanken Grotesk"'; if (g.measureText(r.one + r.times).width > 304) g.font = '500 18px "Hanken Grotesk"'; g.fillText(fit(g, r.one, 304 - g.measureText(r.times).width) + r.times, 50, y); });
     if (more) { g.fillStyle = TINT.mute; g.font = '500 18px "Hanken Grotesk"'; g.fillText('and ' + more + ' more', 50, 426 + room * 26); }
     if (i.gate !== null && i.gate !== undefined) badge(g, 65, 326, 106, 60, (i.gate / 10000).toFixed(1), i.guest);
     if (i.hearts) heart(g, 338, 326, i.hearts);

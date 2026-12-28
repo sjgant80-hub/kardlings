@@ -123,7 +123,7 @@ export function createPanels(ctx) {
   /** what you say when you send it */
   P.boast = (r) => 'I held ' + r.result.lanes.filter((w) => w === 0).length + ' of 3 lanes against a ' + LEVEL[r.receipt.setup.level] + ' rival in Kardlings, ' + diff(r.result.margin) + ' points. Same cards, your turn:';
   views.over = async (r) => {
-    const won = r.result.won === 0, worst = r.debrief.rows.find((x) => x.why), small = innerWidth < 700 && innerHeight < 760 && r.take.length, rows = r.debrief.rows.slice(0, small ? (r.opts.receipt ? 3 : 4) : 6), word = won ? 'Victory' : r.result.won === 1 ? 'Defeat' : 'Dead level';
+    const won = r.result.won === 0, worst = r.debrief.rows.find((x) => x.why), small = innerWidth < 700 && innerHeight < 760 && r.take.length, rows = r.debrief.rows.slice(0, innerHeight < 346 ? 4 : small ? (r.opts.receipt ? 3 : 4) : 6), word = won ? 'Victory' : r.result.won === 1 ? 'Defeat' : 'Dead level';
     const again = el('div', { class: 'row' }, P.next2[r.mode] ? P.next2[r.mode](r, won) : [btn(won ? 'Next match' : 'New deal', () => P.play(), { class: 'go' }), btn('Same deal again', () => start(r.opts))],
       r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say(r.receipt.setup.data.some((id) => String(id).startsWith('own:')) ? 'Saved. It plays again wherever the card of that sheet is open, saved with its rows' : 'Saved. Drop the file on the board and it plays again, move for move'); }) : null, r.receipt && r.mode !== 'daily' ? P.challenge(r, P.boast(r)) : null, btn('Menu', () => P.show('menu')));
     const dare = r.opts.receipt ? against(r.result, r.opts.receipt) : null;

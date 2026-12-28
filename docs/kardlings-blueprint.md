@@ -192,7 +192,7 @@
 | `game/hero.js` | Your hero, its apps, your record | 13 |
 | `game/codex.js` | The numbers inside the explaining panels | 7 |
 | `game/talk.js` | Talking to your hero with your own AI key: talk.html alone | 22 |
-| `game/words.js` | How a rule, a name and a score are said | 8 |
+| `game/words.js` | How a rule, a name and a score are said | 12 |
 | `game/dom.js` | Text is set as text, never as code | 5 |
 | `game/game.css` | The panels and the instruments | 35 |
 | `sw.js` | Keeps the files, so it runs with the network off | 7 |
