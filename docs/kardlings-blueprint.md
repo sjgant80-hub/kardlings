@@ -176,7 +176,7 @@
 | `game/art.js` | Card faces, painted ahead and kept | 8 |
 | `game/letters.js` | Cuts the typefaces into glyphs, in a worker | 2 |
 | `game/sound.js` | Every sound, made on the spot | 4 |
-| `game/match.js` | Plays out what the match worker decided | 25 |
+| `game/match.js` | Plays out what the match worker decided | 26 |
 | `game/play.js` | The match worker: holds the table and its judge | 11 |
 | `game/work.js` | The slow work: growing, fusing, raids, duels | 26 |
 | `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 30 |
