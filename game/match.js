@@ -144,7 +144,7 @@ export function createMatch({ scene, sound, art, over }) {
   async function finish(e, board) {
     const n = M.n; M.board = board; stopRope(); board.lanes.forEach((l, k) => { for (const s of [0, 1]) scene.setLane(k, s, l.power[s], l.crowd[s], true); scene.lanes[k].won = e.lanes[k]; }); scene.phase = 'over'; hud(); const [word, col] = e.won === 0 ? ['Victory', TEAL] : e.won === 1 ? ['Defeat', CORAL] : ['Dead level', GOLD];
     if (!M.attract) sound.play(e.won === 0 ? 'win' : 'lose'); if (e.won === 0 && !M.attract) for (const k of [0, 1, 2]) if (e.lanes[k] === 0) scene.burst(L().laneX(k), L().laneY, 40, 90, k % 2 ? GOLD : TEAL, 1.5);
-    if (!M.attract) scene.say(word, col, 1900, diff(e.margin) + ' points across the lanes'); await scene.sleep(M.attract ? 2600 : 1500); if (n !== M.n) return; M.live = false; const d = M.attract ? null : await play('debrief'); if (n !== M.n) return;
+    if (!M.attract) scene.say(word, col, 1900, e.lanes.filter((w) => w === 0).length + ' of 3 lanes'); await scene.sleep(M.attract ? 2600 : 1500); if (n !== M.n) return; M.live = false; const d = M.attract ? null : await play('debrief'); if (n !== M.n) return;
     const seal = M.attract ? null : await sealed(M.setup, M.acts, board.result); over({ attract: M.attract, result: board.result, debrief: d, receipt: seal && seal.ok ? seal.receipt : null, combo: M.best, opts: M.opts, set: M.set, cards: M.cards });
   }
   M.quit = () => { M.n++; M.live = false; stopRope(); scene.drag = null; document.body.classList.remove('keep'); $('#ghost').classList.remove('show'); $('#hint').classList.remove('show'); };

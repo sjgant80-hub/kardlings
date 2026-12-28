@@ -17,10 +17,11 @@ const AXES = ['x', 'y', 'z', 'rx', 'ry', 'rz', 's', 'f'];
 export function layout(W, H) {
   const tall = H > W * 1.02, u = tall ? Math.min(W / 390, H / 720) : Math.min(W / 1600, H / 900);
   if (tall) {
-    const lane = { w: 122 * u, h: 372 * u, gap: 5 * u, band: 92 * u }, y = -H / 2 + 54 * u + lane.h / 2;
-    return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 54 * u, h: 65 * u },
-      slot: (k, me) => [[-29, 29, 0][k] * u, (me ? 1 : -1) * (lane.band / 2 + [37, 37, 105][k] * u)], card: { w: 104 * u, h: 151.7 * u }, handY: H / 2 - 92 * u, spread: Math.min(56 * u, W / 7.4), lift: 1.9, foeY: -H / 2 - 6 * u, foe: { w: 38 * u, h: 55 * u, step: 20 * u },
-      deck: [W / 2 + 60 * u, H / 2 - 120 * u], foeDeck: [W / 2 + 60 * u, -H / 2 + 20 * u], strip: { x: 0, w: lane.w * 0.88, dy: 13 * u }, big: 25 * u, numX: 0, numY: 33 * u, numAlign: 'center', dot: 1.9 * u };
+    // a taller phone gives the lanes the room: a wider crowd between bigger cards
+    const more = Math.max(0, Math.min(540, H / u - 300) - 372), lane = { w: 122 * u, h: (372 + more) * u, gap: 5 * u, band: (92 + more * 0.42) * u }, y = -H / 2 + 54 * u + lane.h / 2, th = 65 + more * 0.05, near = th / 2 + 4.5;
+    return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 55 * u, h: th * u },
+      slot: (k, me) => [[-29, 29, 0][k] * u, (me ? 1 : -1) * (lane.band / 2 + [near, near, near + th + 3][k] * u)], card: { w: 104 * u, h: 151.7 * u }, handY: H / 2 - 92 * u, spread: Math.min(56 * u, W / 7.4), lift: 1.9, foeY: -H / 2 - 6 * u, foe: { w: 38 * u, h: 55 * u, step: 20 * u },
+      deck: [W / 2 + 60 * u, H / 2 - 120 * u], foeDeck: [W / 2 + 60 * u, -H / 2 + 20 * u], strip: { x: 0, w: lane.w * 0.88, dy: (13 + more * 0.066) * u }, big: (25 + more * 0.03) * u, numX: 0, numY: (33 + more * 0.17) * u, numAlign: 'center', dot: (1.9 + more * 0.003) * u };
   }
   const lane = { w: 400 * u, h: 476 * u, gap: 26 * u, band: 96 * u }, y = -50 * u;
   return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 112 * u, h: 137 * u },
