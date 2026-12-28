@@ -6,7 +6,7 @@
 import { E, work, play, faceFacts, keepState, numbers, bring, freeOf, take, mine, isMine, lineOf, homeOf, lifeOf, keyFile, openKeyFile, keep } from './engine.js';
 import { nameOf, deptOf, askOf, setOfDomain, serialOf, pts, diff, num, ASKS } from './words.js';
 import { infos } from './match.js';
-import { $, $$, el, fill, btn, download } from './dom.js';
+import { $, $$, el, fill, btn, download, legend } from './dom.js';
 import { offerOf } from '../src/run.mjs';
 import { dailyOf, SETS as SEASON } from '../src/season.mjs';
 import { utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
@@ -18,19 +18,25 @@ import { codexViews } from './codex.js';
 
 export function createPanels(ctx) {
   const { scene, sound, art, match, start, home } = ctx, P = { open: null }, box = $('#panel'), body = $('#panel .body'), views = {};
-  let turn = 0, back = null, touched = false; body.addEventListener('click', () => { touched = true; }, true);   // a panel you have pressed something in is not drawn again under your hand
+  let turn = 0, back = null, touched = false, held = false, owed = []; const lift = () => setTimeout(() => { held = false; const all = owed; owed = []; for (const f of all) f(); }, 0), lifted = () => (held ? new Promise((go) => { owed.push(go); }) : null);
+  body.addEventListener('click', (e) => { if (e.target.closest('button, a, input, textarea, label')) touched = true; }, true);   // a panel you have pressed something in is not drawn again under your hand,
+  body.addEventListener('pointerdown', () => { held = true; }, true); addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);   // nor in the middle of a press: that would lose it
 
   // ── opening and closing ─────────────────────────────────────────────────────────────────────────────────────────────
-  P.show = async (name, arg) => {
-    const n = ++turn, fixed = $('#p-' + name); if (!P.open) back = document.activeElement; $$('.panel.show').forEach((p) => p.classList.remove('show'));
-    P.open = name; P.arg = arg; touched = false; document.body.classList.add('paneled'); scene.paused = true; sound.start(); sound.play('over'); scene.dofTo = 1;
+  // again: the panel that is open, drawn anew. What is on it stays, and stays pressable, until the new one can take its place
+  P.show = async (name, arg, again = false) => {
+    const n = ++turn, fixed = $('#p-' + name), stay = again && !fixed; if (!P.open) back = document.activeElement; if (!stay) $$('.panel.show').forEach((p) => p.classList.remove('show'));
+    P.open = name; P.arg = arg; touched = false; document.body.classList.add('paneled'); scene.paused = true; sound.start(); if (!stay) sound.play('over'); scene.dofTo = 1;
     if (fixed) { fixed.classList.add('show'); if (views[name]) views[name](arg, fixed); const b = $('button, a', fixed); if (b) b.focus({ preventScroll: true }); return; }
-    if (!views[name]) return P.close(); box.className = 'panel show ' + (views[name].wide ? 'wide' : ''); fill(body, el('p', { class: 'wait' }, '…'));
-    const kids = await views[name](arg); if (n !== turn) return; if (kids) fill(body, kids); const b = $('.b.go, .b, button', body); if (b) b.focus({ preventScroll: true });
+    if (!views[name]) return P.close(); const w = views[name].wide; box.className = 'panel show ' + ((typeof w === 'function' ? w(arg) : w) ? 'wide' : ''); if (!stay) fill(body, el('p', { class: 'wait' }, '…'));
+    const slow = stay ? setTimeout(() => { if (n === turn) body.classList.add('dim'); }, 180) : 0; let kids = null; try { kids = await views[name](arg); await lifted(); } finally { clearTimeout(slow); if (n === turn) body.classList.remove('dim'); } if (n !== turn) return;
+    const at = document.activeElement, was = stay && body.contains(at) ? at.innerText : null; if (kids) fill(body, kids); const b = (was && $$('button, a', body).find((x) => x.innerText === was)) || $('.b.go', body) || $('.b, button', body); if (b) b.focus({ preventScroll: true });
   };
-  P.close = () => { if (!P.open) return; turn++; P.open = null; document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
+  P.close = () => { if (!P.open) return; turn++; P.open = null; if (match.live && !match.attract) match.recall(); document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
   /** the panel that is open, drawn again with what has changed */
-  P.again = (arg = P.arg) => P.show(P.open, arg);
+  P.again = (arg = P.arg) => P.show(P.open, arg, true);
+  /** the phone was turned, or the window became one: what is laid out for its shape is laid out again */
+  P.turned = () => { if (['cards', 'card', 'fuse'].includes(P.open)) P.again(); };
   P.head = (title, note) => el('h2', {}, title, note ? el('small', {}, note) : null);
   P.say = (s, bad) => match.say(s, bad);
 
@@ -48,7 +54,7 @@ export function createPanels(ctx) {
     await Promise.all([...bySet].map(async ([set, list]) => { const r = await (set === match.set ? play : work)('number', { set, cards: list.map((id) => ({ id, recipes: [lineOf(id).recipe], bar: Math.round(E.man.bar * 1e6) })) }); if (r.ok) for (const c of r.cards) { const line = lineOf(c.id), peers = [...E.lines.values()].filter((l) => l.domain === line.domain), all = [...E.lines.values()].filter((l) => setOfDomain(l.domain) === set); put(c.id, { ...c, n: r.rows, cost: Math.min(6, Math.floor((6 * all.filter((l) => l.gate < line.gate).length) / all.length) + 1), better: peers.filter((l) => l.gate <= line.gate).length / peers.length }); } }));
   };
   /** the same, but a panel never waits for it: what is not here at once is set when it comes, and the panel drawn again */
-  P.soon = async (ids) => { const at = turn; let come = false; const all = P.inform(ids).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) all.then(() => { if (at === turn && P.open && !touched) P.again(); }); };
+  P.soon = async (ids) => { const at = turn; let come = false; const all = P.inform(ids).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) { all.then(lifted).then(() => { if (at === turn && P.open && !touched) P.again(); }); } };
   /** a card as a button: its painted face, and a line under it */
   P.tile = (id, label, on, more = {}) => { const i = infos.get(id) || P.infoOf(id); return el('button', { type: 'button', class: 'tile' + (more.class ? ' ' + more.class : ''), 'data-card': id, 'aria-label': (label || i.name) + (i.gate ? ', power ' + pts(i.gate) : ''), onclick: on }, art.onto(el('canvas', { width: 384, height: 560 }), id), label ? el('span', {}, label) : null); };
 
@@ -56,13 +62,15 @@ export function createPanels(ctx) {
   const DOORS = [['campaign', 'Campaign'], ['arena', 'Arena'], ['raids', 'Raids'], ['cards', 'Cards'], ['sheet', 'Your sheet'], ['hero', 'Hero'], ['how', 'How it works']];
   views.menu = () => {
     const live = match.live && !match.attract, p = E.st.play, n = mine().length;
-    const line = { campaign: () => (p.run ? askOf(p.run.set).name + ', stop ' + (p.run.at + 2) + ' of 7' : '7 stops and a boss'), arena: () => 'ranked, a daily deal, duels', raids: () => (E.st.clears || []).length + (E.st.strikes || []).length + ' strikes made', cards: () => n + ' yours · ' + num(E.lines.size - [...E.cards.keys()].filter((id) => E.lines.has(id)).length) + ' to win', sheet: () => 'your file becomes a card', hero: () => (E.hero ? 'crowned' : 'crown a card'), how: () => 'proof, fails, papers' };
+    const line = { campaign: () => (p.run ? askOf(p.run.set).name + ', stop ' + (p.run.at + 2) + ' of 7' : '7 stops, the last a boss'), arena: () => 'ranked, a daily deal, duels', raids: () => (E.st.clears || []).length + (E.st.strikes || []).filter((s) => s.by === E.me.pub).length + ' strikes made', cards: () => P.training() || n + ' yours · ' + num(E.lines.size - [...E.cards.keys()].filter((id) => E.lines.has(id)).length) + ' to win', sheet: () => 'your file becomes a card', hero: () => (E.hero ? 'crowned' : 'crown a card'), how: () => 'proof, fails, papers' };
     const toggle = (label, on, f) => el('button', { type: 'button', class: 'b tog', 'aria-pressed': String(on), onclick: () => { f(); P.again(); } }, label + (on ? ' on' : ' off'));
     return [P.head('Kardlings', live ? 'the match waits' : null),
       el('div', { class: 'doors' }, el('button', { type: 'button', class: 'door go', onclick: () => (live ? P.close() : P.play()) }, el('b', {}, live ? 'Back to the match' : 'Play'), el('span', {}, live ? 'turn ' + match.turn + ' of 6' : P.sayNext())), DOORS.map(([k, label]) => el('button', { type: 'button', class: 'door', onclick: () => P.show(k) }, el('b', {}, label), el('span', {}, line[k]())))),
-      el('div', { class: 'row' }, toggle('Sound', p.sound, P.sound), toggle('Turn timer', p.rope, () => { p.rope = !p.rope; keepState(); }), btn('Save key file', P.saveKey), btn('Open a file', P.pickFile), live ? btn('Leave match', home, { class: 'bad' }) : null, btn('Credits', () => P.show('credits')))];
+      el('div', { class: 'row' }, toggle('Sound', p.sound, P.sound), toggle('Turn timer', p.rope, () => { p.rope = !p.rope; keepState(); }), btn('Save key file', P.saveKey), btn('Open a file', P.pickFile), globalThis.installer ? btn('Install', P.install) : null, live ? btn('Leave match', home, { class: 'bad' }) : null, btn('Credits', () => P.show('credits')))];
   };
   P.sound = () => { const p = E.st.play; p.sound = !p.sound; sound.set(p.sound); keepState(); $('#sound').classList.toggle('off', !p.sound); $('#sound').setAttribute('aria-label', p.sound ? 'Sound on' : 'Sound off'); };
+  /** the browser's own offer to install, kept by game/first.js until it is asked for */
+  P.install = async () => { const e = globalThis.installer; globalThis.installer = null; if (!e) return; e.prompt(); const c = await e.userChoice; P.say(c && c.outcome === 'accepted' ? 'Installed. It opens like any app, network or none' : 'Not installed. It plays the same here'); if (P.open === 'menu') P.again(); };
   P.saveKey = async () => { P.say('Signing your cards over to a new key file…'); const r = await keyFile(); if (!r.ok) return P.say(r.why, true); download(r.bytes, r.name, 'application/json'); P.say('Saved: your key and ' + r.cards + ' card' + (r.cards === 1 ? '' : 's') + '. Whoever holds this file holds them'); };
 
   // ── a quick match: the next business round, against a rival that grows with your record ─────────────────────────────
@@ -95,7 +103,7 @@ export function createPanels(ctx) {
       r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say(r.receipt.setup.data.some((id) => String(id).startsWith('own:')) ? 'Saved. It plays again wherever the card of that sheet is open, saved with its rows' : 'Saved. Drop the file on the board and it plays again, move for move'); }) : null, btn('Menu', () => P.show('menu')));
     const lanes = el('div', { class: 'lanes3' }, r.result.lanes.map((w, k) => { const l = match.board.lanes[k].power; return el('span', { class: w === 0 ? 'me' : w === 1 ? 'foe' : '' }, el('b', {}, pts(l[0])), ' v ', pts(l[1])); }));
     const fall = worst ? el('p', { class: 'fall' }, el('b', {}, infos.get(worst.id).name), ' fell ', el('b', { class: 'red' }, pts(worst.short)), ' short of its ' + pts(worst.printed) + ': ' + REASON(worst, r.set)) : null;
-    const table = el('ul', { class: 'rows' }, rows.map((x) => { const i = infos.get(x.id), up = x.ended - x.printed; return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: up < 0 ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (up < 0 ? 'red' : 'teal') }, diff(up))); }));
+    const table = el('ul', { class: 'rows' }, el('li', { class: 'cap' }, el('b', {}, r.debrief.rows.length > rows.length ? rows.length + ' of your ' + r.debrief.rows.length + ' cards' : 'Your cards'), el('span', { class: 'n' }, 'on the card → here')), rows.map((x) => { const i = infos.get(x.id), up = x.ended - x.printed; return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: up < 0 ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (up < 0 ? 'red' : 'teal') }, diff(up))); }));
     const pick = r.take.length ? el('div', {}, el('h3', {}, 'Take one'), el('div', { class: 'tiles three' }, r.take.map((id) => P.tile(id, null, async (e) => { const t = e.currentTarget; if (t.parentNode.classList.contains('done')) return; t.parentNode.classList.add('done'); t.classList.add('on'); sound.play('land', 0.9); const g = await take(id); if (!g.ok) { P.say(g.why, true); return; } P.say(infos.get(id).name + ' is yours, signed over by the drop'); P.prepare(); })))) : null;
     const held = r.result.lanes.filter((w) => w === 0).length; return [P.head(word, (r.result.won === null ? diff(r.result.margin) + ' points' : held + ' of 3 lanes') + (r.combo ? ' · best combo ' + diff(r.combo.receipt.lift) : '')), lanes, el('div', { class: pick ? 'two' : '' }, el('div', {}, fall, table), pick), again];
   };
@@ -107,8 +115,8 @@ export function createPanels(ctx) {
   P.token = (id) => P.show('token', id);
   views.token = (id) => {
     const d = match.detail(id); if (!d) return P.close();
-    return [el('div', { class: 'two card' }, art.onto(el('canvas', { width: 384, height: 560 }), id), el('div', {}, P.head(d.name, d.side ? 'your rival’s' : 'yours'), el('p', { class: 'big' }, pts(d.gate), el('small', {}, ' on every held-out case')),
-      el('ul', { class: 'rules' }, d.all.map((r, k) => el('li', { class: (r.up ? 'up' : 'down') + (k >= d.kept ? ' gone' : '') }, r.say))), el('p', { class: 'note' }, el('span', { class: 'up' }, '▲'), ' counts for “' + askOf(match.set).yes + '”  ', el('span', { class: 'down' }, '▼'), ' counts against')))];
+    return [el('div', { class: 'two card' }, art.onto(el('canvas', { width: 384, height: 560 }), id), el('div', {}, P.head(d.name, d.side ? 'your rival’s' : 'yours'), el('p', { class: 'big score' }, pts(d.gate), el('small', {}, ' of 100 on cases it never saw')),
+      el('ul', { class: 'rules' }, d.all.map((r, k) => el('li', { class: (r.up ? 'up' : 'down') + (k >= d.kept ? ' gone' : '') }, r.say))), legend(askOf(match.set).yes)))];
   };
 
   // ── anything dropped on the board: a sheet, a card, a match, a key ──────────────────────────────────────────────────
@@ -145,9 +153,11 @@ export function createPanels(ctx) {
     const over = (on) => document.body.classList.toggle('drop', on); addEventListener('dragover', (e) => { e.preventDefault(); over(true); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) over(false); }); addEventListener('drop', (e) => { e.preventDefault(); over(false); P.take(e.dataTransfer.files[0]); });
     addEventListener('hashchange', () => P.link(location.hash));
   };
-  /** a link into the game: #card=N opens a card, #codex and the rest open their panel, old addresses still land */
+  /** where each section of the page this game replaced lives now: links to them are out in the world */
+  const MOVED = Object.fromEntries(Object.entries({ how: 'what what-is-it start first faq about', proof: 'drop explorer evals paper', brochure: 'business', sheet: 'own mint', raids: 'mesh', cards: 'wallet open boot kit send fusion builds', record: 'base estate', hero: 'talk talker', campaign: 'levels' }).flatMap(([at, was]) => was.split(' ').map((w) => [w, at])));
+  /** a link into the game: #card=N opens a card, any panel opens by its name, and an old address lands on what it meant */
   P.link = async (hash) => {
-    const h = String(hash || '').replace('#', ''), n = /^card=(\d{1,4})$/.exec(h), at = { gear: 'hero', 'what-is-it': 'how', proof: 'proof', talk: 'hero', guild: 'guild', board: 'board' }[h] || h; if (!h) return false;
+    const h = String(hash || '').replace('#', ''), n = /^card=(\d{1,4})$/.exec(h), at = MOVED[h] || h; if (!h) return false;
     if (n) { const l = [...E.lines.values()].find((x) => x.serial === Number(n[1])); if (l) { P.show('card', l.card); return false; } }
     if (h === 'first-game') { await start({ set: 'telco', level: 'rookie', words: 'first', edge: false, mine: [], guest: null, teach: true, rival: 'Rookie', mode: 'quick' }); return true; }
     if (views[at] || $('#p-' + at)) P.show(at); return false;

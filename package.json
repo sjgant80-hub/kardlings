@@ -1,8 +1,15 @@
 {
-  "name": "digi-card",
-  "version": "0.1.0",
-  "description": "The DIGI Card: a sealed PNG card that is a living, ownable, tradeable intelligence.",
+  "name": "kardlings",
+  "version": "1.0.0",
+  "description": "The card game where every card is a real mind: its power is measured, and your own spreadsheet plays.",
   "type": "module",
   "license": "MIT",
-  "scripts": { "test": "node --test test/*.test.mjs", "witness": "node witness-all.mjs" }
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "play": "node tools/play-check.mjs",
+    "page": "node tools/page-check.mjs",
+    "docs": "node tools/make-docs.mjs",
+    "witness": "node witness-all.mjs"
+  }
 }

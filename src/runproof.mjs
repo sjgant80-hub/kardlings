@@ -10,7 +10,7 @@
 //
 // Pure apart from the signature: the matches and the strikes are handed back to the caller to play. Total: a file that is
 // not a run is refused in plain words, never thrown.
-import { beginRun, advance, placeOf, dealOf } from './run.mjs';
+import { beginRun, advance, placeOf, dealOf, levelOf } from './run.mjs';
 import { sign, verify as verifySig } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
 import { canonical, utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
 
@@ -48,7 +48,7 @@ async function played(run, act, proof, file, book) {
   if (!proof) return no('its match is not in the file');
   const s = proof.setup, at = placeOf(run);
   if (proof.by !== file.by) return no('its match was signed by somebody else');
-  if (s.words !== dealOf(run) || s.set !== file.set || s.edge !== false || s.level !== at.level) return no('its match is not the one this stop deals');
+  if (s.words !== dealOf(run) || s.set !== file.set || s.edge !== false || s.level !== levelOf(at.level, run.tries)) return no('its match is not the one this stop deals');
   const r = await book.match(proof);
   if (!r.ok) return no(r.why);
   return same(matchAct(r.result, r.top), act) ? r : no('played again, its match does not end as the step says');

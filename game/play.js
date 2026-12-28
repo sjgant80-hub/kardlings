@@ -110,6 +110,7 @@ const ops = {
     const [{ by, bar, vocab }, g] = await Promise.all([base, groundOf(set)]), say = sayer(vocab, g);
     return { rows: g.ds.gateRows.length, cards: cards.map(({ id }) => { const { recipe, domain } = by.get(id), o = grow(recipe, viewOf(g, domain), bar / 1e6), rules = [...o.body.rules].sort((a, b) => Math.abs(b.w) - Math.abs(a.w)); return { id, gate: numberOf([o], g), hearts: rules.length, depts: [domain], rules: rules.map((r) => ({ say: say(r), up: r.w > 0, ...r })) }; }) };
   },
+  unown({ key }) { const g = own.get(key); own.delete(key); if (g) plans.delete(g.id); return {}; },
   async own({ key, text, opts, plan = null }) { const g = ownGround(text, opts); if (!g.ok) return g; own.set(key, g); plans.set(g.id, plan); return { ground: g.id, rows: g.ds.gateRows.length }; },
   /** lay a match out: { set, words, level, edge, mine: [card], guest: { card, from: a business or an own table } | null } */
   async deal(m) {

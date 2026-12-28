@@ -43,9 +43,12 @@ export function createArt({ work, factsOf, infoOf, makers }) {
     if (i.cost) gem(g, 42, 42, 37, i.cost);
     f.on = true; f.stamp++;
   }
-  function ask(f) { const { facts, theme } = factsOf(f.key); f.wants = theme; work('face', { facts, theme }).then((r) => { if (!r.ok || f.wants !== theme) return; f.px = r.px; f.back = r.back; f.bw = r.bw; f.bh = r.bh; compose(f); for (const w of waiting.splice(0)) w(); }); }
+  // one hand paints, two faces ahead of itself; a face somebody is looking at goes to the front of the line
+  const line = []; let out = 0;
+  function ask(f, first) { const at = line.indexOf(f); if (at >= 0) line.splice(at, 1); if (first) line.unshift(f); else line.push(f); next(); }
+  function next() { while (out < 2 && line.length) { const f = line.shift(), { facts, theme } = factsOf(f.key); f.wants = theme; out++; work('face', { facts, theme }).then((r) => { out--; next(); if (!r.ok || f.wants !== theme) return; f.px = r.px; f.back = r.back; f.bw = r.bw; f.bh = r.bh; compose(f); for (const w of waiting.splice(0)) w(); }); } }
   const waiting = [];
-  function face(id) { let f = faces.get(id); if (!f) { f = blank(id); faces.set(id, f); ask(f); } return f; }
+  function face(id, first) { let f = faces.get(id); if (!f) { f = blank(id); faces.set(id, f); ask(f, first); } else if (first && line.includes(f)) ask(f, true); return f; }
 
   return {
     face,
@@ -58,9 +61,9 @@ export function createArt({ work, factsOf, infoOf, makers }) {
       return backs[side];
     },
     /** a card's facts have changed: set them again (and paint again, when its look has) */
-    fresh(id, repaint) { const f = faces.get(id); if (!f) return; if (repaint) ask(f); else compose(f); },
+    fresh(id, repaint) { const f = faces.get(id); if (!f) return; if (repaint) ask(f, true); else compose(f); },
     freshAll() { for (const f of faces.values()) if (f.px) compose(f); },
     /** a face on a page's own canvas, for the panels */
-    onto(canvas, id) { const f = face(id), draw = () => { canvas.width = W; canvas.height = H; canvas.getContext('2d').drawImage(f.canvas, 0, 0); }; draw(); if (!f.on) { const wait = () => { if (f.on) draw(); else setTimeout(wait, 90); }; wait(); } return canvas; },
+    onto(canvas, id) { const f = face(id, true), draw = () => { canvas.width = W; canvas.height = H; canvas.getContext('2d').drawImage(f.canvas, 0, 0); }; draw(); if (!f.on) { const wait = () => { if (f.on) draw(); else setTimeout(wait, 90); }; wait(); } return canvas; },
   };
 }

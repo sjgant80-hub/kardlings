@@ -28,7 +28,7 @@ export function heroViews({ P, sound, art }) {
       el('div', { class: 'group' }, el('span', {}, 'Apps'), worn.map((a) => btn(a.v.body.app, () => P.show('app', a.v.body.app))), worn.length < 2 ? btn(worn.length ? 'One more' : 'Pick 2 apps', () => P.show('gear')) : null),
       el('div', { class: 'group' }, el('span', {}, 'More'), el('a', { class: 'b', href: 'talk.html' }, 'Memory and your own AI'), btn('Your record', () => P.show('record')), btn('Another hero', () => fill(document.querySelector('#panel .body'), choose())))))];
   };
-  V.hero.wide = true;
+  V.hero.wide = (id) => Boolean(id || E.heroId) || mine().length > 4;
   function choose() {
     const list = mine().filter(can), spot = el('div', { class: 'tiles' }); if (!list.length) return [P.head('Your hero'), el('p', {}, 'A hero is one of your cards. Win a match and take one'), el('div', { class: 'row' }, btn('Play', () => P.play(), { class: 'go' }))];
     P.inform(list.map((v) => v.id)).then(() => fill(spot, list.sort((a, b) => gate(b.id) - gate(a.id)).slice(0, 5).map((v) => P.tile(v.id, classOf(homeOf(v).set).title, () => P.show('hero', v.id)))));

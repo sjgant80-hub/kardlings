@@ -1,85 +1,51 @@
 # Kardlings
 
-**Live: https://sjgant80-hub.github.io/kardlings/**
+**Play it: https://sjgant80-hub.github.io/kardlings/**
 
-A trading card that is a working mind you own. A Kardling card is a 384 × 576 PNG. Its top sixteen pixel rows carry, byte for
-byte and in plain view, a sealed recipe for a small mind grown on real records (a scorecard of at most six readable
-rules), the signed history of everyone who has owned it, and every level it has earned. Open it on any device and it
-grows that mind there, offline, and proves its score on cases it never saw. Own it, give it, fuse it (a fused card is kept
-only if it beats both parents), put it to work with other cards in a mesh — and re-run every claim yourself.
+The card game where every card is a real mind. Drag a card to a lane: that is the whole game.
 
-Everything on the live page is this repository's mutation-gated code running in your browser on six real public
-datasets. Nothing is mocked; nothing is sent anywhere, except what you ask your hero on your own AI key, which goes only to the provider you picked.
+- **Its numbers are measured.** In every other card game a 4/5 is a number someone typed. A Kardling carries a small model
+  grown from public records, and its power is that model’s score on cases it never saw
+- **Your own spreadsheet plays.** Drop in a CSV or an Excel file and a card grows from it, on your device. Nothing is uploaded
+- **Then it works.** Give that card a new sheet and every row comes back ranked, with the reason in your own column names
+- **It is yours.** A card is one picture. Open it on another machine, with the network off, and it is the same mind
+- **It can be checked.** Every match and every campaign run saves as a file that anyone can play again, move for move
 
-The page opens as a game, built from the same blocks as the cards (PixelWhisperer Kards' palettes, rarity rings and
-pixel lettering). Its dock holds nine screens: Hero (your crowned card), Estate, Base, Cards (with each card's Kit, and the Gear), Play (the Arena, the
-Raids and Evals), Mint, Mesh, Send and Proof (with your record). Card me hands you
-a telco card, and Boot reads it, checks it, grows its mind and counts up to the score your device computed beside the
-one the drop declared. The classic document view (Menu → Classic view) holds the full explanation, the brochure and
-the white paper. Your key is never kept in the browser's storage: it lives in the tab and in the key file you save.
-The game's own files are `ui/mode.js`, `ui/game.js` and `ui/game.css`, and they change no kernel.
+No account, no server, no install. After one visit it runs offline, and it installs like an app if you want it to.
 
-## The hero
+## The three papers
 
-Your hero is one of your cards, crowned: the one you talk to, teach about you, train and power with your own AI key. Its
-class is its card's business (a telecom card is a Telecom Tactician). Crowning signs a pass in fall-os's kard format
-with your key (`vendor/fall-os/kard.mjs`, used as it is): which card, what the hero may do (talk; share what it
-remembers with your key's provider; use your key) and the most of your key it may ever use. Nothing signed can raise
-that limit, and the pass travels in your key file; your AI key does not (it is held in the open tab only).
+| | |
+|---|---|
+| [White paper](docs/kardlings-white-paper.pdf) ([Markdown](docs/kardlings-white-paper.md)) | the method, all 109 sealed predictions, and the 7 that failed |
+| [Brochure](docs/kardlings-brochure.pdf) ([Markdown](docs/kardlings-brochure.md)) | what a business gets from it, by role, with the saving worked out |
+| [Blueprint](docs/kardlings-blueprint.pdf) ([Markdown](docs/kardlings-blueprint.md)) | how it is built, organ by organ, traced through one real match |
 
-A question goes to the cheapest place that can answer it exactly: the card's own rules first (the talker, offline, with
-a receipt), then what the hero remembers of you (facts found in your own words by fall-os's memory, `vendor/fall-os/
-seed.mjs`, kept on this device: your ChatGPT or Claude history is read in the tab and never kept or sent), and only then
-your own key (Anthropic, OpenAI, Google or OpenRouter), inside the pass's limit. On a key the hero sends one fixed opening
-every question, the same bytes each time, and a page that only grows, so the provider can reuse the reading it already
-did (kar-foldcycle's recycling: Anthropic is told to cache the opening; the others cache repeated openings themselves).
-Every answer says where it came from, and an answer on a key says what it read, what the provider reused and what is left
-of the limit. The page's Content-Security-Policy allows this site and those four provider addresses, nothing else.
-Training is the card's own level-up: a new mind is kept only if it beats the old by 0.002 on cases it never saw.
+Each is written from the records by `node tools/make-docs.mjs`; CI refuses a number that its record no longer gives.
 
-The rules are `src/hero.mjs` (mutation-gated, every mutant killed, none baselined); the screen is `ui/hero.js`.
+## How it is built
 
-## The gear
+- **43 rule files** in `src/` decide everything: facts in, numbers out, no screen, no clock. Every one is mutation-gated by
+  witness v0.6 on GitHub’s runner on every push, with nothing set aside
+- **The board** in `game/` draws what they return, in WebGL2, or on a plain canvas where there is none
+- **Every measurement runs in a worker**, so a drag never waits for one
+- **No build step, no packages.** The folder is the product: copy it to any HTTPS address and it runs
 
-Collection → Gear holds a card for each of the estate's 100 builds that stand in for rented tools. Each card is made
-from one row of fall-kit's socket record (`vendor/fall-kit/socket-kards.json`, byte for byte): the build's own
-`kard.json` as its site serves it, the commit its site serves, every test GitHub ran on that commit, and what its live
-page answered. A card opens its app; it says, in the game's words, the rented tool the app retires; and it is **gear**
-only when its kard checks and its own tests passed on GitHub (worked out again from the runs, never from a verdict
-written down), linking the run that passed. Every other card is a card to collect and says why. The rules are
-`src/gear.mjs` (mutation-gated); the screen is `ui/gear.js`; PixelWhisperer paints each card with its retires line.
+### The house standard is off for the board, on purpose
 
-## FallWorld: kit it out, fight, raid — the agent economy as a game, real underneath
-
-Every card is born with an inventory: two node slots (a third once it levels, a fourth at rare) and two tool slots. A
-**node** is another card its owner holds from the same business, for a department the Kardling does not cover; equipped, it
-couples with the Kardling exactly as a mesh couples its members, and joins only if it measurably adds (it must answer, cover
-something new and beat a coin on GATE). Every slot shows what it adds, each left out in turn. A **tool** is one of the estate's 337
-mintable apps, exactly as mint-an-app's records hold it — the commit its own CI passed at and the run that proved it —
-minted as a signed item, handed on by signed gives; it moves no score, and the page says so.
-
-- **Arena** (`src/arena.mjs`, `src/kit.mjs`): two cards fight on 64 GATE cases drawn from both owners' signatures, each
-  fighting as it is kitted (its coupling learned on the GATE cases outside the batch); the better ranking wins; the
-  receipt re-runs; ratings come from a published table; self-play is never rated; nothing is staked.
-- **Raids** (`src/raid.mjs`): a department nobody solved is a boss struck by signed searches seeded by each player's own
-  key; the first strike to clear 0.6 seals that department's first card. A whole business is a **world boss** at its
-  best lone genesis search plus 0.010; a **party** of owners' cards, each by its owner's signed consent, strikes it
-  together, and the receipt names every member's measured share (in millionths, a million between them).
-- **Builds and combos** (`src/build.mjs`, `src/shrink.mjs`): a build is a few Kardlings put to one job (a business at its
-  world boss's bar) — anyone's cards, since a measurement needs nobody's consent. Its parts field by the party's join rule,
-  are coupled and judged out of fold on GATE; a build that beats its best card by 0.005 is a combo, one that falls short of
-  it by as much an anti-combo, and two distinct keys' signed re-runs prove it, the first named its finder, into the build
-  book. A build can be shrunk into one small card: the build teaches on FIT, a search learns its answers, and the student
-  is kept only if it beats every card it came from by 0.002 on GATE, then sealed as its trainer's card.
-- **The record** (`src/earn.mjs`): every card and tool a player makes, and every party share they measure, written into
-  the credits ledger (its code vendored byte for byte under `vendor/`), begun from the estate's very
-  genesis so a reconcile counts each entry once; internal units, not money; the switch is off.
+Every other page of this house opens on one shared layout. This one does not, on Simon Gant’s word of 28 December 2026:
+*“ignore standard, needs to work as easy as Hearthstone.”* So the board is the first screen and the only screen. Its colours
+and its three typefaces still dress the panels that open over it. Every other rule of the house applies and is checked by
+`tools/page-check.mjs`: both credits word for word, nothing to pay on the page, no hedging, no wall of words, a stranger’s own data in and
+their own file out.
 
 ## What was proven
 
-Eighteen organs, each sealed before it was measured (organs 6 and 10 to 18 are not fully blind, each disclosing why on Proof; git proves the order: `node tools/order.mjs --organ k`), judged by
-their sealed rules alone — **102 of 109 sealed rules held; 6 failed predictions are kept; 1 property failed and is kept:** organ 12 found two real
-tournament brackets that never named a champion, and organ 13, sealed first, measured the fix (`node tools/superseded.mjs --organ 12`).
+Eighteen experiments (“organs”), each sealed before it was measured and judged by its sealed rules alone: **102 of 109 held.
+Six failed predictions and one failed property are kept**, here and in the game under *How it works → What failed*. Organs 6
+and 10 to 18 were not fully blind, and each says why in its own record. Git proves the order: `node tools/order.mjs --organ 1`.
+Organ 12’s failed property (two cups that never named a champion) was fixed by organ 13, sealed first and measured:
+`node tools/superseded.mjs --organ 12`.
 
 | Organ | Result |
 |---|---|
@@ -99,80 +65,57 @@ tournament brackets that never named a champion, and organ 13, sealed first, mea
 | 14 · the talker (not fully blind: hardened and dry-run before the seal; see Proof) | 1,500/1,500 GATE rows said in words read back exactly and answered with the mind’s own label, score and fired rules; 1,500/1,500 with a value left out, 1,500/1,500 with one said twice and 1,250/1,250 off-topic questions abstained; every receipt the same twice; 100% read back in other words and another order; 1,800/1,800 bare column names abstained |
 | 15 · the guild (not fully blind: the kernel was gated before the seal; see Proof) | 379/379 guilds stood exactly as their keys signed, all 1,895 attacks refused with their reasons, 21/21 past twelve refused; the same in any order; every estate drawn exactly as signed; 274/274 members who signed a drop card wrongly caught by the drop; a guild of twelve read in a median 16 ms |
 | 16 · builds and combos, and the shrink (not blind on GATE: smoke- and dry-run before the seal; see Proof) | 80/80 builds measured again to the very same receipt by two keys and worked out again apart from the kernel; 80/80 proven, 80/80 attack sets refused; 20/20 shrinks checked deeply. 61 of 68 combos found on GATE beat their best card on TEST (89.7%; median lift 0.028 on GATE, 0.016 on TEST); 3 of 4 kept students beat their best source on TEST; **failed, kept:** only 2 of 20 taught students matched the same search on the true answers on TEST |
-| 17 · the hero (not fully blind: the kernel was gated and played before the seal; see Proof) | 120/120 heroes crowned and checked exactly; 1,800/1,800 tampered passes refused; the opening the same bytes every time and a page that only grows; the limit wall exact over 6,000 routed questions; 360/360 questions its rules answer kept on the rules, 600/600 off-business questions sent to the key; a repeated opening read 97% faster on a local 7B and 1B (controls: nothing saved) |
+| 17 · the hero (not fully blind: the kernel was gated and played before the seal; see Proof) | 120/120 heroes crowned and checked exactly; 1,800/1,800 tampered passes refused; the opening the same bytes every time and a page that only grows; the limit wall exact over 6,000 routed questions; 360/360 questions its rules answer kept on the rules, 600/600 off-business questions sent to the key; a repeated opening read 97% faster (controls: nothing saved) |
 | 18 · the gear (not fully blind: the kernel was gated and the screen played on the very record before the seal; see Proof) | 100/100 builds of fall-kit’s socket record of 25 October made cards, 100/100 live pages answered 200, 100 faces painted in all 5 themes; gear exactly as the runs read, 100/100 proofs right; 600/600 tampered rows caught; 75 of 100 cards are gear, every one of 11 kinds of tool has gear; 47 of 48 of mint-an-app’s tested apps of 10 October still gear; 63/63 cards that fit every stud are gear |
-
-Every kernel is mutation-gated by witness v0.6 — the estate’s harness, byte for byte (`.witness/PIN.json`; CI clones the tag and refuses to run the gate if a byte differs) — on GitHub’s runner on every push, nothing baselined. Each run writes a receipt (the harness, the commit and run, every kernel’s SHA-256 and its count), uploaded as the run’s `witness-receipt` artifact; the last one is committed as it came in `data/witness/receipt.json`, and the page’s blueprint reads it, kernel by kernel, beside a check that it serves the very bytes judged. The receipt committed now is run 41893760094 on commit 903f530: 1,458 of 1,458 mutants killed over 28 kernels, nothing baselined.
 
 ## Run it
 
 ```
-node --test test/*.test.mjs        # every kernel, fuzzed
-node witness-all.mjs               # the mutation gate over every kernel
-node tools/vendor-check.mjs        # vendored code byte-identical to its sources
-node tools/contract.mjs --check    # the shared build records are the kernel’s own, made again byte for byte
-node tools/drop-check.mjs          # the drop re-runs from decoder #0001; every genesis mind re-grows to its declared score
-node tools/page-check.mjs          # the page gate
-node tools/ui-play.mjs             # the game view, played from nothing in a headless browser
-node tools/order.mjs --organ 1     # an organ was sealed before it was measured (1 to 18)
-node tools/judge-1.mjs --check     # and its verdict is what the sealed rules give
-node tools/genesis.mjs --searches  # every search behind the drop (cached in drop/searches.jsonl)
-node tools/genesis.mjs --mint      # the drop itself (--key <file> to seal it with your own maker key)
+node tools/serve.mjs                  # the game on your own machine
+node tools/play-check.mjs             # the whole game played by a hand in Chrome: every mode, file, screen size, and offline
+node --test test/*.test.mjs           # every rule file, fuzzed
+node witness-all.mjs                  # the mutation gate over every rule file
+node tools/page-check.mjs             # the pages: words, credits, wiring, numbers against their records
+node tools/make-docs.mjs --check      # the papers say what the records say
+node tools/vendor-check.mjs           # reused code is byte for byte its source
+node tools/drop-check.mjs             # all 1,000 cards of the drop grow again to their printed numbers
+node tools/contract.mjs --check       # the shared build records, made again byte for byte
+node tools/order.mjs --organ 1        # an organ was sealed before it was measured (1 to 18)
+node tools/judge-1.mjs --check        # and its verdict is what the sealed rules give
+node tools/fps.mjs                    # frames a second on this machine, at eight board sizes
 ```
 
-## Wire up the drop (Grok, "card me")
+## Give a card from the drop
 
-The drop's key-holder hands a genesis card to a claimant's key (their page shows it under Wallet → Your key):
+The drop’s key-holder hands a card to a claimant’s key (they find it in the game under *Cards → My key*):
 
 ```
 node tools/card-me.mjs --key <maker key file> --to <their 64-hex key>
-node tools/posts.mjs               # the drop's posts, claim-gated, ready to paste: docs/posts.md
-node tools/overnight.mjs wallet.json   # level an owner's cards nightly on their own machine
+node tools/posts.mjs                  # the drop’s posts, claim-gated, ready to paste: docs/posts.md
+node tools/overnight.mjs wallet.json  # level an owner’s cards nightly on their own machine
 ```
 
-`card-me` signs the give, appends it to `registry/log.json` (commit it: CI replays it, and every visitor's page
-replays it after the drop), writes the claimant's card to `out/`, and prints a claim-gated reply. Nothing is posted
-or sent by the tools: a person does that.
+`card-me` signs the give, adds it to `registry/log.json` (commit it: CI replays it, and so does every visitor’s game),
+writes the claimant’s card to `out/`, and prints a claim-gated reply. The tools post nothing and send nothing: a person does.
 
 ## What is where
 
 | | |
 |---|---|
-| `src/dossier.mjs` | a card's record: issue, give, receipt, skin — signed, chained, one canonical byte form |
-| `src/card.mjs` | the PNG: the band carries the dossier; the face is redrawn on read and compared pixel for pixel |
-| `src/registry.mjs` | the ordered log that settles a double sale; replays from nothing |
-| `src/data.mjs` | six real datasets opened only on their published hashes; your own CSV |
-| `src/mind.mjs` | express, answer or abstain, search for a level, re-run a level exactly |
-| `src/breed.mjs` | fusion: a fused card kept only if it beats both parents on GATE |
-| `src/mesh.mjs` | consent, the join rule, measured shares, a replayable ledger of credits |
-| `src/claims.mjs` | the claim gate for every public post |
-| `src/drop.mjs` | the genesis and decoder #0001 |
-| `src/cost.mjs` | the cost case per case, from sourced prices only |
-| `src/teamcase.mjs` | the case against what a team pays now (staff time, rented assistants, a frontier cloud model, an open model on AWS, its own cards), every outside figure from `vendor/sovereign-enterprise/data/basis.json`, the inputs the reader’s own |
-| `src/arena.mjs` | duels: both owners sign, the batch comes from both signatures, the better ranking wins, ratings from a published table |
-| `src/raid.mjs` | raids: the unsolved departments as bosses, signed strikes anyone re-checks, the first card of a fallen boss as loot; world bosses, party strikes assembled as a mesh, receipts that re-run |
-| `src/kit.mjs` | the kit: slots from its issue, the owner's signed loadout, the kitted mind with what each slot adds, kit duels |
-| `src/item.mjs` | app items: an estate app exactly as mint-an-app's records hold it, minted and handed on by signature |
-| `src/build.mjs` · `src/shrink.mjs` | builds and combos, proven by two keys; the shrink of a build into one small card |
-| `src/hero.mjs` · `src/gear.mjs` | the hero (crowned pass, router, recycled opening) and the gear (Hands cards from fall-kit’s socket record) |
-| `src/earn.mjs` | the record: a player's releases and measured party shares as entries of the credits ledger |
-| `vendor/mint-an-app/` | mint-an-app's records of the estate's apps (which are mintable, their tier, commit and CI run), byte for byte |
-| `vendor/kcc-mesh/` | the credits ledger and its DIGI gate, byte for byte |
-| `vendor/sovereign-enterprise/` | the estate’s sourced basis (wages, CPI, electricity, chip power, rented assistants, cloud and AWS model rates, exchange), byte for byte |
-| `data/contract/builds.json` | the shared records contract: two real builds measured, re-run by two demo keys, proven and put in the book by the kernel itself (`node tools/contract.mjs`; CI makes it again byte for byte with `--check`), which `test/painters.test.mjs` has PixelWhisperer’s vendored build sheet and book painters read as they are |
-| `data/witness/receipt.json` | the mutation gate’s last receipt from GitHub’s runner, as the run wrote it |
-| `data/organ-*/` | eighteen organs: sealed claims, records, verdicts (and organ 12’s superseded record) |
-| `drop/` | the manifest, the genesis log, every search |
-| `decoder/v1/` | the exact files that read a card, frozen at the drop |
+| `index.html` · `talk.html` | the game · the one page that may reach an AI provider, with your own key, when you ask it to |
+| `game/` | what draws it and what you press |
+| `src/` | the 43 rule files; the [blueprint](docs/kardlings-blueprint.md) says what each one decides |
+| `test/` · `.witness/` | their tests · the mutation gate, pinned byte for byte |
+| `tools/` | the checks, the papers, the experiments |
+| `drop/` · `decoder/v1/` | the thousand cards and every search behind them · the exact files that read a card, frozen at the drop |
+| `data/` | the six public datasets, their hashes and licences (`data/SOURCES.json`), and the eighteen organs’ records |
+| `data/witness/receipt.json` | the mutation gate’s last receipt, as GitHub’s runner wrote it |
+| `data/game/` | what was measured of the game itself: a whole play-through, frames a second, the balance of 3,000 matches and 600 campaign runs |
+| `vendor/` | code of the same house, each part from one commit (`vendor/SOURCES.json`) |
 
-Draws on the Guided Entropy Principle of **Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC**:
-"From GEP Stabilization to Dual-Map Ethical Reasoning," Derivation v0.2 (a stable system can stabilize a wrong reference — so
-every mind is proved on cases it never grew on, every claim is a receipt that can say no); "The Laws of Entropy-Time,"
-February 2026 (claims marked derived or predictive, each with its test); "Dream State Architecture," 2025 (overnight work
-stays inert until validated); "NEXUS — Distributed Synthetic Intelligence," 2026 (intelligence distributed across
-specialist organs). Open Defensive Prior Art (Creative Commons); details in [NOTICE](NOTICE).
+## Credits
 
-Powered by the Konomi architecture, created by Thomas Frumkin. Supplier: [AI Native Solutions](https://www.ai-nativesolutions.com)
-
-Draws on Distributed Synthetic Intelligence (DSI): Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "NEXUS — Distributed Synthetic Intelligence: Architecture, Ethics, and the GEP-Native Mind," 2026. Open Defensive Prior Art (Creative Commons).
-— support is agreed per deployment. MIT — no licence fee. Credits and data provenance: [NOTICE](NOTICE), `data/SOURCES.json`.
+- Powered by the Konomi architecture, created by Thomas Frumkin.
+- DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.
+- The papers of his that this stands on, and what each gave it: [NOTICE](NOTICE)
+- Made by [AI-Native Solutions](https://www.ai-nativesolutions.com). MIT licence. Datasets and their licences: `data/SOURCES.json`

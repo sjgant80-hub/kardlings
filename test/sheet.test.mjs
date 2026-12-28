@@ -2,9 +2,9 @@
 // words. Each column is read one way, what is left out says why, and the same plan scores next month's rows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEW, TELL, OUTCOME, MOST, cut, readSheet, numberIn, dayIn, kindOf, questionsOf, isYes, sayQuestion, drawRows, growOn, planOf, caseOf, tableOf, scoreSheet } from '../src/sheet.mjs';
+import { FEW, TELL, OUTCOME, MOST, ROUNDS, searchesOf, cut, readSheet, numberIn, dayIn, kindOf, questionsOf, isYes, sayQuestion, drawRows, growOn, planOf, caseOf, tableOf, scoreSheet } from '../src/sheet.mjs';
 import { ownGround } from '../src/data.mjs';
-import { organOf, searchOf, scoreRow } from '../src/mind.mjs';
+import { organOf, searchOf, scoreRow, seedsFor } from '../src/mind.mjs';
 import { rng } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
 
 const Q = '\x22';
@@ -86,7 +86,21 @@ test('a long sheet is dealt down to eight thousand rows at random, the same draw
 test('grown on the sheet, a mind scores the next one: a rank among the cases it was judged on, and its call', () => {
   const g = ownGround(tableOf(plan, S.head, S.rows), { target: OUTCOME, positive: 'yes', name: 'shop' }), o = organOf(searchOf('shop', 3, { population: 8, elites: 2, generations: 4 }), g.view, 0.5), mind = { organs: [o], coupling: null, threshold: o.body.threshold }, judged = g.ds.gateRows.map((i) => scoreRow(mind, g, i)); assert.equal(o.state, 'live');
   const next = [S.rows[0], S.rows[1], ['new', '1', 'Basic', '1,500', 'Visa', ''], ['new', '59', 'Pro', '1,500', 'Visa', '']], out = scoreSheet(plan, mind, judged, S.head, next); assert.equal(out.ok, true); assert.ok(out.rows[2].rank > out.rows[3].rank); assert.equal(out.rows[3].call, 'no'); assert.ok(out.rows.every((x) => x.rank >= 0 && x.rank <= 100 && ['yes', 'no'].includes(x.call))); assert.equal(out.yes, out.rows.filter((x) => x.call === 'yes').length);
-  const lines = out.csv.split('\n'); assert.equal(lines[0], 'Customer id,Months,' + Q + 'Plan, now' + Q + ',Spend,Pays by,Churned,kardling rank,Churned is Yes?'); assert.equal(lines[3], 'new,1,Basic,' + Q + '1,500' + Q + ',Visa,,' + out.rows[2].rank + ',' + out.rows[2].call); assert.equal(lines.length, 6); assert.equal(readSheet(out.csv).rows.length, 4, 'what it writes reads back');
+  const lines = out.csv.split('\n'); assert.equal(lines[0], 'Customer id,Months,' + Q + 'Plan, now' + Q + ',Spend,Pays by,Churned,kardling rank,kardling says Churned is Yes,kardling why'); const cell = (s) => (/[,\x22\n]/.test(s) ? Q + s + Q : s); assert.equal(lines[3], 'new,1,Basic,' + Q + '1,500' + Q + ',Visa,,' + out.rows[2].rank + ',' + out.rows[2].call + ',' + cell(out.rows[2].why)); assert.equal(lines.length, 6); assert.equal(readSheet(out.csv).rows.length, 4, 'what it writes reads back');
   const flat = { ...mind, organs: [{ ...o, body: { ...o.body, rules: o.body.rules } }] }, top = scoreSheet(plan, flat, [-1e9, -1e9, 1e9, 1e9], S.head, next.slice(0, 1)); assert.equal(top.rows[0].rank, 50); const sameAs = scoreSheet(plan, mind, [out0()], S.head, next.slice(0, 1)); assert.equal(sameAs.rows[0].rank, 0, 'level with a case is not above it'); function out0() { return o.body.rules.reduce((s, q) => s + ((q.op === '>' ? caseOf(plan, S.head, S.rows[0])[q.feat] > q.v : caseOf(plan, S.head, S.rows[0])[q.feat] <= q.v) ? q.w : 0), 0); }
-  assert.equal(scoreSheet(plan, mind, judged, ['Months', 'Spend'], [['1', '2']]).why, 'this sheet has no column called Plan, now, Pays by'); const mixed = scoreSheet({ ...plan, question: { column: 'a "b"', yes: 'x\ny' } }, mind, judged, S.head, next); assert.ok(mixed.csv.startsWith('Customer id,Months')); assert.ok(mixed.csv.includes(Q + 'a ' + Q + Q + 'b' + Q + Q + ' is x\ny?' + Q));
+  assert.equal(scoreSheet(plan, mind, judged, ['Months', 'Spend'], [['1', '2']]).why, 'this sheet has no column called Plan, now, Pays by'); const mixed = scoreSheet({ ...plan, question: { column: 'a "b"', yes: 'x\ny' } }, mind, judged, S.head, next); assert.ok(mixed.csv.startsWith('Customer id,Months')); assert.ok(mixed.csv.includes(Q + 'kardling says a ' + Q + Q + 'b' + Q + Q + ' is x\ny' + Q));
+});
+
+test('a sheet grows its card by the same eight searches every time: quick ones first, the full one last, each from its own seed', () => {
+  const a = searchesOf('own:abc'), b = searchesOf('own:abd'); assert.equal(a.length, ROUNDS.length); assert.deepEqual(a.map((x) => [x.grow.population, x.grow.elites, x.grow.generations]), ROUNDS.map((r) => [...r])); assert.deepEqual(a.map((x) => x.seed), seedsFor('kardlings/sheet/own:abc', 8)); assert.deepEqual(a, searchesOf('own:abc')); assert.equal(new Set(a.map((x) => x.seed)).size, 8);
+  assert.notDeepEqual(a.map((x) => x.seed), b.map((x) => x.seed), 'another sheet, or another question of this one, starts elsewhere'); const work = ([p, e, g]) => p + (g - 1) * (p - e); assert.ok(ROUNDS.every((r, k) => k === 0 || work(r) >= work(ROUNDS[k - 1]))); assert.equal(work(ROUNDS[7]), 968); for (const bad of [null, undefined, 4, {}, []]) assert.equal(searchesOf(bad).length, 8);
+});
+
+test('every row says why: the rules it met for the answer, then against it, the strongest first, in the words it is given', () => {
+  const rule = (feat, op, v, w) => ({ feat, op, v, w }), rules = [rule('Months', '<=', 12, 2), rule('Spend', '>', 1400, 5), rule('Plan now is Pro', '>', 0, -1), rule('Pays by is Cash', '>', 0, -4), rule('Months', '>', -1, 0)], m = { organs: [{ domain: 'own', state: 'live', body: { rules } }], coupling: null, threshold: 0 };
+  const p = { question: { column: 'Churned', yes: 'Yes' }, measures: [{ name: 'Months', from: 'Months', read: 'number', fill: 0 }, { name: 'Spend', from: 'Spend', read: 'number', fill: 0 }, { name: 'Plan now is Pro', from: 'Plan', read: 'is', value: 'Pro' }, { name: 'Pays by is Cash', from: 'Pays', read: 'is', value: 'Cash' }] }, h = ['Months', 'Spend', 'Plan', 'Pays'];
+  const why = (r, say) => scoreSheet(p, m, [0], h, [r], say).rows[0].why;
+  assert.equal(why(['3', '1500', 'Pro', 'Cash']), 'for: Spend > 1400, Months <= 12. against: Pays by is Cash > 0, Plan now is Pro > 0'); assert.equal(why(['3', '10', 'Basic', 'Visa']), 'for: Months <= 12'); assert.equal(why(['30', '10', 'Pro', 'Visa']), 'against: Plan now is Pro > 0'); assert.equal(why(['30', '10', 'Basic', 'Visa']), 'it meets none of the rules', 'a rule that adds nothing is no reason');
+  assert.equal(why(['3', '1500', 'Pro', 'Cash'], (x) => (x.feat === 'Months' ? null : x.feat.toUpperCase())), 'for: SPEND. against: PAYS BY IS CASH, PLAN NOW IS PRO', 'said by whoever knows the words; a rule with no words is left out'); for (const bad of [null, 4, 'x', {}]) assert.equal(why(['3', '10', 'Basic', 'Visa'], bad), 'for: Months <= 12');
+  const sly = scoreSheet({ ...p, question: { column: '=1+1', yes: 'x' } }, m, [0], h, [['3', '10', 'Basic', 'Visa']]); assert.ok(sly.csv.split('\n')[0].split(',').slice(4).every((c) => c.startsWith('kardling ')), 'no cell of ours opens as a formula'); assert.match(sly.csv.split('\n')[1], /,\d+,(yes|no),(for|against|it) ?/);
 });

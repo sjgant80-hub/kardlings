@@ -4,3 +4,5 @@ document.getElementById('play').addEventListener('click', (e) => {
   if (document.body.classList.contains('open')) return;
   window.early = true; document.body.classList.add('early'); e.currentTarget.textContent = 'DEALING';
 });
+// the browser's offer to install the game can come before the game does: it waits behind the menu's Install button
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.installer = e; });

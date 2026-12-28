@@ -1,0 +1,380 @@
+{
+ "kind": "kardlings.balance",
+ "v": 2,
+ "n": 100,
+ "words": "balance/<business>/<deal>",
+ "players": {
+  "hint": "plays the card and lane that lift a lane the most, as the game’s own hint does",
+  "dearest": "plays the dearest card it can into the lane where it is furthest behind, and measures nothing"
+ },
+ "how": "node tools/balance.mjs --n 100 --runs 60",
+ "rows": [
+  {
+   "set": "telco",
+   "player": "hint",
+   "level": "rookie",
+   "n": 100,
+   "won": 94,
+   "lost": 6,
+   "even": 0
+  },
+  {
+   "set": "telco",
+   "player": "hint",
+   "level": "regular",
+   "n": 100,
+   "won": 59,
+   "lost": 41,
+   "even": 0
+  },
+  {
+   "set": "telco",
+   "player": "hint",
+   "level": "sharp",
+   "n": 100,
+   "won": 48,
+   "lost": 52,
+   "even": 0
+  },
+  {
+   "set": "telco",
+   "player": "dearest",
+   "level": "rookie",
+   "n": 100,
+   "won": 84,
+   "lost": 16,
+   "even": 0
+  },
+  {
+   "set": "telco",
+   "player": "dearest",
+   "level": "regular",
+   "n": 100,
+   "won": 52,
+   "lost": 48,
+   "even": 0
+  },
+  {
+   "set": "telco",
+   "player": "dearest",
+   "level": "sharp",
+   "n": 100,
+   "won": 36,
+   "lost": 64,
+   "even": 0
+  },
+  {
+   "set": "shop",
+   "player": "hint",
+   "level": "rookie",
+   "n": 100,
+   "won": 97,
+   "lost": 3,
+   "even": 0
+  },
+  {
+   "set": "shop",
+   "player": "hint",
+   "level": "regular",
+   "n": 100,
+   "won": 57,
+   "lost": 43,
+   "even": 0
+  },
+  {
+   "set": "shop",
+   "player": "hint",
+   "level": "sharp",
+   "n": 100,
+   "won": 52,
+   "lost": 48,
+   "even": 0
+  },
+  {
+   "set": "shop",
+   "player": "dearest",
+   "level": "rookie",
+   "n": 100,
+   "won": 88,
+   "lost": 12,
+   "even": 0
+  },
+  {
+   "set": "shop",
+   "player": "dearest",
+   "level": "regular",
+   "n": 100,
+   "won": 59,
+   "lost": 41,
+   "even": 0
+  },
+  {
+   "set": "shop",
+   "player": "dearest",
+   "level": "sharp",
+   "n": 100,
+   "won": 49,
+   "lost": 51,
+   "even": 0
+  },
+  {
+   "set": "credit",
+   "player": "hint",
+   "level": "rookie",
+   "n": 100,
+   "won": 93,
+   "lost": 7,
+   "even": 0
+  },
+  {
+   "set": "credit",
+   "player": "hint",
+   "level": "regular",
+   "n": 100,
+   "won": 61,
+   "lost": 39,
+   "even": 0
+  },
+  {
+   "set": "credit",
+   "player": "hint",
+   "level": "sharp",
+   "n": 100,
+   "won": 55,
+   "lost": 45,
+   "even": 0
+  },
+  {
+   "set": "credit",
+   "player": "dearest",
+   "level": "rookie",
+   "n": 100,
+   "won": 75,
+   "lost": 25,
+   "even": 0
+  },
+  {
+   "set": "credit",
+   "player": "dearest",
+   "level": "regular",
+   "n": 100,
+   "won": 53,
+   "lost": 47,
+   "even": 0
+  },
+  {
+   "set": "credit",
+   "player": "dearest",
+   "level": "sharp",
+   "n": 100,
+   "won": 36,
+   "lost": 64,
+   "even": 0
+  },
+  {
+   "set": "adult",
+   "player": "hint",
+   "level": "rookie",
+   "n": 100,
+   "won": 89,
+   "lost": 11,
+   "even": 0
+  },
+  {
+   "set": "adult",
+   "player": "hint",
+   "level": "regular",
+   "n": 100,
+   "won": 53,
+   "lost": 47,
+   "even": 0
+  },
+  {
+   "set": "adult",
+   "player": "hint",
+   "level": "sharp",
+   "n": 100,
+   "won": 58,
+   "lost": 42,
+   "even": 0
+  },
+  {
+   "set": "adult",
+   "player": "dearest",
+   "level": "rookie",
+   "n": 100,
+   "won": 73,
+   "lost": 27,
+   "even": 0
+  },
+  {
+   "set": "adult",
+   "player": "dearest",
+   "level": "regular",
+   "n": 100,
+   "won": 43,
+   "lost": 57,
+   "even": 0
+  },
+  {
+   "set": "adult",
+   "player": "dearest",
+   "level": "sharp",
+   "n": 100,
+   "won": 40,
+   "lost": 60,
+   "even": 0
+  },
+  {
+   "set": "bank",
+   "player": "hint",
+   "level": "rookie",
+   "n": 100,
+   "won": 89,
+   "lost": 11,
+   "even": 0
+  },
+  {
+   "set": "bank",
+   "player": "hint",
+   "level": "regular",
+   "n": 100,
+   "won": 60,
+   "lost": 40,
+   "even": 0
+  },
+  {
+   "set": "bank",
+   "player": "hint",
+   "level": "sharp",
+   "n": 100,
+   "won": 56,
+   "lost": 44,
+   "even": 0
+  },
+  {
+   "set": "bank",
+   "player": "dearest",
+   "level": "rookie",
+   "n": 100,
+   "won": 82,
+   "lost": 18,
+   "even": 0
+  },
+  {
+   "set": "bank",
+   "player": "dearest",
+   "level": "regular",
+   "n": 100,
+   "won": 49,
+   "lost": 51,
+   "even": 0
+  },
+  {
+   "set": "bank",
+   "player": "dearest",
+   "level": "sharp",
+   "n": 100,
+   "won": 44,
+   "lost": 56,
+   "even": 0
+  }
+ ],
+ "runs": {
+  "n": 60,
+  "words": "balance/run/<business>/<run>",
+  "rule": "both pick their stops blindly, take the card that leaves their party highest, fuse and train nothing, and bring no card from outside the run",
+  "rows": [
+   {
+    "set": "telco",
+    "player": "hint",
+    "n": 60,
+    "won": 46,
+    "crowned": 45,
+    "reached": 46,
+    "matches": 304
+   },
+   {
+    "set": "telco",
+    "player": "dearest",
+    "n": 60,
+    "won": 24,
+    "crowned": 24,
+    "reached": 24,
+    "matches": 315
+   },
+   {
+    "set": "shop",
+    "player": "hint",
+    "n": 60,
+    "won": 43,
+    "crowned": 2,
+    "reached": 43,
+    "matches": 305
+   },
+   {
+    "set": "shop",
+    "player": "dearest",
+    "n": 60,
+    "won": 43,
+    "crowned": 0,
+    "reached": 43,
+    "matches": 314
+   },
+   {
+    "set": "credit",
+    "player": "hint",
+    "n": 60,
+    "won": 51,
+    "crowned": 51,
+    "reached": 51,
+    "matches": 300
+   },
+   {
+    "set": "credit",
+    "player": "dearest",
+    "n": 60,
+    "won": 26,
+    "crowned": 26,
+    "reached": 26,
+    "matches": 308
+   },
+   {
+    "set": "adult",
+    "player": "hint",
+    "n": 60,
+    "won": 38,
+    "crowned": 38,
+    "reached": 38,
+    "matches": 299
+   },
+   {
+    "set": "adult",
+    "player": "dearest",
+    "n": 60,
+    "won": 35,
+    "crowned": 35,
+    "reached": 35,
+    "matches": 306
+   },
+   {
+    "set": "bank",
+    "player": "hint",
+    "n": 60,
+    "won": 42,
+    "crowned": 0,
+    "reached": 45,
+    "matches": 328
+   },
+   {
+    "set": "bank",
+    "player": "dearest",
+    "n": 60,
+    "won": 30,
+    "crowned": 0,
+    "reached": 33,
+    "matches": 324
+   }
+  ]
+ }
+}

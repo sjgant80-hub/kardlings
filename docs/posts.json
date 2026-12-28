@@ -4,7 +4,7 @@
  "note": "drafted and claim-gated by tools/posts.mjs; a person publishes them",
  "posts": [
   {
-   "text": "Decoder #0001 is out: 1,000 DIGI cards, each a picture whose pixels carry a working mind grown on real records. Hold #0001 and re-run the whole drop yourself: https://sjgant80-hub.github.io/kardlings/#drop",
+   "text": "Decoder #0001 is out: 1,000 DIGI cards, each a picture whose pixels carry a working mind grown on public records. Hold #0001 and re-run the whole drop yourself: https://sjgant80-hub.github.io/kardlings/#drop",
    "claims": [
     {
      "kind": "drop"
@@ -35,7 +35,7 @@
    ]
   },
   {
-   "text": "Say \"card me\" and get a DIGI card: its seals check, its owner is you, and its mind grows offline on real records. No server, no chain. Re-run every claim: https://sjgant80-hub.github.io/kardlings/",
+   "text": "Say \"card me\" and get a DIGI card: its seals check, its owner is you, and its mind grows offline on public records. No server, no chain. Re-run every claim: https://sjgant80-hub.github.io/kardlings/",
    "claims": [
     {
      "kind": "verified",

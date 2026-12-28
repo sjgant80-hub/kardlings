@@ -1,11 +1,55 @@
 {
-  "name": "Kardlings — a picture that is a working mind you own",
+  "name": "Kardlings — the card game where every card is a real mind",
   "short_name": "Kardlings",
-  "description": "A PNG card that carries a sealed, re-runnable working mind, its owners and every level it earned; it grows offline on your device.",
+  "description": "Drag a card to a lane. Its power is measured, not typed: the score of the real model inside it on cases it never saw. Drop in your own spreadsheet and it becomes a card that plays.",
+  "lang": "en-GB",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#120a24",
-  "theme_color": "#120a24",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#02070c",
+  "theme_color": "#02070c",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "docs/shots/combo.jpg",
+      "sizes": "1920x1080",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "A combo lands: two minds measured together"
+    },
+    {
+      "src": "docs/shots/phone.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "The same match in one hand"
+    }
+  ]
 }

@@ -2,7 +2,7 @@
 // phone or a locked-down office machine still plays. Same places, same numbers; the lens, the foil and the dissolve are
 // drawn more simply.
 import { frame, project } from './cam.js';
-import { FONTS } from './gl.js';
+import { FONTS } from './letters.js';
 
 const css = (c, a = 1) => 'rgba(' + c.slice(0, 3).map((v) => Math.round(Math.min(1, v) * 255)).join() + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
 export function createC2D(canvas) {

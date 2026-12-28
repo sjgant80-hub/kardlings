@@ -4,7 +4,7 @@ Each post below passed the claim gate when `node tools/posts.mjs` last ran: ever
 
 ## Post 1
 
-> Decoder #0001 is out: 1,000 DIGI cards, each a picture whose pixels carry a working mind grown on real records. Hold #0001 and re-run the whole drop yourself: https://sjgant80-hub.github.io/kardlings/#drop
+> Decoder #0001 is out: 1,000 DIGI cards, each a picture whose pixels carry a working mind grown on public records. Hold #0001 and re-run the whole drop yourself: https://sjgant80-hub.github.io/kardlings/#drop
 
 Rests on: drop · vouched numbers: 1000, 0001
 
@@ -16,7 +16,7 @@ Rests on: grown #0891, offline #0891 · vouched numbers: 0891, 0.922, 0.921988, 
 
 ## Post 3
 
-> Say "card me" and get a DIGI card: its seals check, its owner is you, and its mind grows offline on real records. No server, no chain. Re-run every claim: https://sjgant80-hub.github.io/kardlings/
+> Say "card me" and get a DIGI card: its seals check, its owner is you, and its mind grows offline on public records. No server, no chain. Re-run every claim: https://sjgant80-hub.github.io/kardlings/
 
 Rests on: verified #0002, offline #0002 · vouched numbers: 0002, 0002
 

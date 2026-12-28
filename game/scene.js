@@ -20,12 +20,12 @@ export function layout(W, H) {
     // a taller phone gives the lanes the room: a wider crowd between bigger cards
     const more = Math.max(0, Math.min(540, H / u - 300) - 372), lane = { w: 122 * u, h: (372 + more) * u, gap: 5 * u, band: (92 + more * 0.42) * u }, y = -H / 2 + 54 * u + lane.h / 2, th = 65 + more * 0.05, near = th / 2 + 4.5;
     return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 55 * u, h: th * u },
-      slot: (k, me) => [[-29, 29, 0][k] * u, (me ? 1 : -1) * (lane.band / 2 + [near, near, near + th + 3][k] * u)], card: { w: 104 * u, h: 151.7 * u }, handY: H / 2 - 92 * u, spread: Math.min(56 * u, W / 7.4), lift: 1.9, foeY: -H / 2 - 6 * u, foe: { w: 38 * u, h: 55 * u, step: 20 * u },
+      slot: (k, me) => [[-29, 29, 0][k] * u, (me ? 1 : -1) * (lane.band / 2 + [near, near, near + th + 3][k] * u)], card: { w: 104 * u, h: 151.7 * u }, handY: H / 2 - 92 * u, spread: Math.min(56 * u, W / 7.4), lift: 1.9, foe: { w: 20 * u, h: 29.2 * u },
       deck: [W / 2 + 60 * u, H / 2 - 120 * u], foeDeck: [W / 2 + 60 * u, -H / 2 + 20 * u], strip: { x: 0, w: lane.w * 0.88, dy: (13 + more * 0.066) * u }, big: (25 + more * 0.03) * u, numX: 0, numY: (33 + more * 0.17) * u, numAlign: 'center', dot: (1.9 + more * 0.003) * u };
   }
   const lane = { w: 400 * u, h: 476 * u, gap: 26 * u, band: 96 * u }, y = -50 * u;
   return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 112 * u, h: 137 * u },
-    slot: (k, me) => [(k - 1) * 123 * u, (me ? 1 : -1) * (lane.band / 2 + 82 * u)], card: { w: 160 * u, h: 233.3 * u }, handY: H / 2 - 96 * u, spread: 148 * u, lift: 1.72, foeY: -H / 2 + 2 * u, foe: { w: 78 * u, h: 113.7 * u, step: 46 * u },
+    slot: (k, me) => [(k - 1) * 123 * u, (me ? 1 : -1) * (lane.band / 2 + 82 * u)], card: { w: 160 * u, h: 233.3 * u }, handY: H / 2 - 96 * u, spread: 148 * u, lift: 1.72, foe: { w: 78 * u, h: 113.7 * u },
     deck: [W / 2 - 74 * u, H / 2 - 40 * u], foeDeck: [W / 2 - 74 * u, -H / 2 + 34 * u], strip: { x: 58 * u, w: 262 * u, dy: 23 * u }, big: 46 * u, numX: -186 * u, numY: 24 * u, numAlign: 'left', dot: 3.7 * u };
 }
 
@@ -55,6 +55,8 @@ export function createScene({ art, sound, calm = false }) {
   S.clear = () => { cards.clear(); sparks.length = rings.length = beams.length = floats.length = runes.length = 0; S.hand = []; S.foeHand = 0; S.hover = S.drag = S.banner = S.hint = null; S.swap.clear(); for (const l of lanes) { Object.assign(l, { power: [500000, 500000], shown: [500000, 500000], crowd: [null, null], ghost: null, seen: 0, won: null, hot: 0 }); sort(l, 0); sort(l, 1); } };
 
   const dims = (c) => { const a = c.side === 1 && c.zone === 'foe' ? L.foe : L.card; return { w: mix(a.w, L.token.w, c.f), h: mix(a.h, L.token.h, c.f) }; };
+  /** where the opponent holds card k of n: a fan along the top; on a phone a small row between the question and the buttons */
+  S.foeAt = (k, n) => { if (L.tall) return [...pick(cam, W - 108 - (n - 1 - k) * 12 * L.u, 43, 10).slice(0, 2), 0]; const off = k - (n - 1) / 2; return [off * 46 * L.u, -H / 2 + 2 * L.u - Math.abs(off) * 2, off * -0.03]; };
   /** where a card wants to be */
   function aim(c, k, n) {
     if (c.zone === 'hand') {
@@ -69,7 +71,7 @@ export function createScene({ art, sound, calm = false }) {
       return { x, y: y - (S.touch ? L.card.h * 0.42 : 0), z: 90, rx: clamp(c.v.y / -5200, -0.5, 0.5) - cam.rx, ry: clamp(c.v.x / 4200, -0.6, 0.6), rz: clamp(c.v.x / 9000, -0.16, 0.16), s, f: 0 };
     }
     if (c.zone === 'board') { const [dx, dy] = L.slot(c.slot, c.side === 0), h = S.hover === c.id; return { x: L.laneX(c.lane) + dx + c.kick[0], y: L.laneY + dy + c.kick[1], z: h ? 34 : 5, rx: 0, ry: h ? (S.pointer[0] - W / 2 - c.x) / W : 0, rz: 0, s: h ? 1.09 : 1, f: 1 }; }
-    if (c.zone === 'foe') { const m = (n - 1) / 2; return { x: (k - m) * L.foe.step, y: L.foeY - Math.abs(k - m) * 2, z: 10 + k, rx: 0, ry: Math.PI, rz: (k - m) * -0.03, s: 1, f: 0 }; }
+    if (c.zone === 'foe') { const [x, y, rz] = S.foeAt(k, n); return { x, y, z: 10 + k, rx: 0, ry: Math.PI, rz, s: 1, f: 0 }; }
     if (c.zone === 'show') return c.to;
     const d = c.side ? L.foeDeck : L.deck; return { x: d[0], y: d[1], z: 0, rx: 0, ry: Math.PI, rz: 0, s: 0.62, f: 0 };
   }
@@ -194,9 +196,9 @@ export function createScene({ art, sound, calm = false }) {
     const rise = []; for (const f of floats) { const k = ((t - f.a) * 1000) / f.ms; rise.push({ s: f.s, x: f.x, y: f.y - ease(k) * 34 * L.u, z: 50, size: f.size * (1 + 0.35 * (1 - ease(clamp(k * 5, 0, 1)))), col: f.col, alpha: 1 - clamp((k - 0.6) / 0.4, 0, 1), glow: 0.5 }); }
     for (const r of runes) { const k = t - r.a, up = ease(clamp((k - 0.35) / 0.9, 0, 1)), fade = 1 - clamp((k - 1.9) / 0.5, 0, 1); if (k > 0.35) rise.push({ s: r.head || '', x: r.x, y: r.y - (L.tall ? 92 : 168) * L.u, z: 62, size: (L.tall ? 13 : 24) * L.u, col: GOLD, alpha: fade, glow: 0.4, gap: 0.08 }, { s: diff(Math.round(r.lift * up)), x: r.x, y: r.y + (L.tall ? 92 : 170) * L.u, z: 62, size: (L.tall ? 34 : 62) * L.u, col: GOLD, alpha: fade, glow: 0.9 }); }
     board.push(['texts', { list: rise }]);
-    // your own hand stands in front of the lens: always sharp
-    const hand = S.hand.map((id) => cards.get(id)).filter((c) => c && c.zone === 'hand' && !c.path).sort((a, b) => a.z - b.z); for (const c of hand) if (c.id !== S.hover) cardItems(c, over);
-    for (const c of hand) if (c.id === S.hover) cardItems(c, over);
+    // your own hand stands in front of the lens, always sharp, until a panel opens over it: then it falls out of focus with the board
+    const front = S.dof > 0.02 ? board : over, hand = S.hand.map((id) => cards.get(id)).filter((c) => c && c.zone === 'hand' && !c.path).sort((a, b) => a.z - b.z); for (const c of hand) if (c.id !== S.hover) cardItems(c, front);
+    for (const c of hand) if (c.id === S.hover) cardItems(c, front);
     for (const c of all) if (c.zone === 'drag') cardItems(c, over);
     if (S.banner) { const k = ((t - S.banner.a) * 1000) / S.banner.ms, a = clamp(k * 6, 0, 1) * (1 - clamp((k - 0.72) / 0.28, 0, 1)), y = H / 2 + L.laneY, size = Math.min((L.tall ? 46 : 96) * L.u, W / (S.banner.s.length * 0.52)); over.push(['soft', { x: 0, y: L.laneY + 6 * L.u, z: 0, rx: -cam.rx, ry: 0, rz: 0, s: 1, w: W * 1.2, h: size * (S.banner.sub ? 1.75 : 1.2), radius: 1, blur: size * 0.7, col: [...DARK, 0.8 * a], add: false }], ['texts', { list: [{ s: S.banner.s, x: W / 2, y: y - ease(clamp(k * 2, 0, 1)) * 10, size, col: S.banner.col, alpha: a, font: 'display', glow: 0.2 }, ...(S.banner.sub ? [{ s: S.banner.sub, x: W / 2, y: y + size * 0.78, size: (L.tall ? 12 : 19) * L.u, col: INK, alpha: a * 0.9, font: 'mono', gap: 0.06 }] : [])] }]); }
     return { cam, t, board, over, lens: { dof: S.dof, bloom: S.bloom, hush: S.hush, focus: L.tall ? [0.93, 1.25] : [0.8, 1.12] } };

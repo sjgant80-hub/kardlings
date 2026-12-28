@@ -19,7 +19,7 @@ import { checkers } from './checkers.mjs';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
 const to = (arg('--to') || '').toLowerCase(), at = (p) => new URL('../' + p, import.meta.url);
-if (!/^[0-9a-f]{64}$/.test(to)) { console.log('--to is the claimant’s key: 64 hex characters (their page shows it under Wallet → Your key)'); process.exit(1); }
+if (!/^[0-9a-f]{64}$/.test(to)) { console.log('--to is the claimant’s key: 64 hex characters (the game shows it under Cards → My key)'); process.exit(1); }
 const maker = process.argv.includes('--demo') ? await demoMaker() : arg('--key') ? await importPriv(JSON.parse(readFileSync(arg('--key'), 'utf8')).key?.pkcs8 ?? readFileSync(arg('--key'), 'utf8').trim()) : null;
 if (!maker) { console.log('--key <maker key file> (or --demo)'); process.exit(1); }
 const { m, reg } = await drop();

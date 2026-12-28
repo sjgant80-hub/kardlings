@@ -5,7 +5,7 @@
 // Part of the I/O shell. Every figure is a kernel's: src/mind.mjs, src/registry.mjs, src/evidence.mjs, src/cost.mjs,
 // src/teamcase.mjs, with prices from data/prices.lock.json and the estate's basis, each with its source and date.
 import { E, work } from './engine.js';
-import { nameOf, askOf, pts, num } from './words.js';
+import { nameOf, askOf, num } from './words.js';
 import { $, el, fill, btn } from './dom.js';
 import { costCase, YEARS } from '../src/cost.mjs';
 import { teamCase } from '../src/teamcase.mjs';
@@ -16,11 +16,11 @@ const json = (p) => fetch(p).then((r) => (r.ok ? r.json() : null)).catch(() => n
 export function codexViews({ P, sound }) {
   const V = {}; let at = 0, busy = false, lock = null, basis = null;
 
-  // ── one real case, read by a real card ──────────────────────────────────────────────────────────────────────────────
+  // ── one case, read by a card ──────────────────────────────────────────────────────────────────────────────
   V.how = async (_, page) => {
     const spot = $('#trace', page), first = [...E.lines.values()].filter((l) => l.domain === 'telco-account').sort((a, b) => b.gate - a.gate)[0], a = askOf('telco');
     const go = async () => { if (busy) return; busy = true; const r = await work('trace', { set: 'telco', cards: [first.card], n: (at += 137) }); busy = false; if (!r.ok) return fill(spot, el('p', { class: 'red' }, r.why)); const place = Math.round((100 * r.below) / r.of), right = r.call === r.was;
-      return fill(spot, el('h3', {}, nameOf(first.card) + ' reads one real customer'), el('ul', { class: 'rules' }, r.rules.map((x) => el('li', { class: (x.up ? 'up' : 'down') + (x.on ? '' : ' off') }, x.say, el('b', {}, x.on ? (x.w > 0 ? '+' : '−') + Math.abs(x.w).toFixed(1) : '')))), el('div', { class: 'meter' }, el('i', { style: 'width:' + place + '%' })), el('p', { class: 'note' }, 'Higher than ' + place + ' of every 100 customers'),
+      return fill(spot, el('h3', {}, nameOf(first.card) + ' reads one customer'), el('ul', { class: 'rules' }, r.rules.map((x) => el('li', { class: (x.up ? 'up' : 'down') + (x.on ? '' : ' off') }, x.say, el('b', {}, x.on ? (x.w > 0 ? '+' : '−') + Math.abs(x.w).toFixed(1) : '')))), el('div', { class: 'meter' }, el('i', { style: 'width:' + place + '%' })), el('p', { class: 'note' }, 'Likelier to leave than ' + place + ' of every 100'),
         el('p', { class: 'big ' + (right ? 'teal' : 'red') }, 'It says: ' + (r.call ? a.yes : a.no), el('small', {}, ' · what happened: ' + (r.was ? a.yes : a.no) + (right ? ' ✓' : ' ✗'))), el('div', { class: 'row' }, btn('Another customer', () => { sound.play('over'); go(); }))); };
     fill(spot, el('p', { class: 'wait' }, 'Opening the records…')); go();
   };
@@ -40,7 +40,7 @@ export function codexViews({ P, sound }) {
     const tell = () => {
       const n = Math.round(10 ** Number(cases.value) / 100) * 100, m = Number(minutes.value), s = Number(seats.value); $('#c-cases-n', page).textContent = num(n) + ' cases a year'; $('#c-minutes-n', page).textContent = m + (m === 1 ? ' minute' : ' minutes') + ' each by hand'; $('#c-seats-n', page).textContent = s + (s === 1 ? ' seat' : ' seats') + ' of rented AI';
       const c = costCase({ cases: n / 12, minutes: m, tokensIn: 150, tokensOut: 2, ms: 0.1 }, lock), t = teamCase(basis, { cases: Math.max(1, Math.round(n / 12)), minutes: m, seats: s, years: YEARS }); if (!c.ok || !t.ok) return fill(out, el('p', { class: 'red' }, c.why || t.why));
-      const rows = [['Read by hand', c.total.hand, 'foe'], ['Rented AI seats', t.over.rentSeats - t.over.today, 'foe'], ['Rented AI by the call', c.total.rented, 'foe'], ['Your card, on your own machine', c.total.card, 'me']], top = Math.max(...rows.map((r) => r[1]));
+      const rows = [['Read by hand', c.total.hand, 'foe'], ['Rented AI seats', t.over.rentSeats - t.over.today, 'foe'], ['Rented AI by the call', c.total.rented, 'foe'], ['Your own card', c.total.card, 'me']], top = Math.max(...rows.map((r) => r[1]));
       return fill(out, el('ul', { class: 'rows cost' }, rows.map(([label, x, cls]) => el('li', { class: cls }, el('b', {}, label), el('span', { class: 'track' }, el('u', { class: cls, style: 'width:' + Math.max(0.6, (100 * x) / top).toFixed(1) + '%' })), el('span', { class: 'n' }, money(x))))), el('p', { class: 'note' }, YEARS + ' years. Staff time at the National Living Wage. ' + c.used.sources.length + ' sources, checked ' + c.used.sources[0].checked + ': ', [...new Map(c.used.sources.map((q) => [new URL(q.source).host.replace(/^www\./, ''), q.source]))].slice(0, 6).map(([h, u], k) => [k ? ' · ' : '', el('a', { href: u, target: '_blank', rel: 'noopener' }, h)])));
     };
     for (const i of [cases, minutes, seats]) i.oninput = tell; tell();

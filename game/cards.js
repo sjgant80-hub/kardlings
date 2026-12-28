@@ -3,33 +3,38 @@
 //
 // Part of the I/O shell. Every number is a kernel's: a level (src/mind.mjs), a kit (src/campaign.mjs, src/kit.mjs), a
 // fusion (src/breed.mjs), a saved card (src/card.mjs, src/carry.mjs). Every refusal shows the reason the kernel gave.
-import { E, work, play, each, seeds, mine, isMine, homeOf, lifeOf, lineOf, keep, grown, skin, hand, picture, unpack, nextSerial, keepState, homeAt, wear, fielded } from './engine.js';
-import { nameOf, askOf, setOfDomain, serialOf, pts, diff, num, protectedOf, ruleOwn, ASKS } from './words.js';
+import { E, work, play, each, seeds, mine, isMine, homeOf, lifeOf, lineOf, keep, grown, grownFrom, dropSheet, sheetOf, skin, hand, picture, unpack, nextSerial, keepState, homeAt, wear, fielded, mint } from './engine.js';
+import { nameOf, askOf, setOfDomain, serialOf, pts, num, protectedOf, ruleOwn, ASKS } from './words.js';
 import { infos } from './match.js';
-import { el, fill, btn, download, busy } from './dom.js';
+import { el, fill, btn, download, busy, legend } from './dom.js';
 import { verify, facts } from '../src/dossier.mjs';
 import { recipesOf, MARGIN } from '../src/mind.mjs';
 
 const THEMES = ['synthwave-v1', 'blockcraft-v1', 'lcd-v1', 'memphis-v1', 'blueprint-v1'], HANDS = 4, WAVES = 3, KEY = /^[0-9a-f]{64}$/;
 
-export function cardViews({ P, art, sound }) {
+export function cardViews({ P, art, sound, match }) {
   const V = {}, look = { set: 'all', page: 0 }, tall = () => document.body.classList.contains('tall');
   const place = (v) => { const h = homeOf(v); return h ? h.set || 'own' : 'away'; }, wordOf = (k) => (k === 'own' ? 'Your sheets' : k === 'away' ? 'Sheets elsewhere' : askOf(k).name);
-  const on = (h) => ({ ...h, sheet: undefined }), gate = (id) => (infos.get(id) || P.infoOf(id)).gate || 0;
+  const on = (h) => ({ ...h, sheet: undefined }), gate = (id) => (infos.get(id) || P.infoOf(id)).gate || 0, playing = () => match.live && !match.attract;
+  /** a card changed while a match waits: that match goes on with the card it was dealt */
+  const later = (id) => (playing() && match.cards[id] ? '. This match keeps the card it was dealt' : ''), wearing = (id) => ((E.st.loadouts[id] || {}).nodes || []).map((n) => (typeof n === 'string' ? n : n.card)).filter(isMine);
   /** your other cards on the same records as this one */
   const beside = (v) => { const h = homeOf(v), key = h && (h.set || h.own.key); return h ? mine().filter((x) => { const k = homeOf(x); return x.id !== v.id && k && (k.set || k.own.key) === key; }) : []; };
+
+  /** what a level asks of a card of one department, and how many of the drop's searches there ever reached it: said before you press */
+  const odds = (v, home, now) => { const at = home && home.set ? recipesOf(v) : [], kin = at.length === 1 ? [...E.lines.values()].filter((l) => l.domain === at[0].domain) : [], got = kin.filter((l) => l.gate >= now + MARGIN).length; return kin.length ? 'A level needs ' + pts(now + MARGIN) + '. ' + (got ? got + ' of the drop’s ' + kin.length + ' cards in this department have it' : 'None of the drop’s ' + kin.length + ' cards in this department has it: kit it or fuse it') : null; };
 
   // ── the collection ──────────────────────────────────────────────────────────────────────────────────────────────────
   V.cards = async () => {
     const all = mine(), at = new Map(all.map((v) => [v.id, place(v)])), count = {}; for (const k of at.values()) count[k] = (count[k] || 0) + 1; if (!count[look.set]) look.set = 'all';
     if (!all.length) return [P.head('Your cards', 'none yet'), el('div', { class: 'doors three' }, [['Win one', 'Take 1 of 3 after every win', () => P.play()], ['Grow one', 'Your own sheet becomes a card', () => P.show('sheet')], ['Open one', 'A card file or key file you were sent', P.pickFile]].map(([a, b, f]) => el('button', { type: 'button', class: 'door', onclick: f }, el('b', {}, a), el('span', {}, b))))];
-    await P.soon(all.map((v) => v.id)); const PER = tall() ? 6 : 10, list = all.filter((v) => look.set === 'all' || at.get(v.id) === look.set).sort((a, b) => gate(b.id) - gate(a.id)), pages = Math.ceil(list.length / PER); look.page = Math.min(look.page, pages - 1);
+    await P.soon(all.map((v) => v.id)); const PER = tall() ? 6 : 12, list = all.filter((v) => look.set === 'all' || at.get(v.id) === look.set).sort((a, b) => gate(b.id) - gate(a.id)), pages = Math.ceil(list.length / PER); look.page = Math.min(look.page, pages - 1);
     const chip = (k, label, n) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(look.set === k), onclick: () => { look.set = k; look.page = 0; P.again(); } }, label + ' ' + n), flip = (d) => () => { look.page += d; P.again(); };
     return [P.head('Your cards', all.length + ' held · 1,000 in the drop'), Object.keys(count).length > 1 ? el('div', { class: 'chips' }, chip('all', 'All', all.length), Object.keys(count).map((k) => chip(k, wordOf(k), count[k]))) : null,
       el('div', { class: 'tiles' }, list.slice(look.page * PER, (look.page + 1) * PER).map((v) => P.tile(v.id, (E.st.play.pins.includes(v.id) ? '★ ' : '') + (gate(v.id) ? pts(gate(v.id)) : nameOf(v.id)), () => P.show('card', v.id)))),
-      el('div', { class: 'row' }, pages > 1 ? [btn('‹', flip(-1), { disabled: !look.page, 'aria-label': 'Earlier cards' }), el('span', { class: 'n' }, look.page + 1 + ' of ' + pages), btn('›', flip(1), { disabled: look.page === pages - 1, 'aria-label': 'More cards' })] : null, btn('Open a card file', P.pickFile), btn('Save key file', P.saveKey), btn('My key', () => P.show('mykey')))];
+      el('div', { class: 'row' }, pages > 1 ? [btn('‹', flip(-1), { disabled: !look.page, 'aria-label': 'Earlier cards' }), el('span', { class: 'n' }, look.page + 1 + ' of ' + pages), btn('›', flip(1), { disabled: look.page === pages - 1, 'aria-label': 'More cards' })] : null, btn(T.on ? 'Stop training' : 'Train all', train, { 'aria-pressed': String(T.on) }), btn('Open a card', P.pickFile), btn('Save key file', P.saveKey), btn('My key', () => P.show('mykey'))), T.on || T.done ? (T.line = el('p', { class: 'note', role: 'status' }, T.say())) : null];
   };
-  V.cards.wide = true;
+  V.cards.wide = () => mine().length > 4;
   V.mykey = () => [P.head('Your key', 'what others need to give you a card'), el('p', { class: 'code' }, E.me.pub), el('ul', { class: 'facts' }, el('li', {}, 'Made in this browser. It signs every card you make, level or give'), el('li', {}, 'Kept here locked: it can sign, and no page can read it out'), el('li', {}, 'Save the key file to move your cards to another device')),
     el('div', { class: 'row' }, btn('Copy key', async () => { try { await navigator.clipboard.writeText(E.me.pub); P.say('Copied'); } catch { P.say('Select the key and copy it', true); } }, { class: 'go' }), btn('Save key file', P.saveKey), btn('Open a key file', P.pickFile))];
 
@@ -39,13 +44,13 @@ export function cardViews({ P, art, sound }) {
   const law = (rules) => { const hit = [...new Set(rules.map((r) => r.feat && protectedOf(r.feat)).filter(Boolean))]; return hit.length ? el('p', { class: 'law' }, 'Reads ' + hit.join(', ') + ': check you may lawfully use that before it decides about a person (Equality Act 2010)') : null; };
   V.card = async (id) => {
     const c = E.cards.get(id), v = c && c.v, line = lineOf(id); if (!c && !line) return [P.head('No such card'), el('p', {}, 'The drop has no card with that number')];
-    await P.soon([id]); const i = infos.get(id) || P.infoOf(id), yours = isMine(id), home = v ? homeOf(v) : { set: setOfDomain(line.domain) }, kit = (E.st.loadouts[id] || {}).nodes || [], out = el('div', { class: 'out', role: 'status' }), a = home && home.set ? askOf(home.set) : null, f = v ? facts(v) : null, sheet = Boolean(v) && !(home && home.set);
+    await P.soon([id]); const i = infos.get(id) || P.infoOf(id), yours = isMine(id), home = v ? homeOf(v) : { set: setOfDomain(line.domain) }, kit = (E.st.loadouts[id] || {}).nodes || [], chance = !yours ? null : kit.length ? 'Shrink kit: it teaches one small card, kept only if it beats every card in it. Measured, 4 of 20 were' : odds(v, home, i.gate), out = el('div', { class: 'out', role: 'status' }, chance ? el('p', { class: 'note' }, chance) : null), a = home && home.set ? askOf(home.set) : null, f = v ? facts(v) : null, sheet = Boolean(v) && !(home && home.set);
     const note = [i.dept, line ? 'drop ' + serialOf(line.serial) : v ? 'made by ' + (v.maker === E.me.pub ? 'you' : 'key ' + v.maker.slice(0, 8)) : '', f && f.stage ? 'level ' + f.stage : '', kit.length ? 'kit of ' + kit.length : ''].filter(Boolean).join(' · ');
-    const asks = a ? a.ask : home && home.sheet ? home.sheet.title + ': ' + (home.sheet.ask || 'yes or no') : 'grown on a sheet that is not here', pin = E.st.play.pins.includes(id), group = (label, ...kids) => el('div', { class: 'group' }, el('span', {}, label), kids);
-    return [el('div', { class: 'two card' }, face(id), el('div', {}, P.head(i.name, note), el('p', { class: 'big' }, i.gate ? pts(i.gate) : '–', el('small', {}, i.n ? ' on ' + num(i.n) + ' cases it never saw' : home ? ' on cases it never saw' : ' its records are not in this browser')), el('p', { class: 'asks' }, asks), ruleList(i.rules, tall() ? 4 : 6), law(i.rules),
+    const asks = a ? a.ask : home && home.sheet ? home.sheet.title + ': ' + (home.sheet.ask || 'yes or no') : 'Its own sheet is not here: it scores sheets, it cannot fight', pin = E.st.play.pins.includes(id), group = (label, ...kids) => el('div', { class: 'group' }, el('span', {}, label), kids);
+    return [el('div', { class: 'two card' }, face(id), el('div', {}, P.head(i.name, note), el('p', { class: 'big score' }, i.gate ? pts(i.gate) : '–', el('small', {}, i.n ? ' of 100 on ' + num(i.n) + ' cases it never saw. A coin gets 50' : home ? ' of 100 on cases it never saw. A coin gets 50' : ' its records are not in this browser')), el('p', { class: 'asks' }, asks), ruleList(i.rules, tall() ? 4 : 6), legend(a ? a.yes : (home && home.sheet && home.sheet.ask) || 'yes'), law(i.rules),
       yours ? [group('Use', home ? btn('Play it', () => playIt(id), { class: 'go' }) : null, home ? btn(pin ? 'Unpin' : 'Pin to deck', () => { const p = E.st.play; p.pins = pin ? p.pins.filter((x) => x !== id) : [...p.pins, id].slice(-5); keepState(); P.prepare(); P.again(id); }) : null, sheet ? btn('Score a sheet', () => P.show('score', id)) : null, home && home.set ? btn('Duel', () => P.show('duel', id)) : null, home && home.set ? btn('Ask it', () => P.show('ask', id)) : null),
-        home ? group('Forge', btn('Level up', () => levelUp(id, out)), btn(kit.length ? 'Take kit off' : 'Kit it', () => (kit.length ? unkit(id) : kitUp(id, out))), btn('Fuse', () => P.show('fuse', id)), btn('New skin', () => reskin(id))) : null,
-        group('Share', btn('Save card', () => saveCard(id, false)), sheet && home ? btn('Save with its rows', () => saveCard(id, true)) : null, btn('Give', () => P.show('give', id)), btn('Make it a hero', () => P.show('hero', id)))]
+        home ? group('Forge', btn('Level up', () => levelUp(id, out)), btn(kit.length ? 'Take kit off' : 'Kit it', () => (kit.length ? unkit(id) : kitUp(id, out))), kit.length ? btn('Shrink kit', () => shrinkKit(id, out)) : null, btn('Fuse', () => P.show('fuse', id)), btn('New skin', () => reskin(id))) : null,
+        group('Share', btn('Save card', () => saveCard(id, false)), sheet && home ? btn('Save with its rows', () => saveCard(id, true)) : null, sheet && home ? btn('Forget its rows', () => P.show('forget', id)) : null, btn('Give', () => P.show('give', id)), btn('Make it a hero', () => P.show('hero', id)))]
         : el('p', { class: 'note' }, 'In the drop. Win on ' + askOf(home.set).name + ' and it may be one of the three you choose from'), out))];
   };
   V.card.wide = true;
@@ -55,31 +60,57 @@ export function cardViews({ P, art, sound }) {
 
   // ── the forge ───────────────────────────────────────────────────────────────────────────────────────────────────────
   const failed = (out, ...kids) => { sound.play('no'); fill(out, el('p', { class: 'red' }, ...kids)); };
-  /** searches from new seeds, four at a time, until one beats the mind it would replace by 0.2, or twelve are done */
+  /** searches from new seeds, four at a time, until one beats the mind it would replace by 0.2, or that many waves are done */
+  async function seek(id, waves, hear = () => {}) {
+    const { v } = E.cards.get(id), home = homeOf(v), all = recipesOf(v), t = (E.st.tries ||= {}), press = t[id] || 0, { domain } = all[press % all.length], head = id + '/' + domain, s = { domain, best: null, top: 0, need: 0, done: 0, why: '' }; t[id] = press + 1;
+    const heard = (r) => { s.done++; const m = r.ok ? null : /found ([\d.]+).*mind’s ([\d.]+)/.exec(r.why || ''); if (r.ok) { if (!s.best || r.after > s.best.after) s.best = r; } else if (m) { s.top = Math.max(s.top, Math.round(m[1] * 1e6)); s.need = Math.round(m[2] * 1e6) + MARGIN; } else s.why = r.why; hear(s); };
+    for (let wave = 0; wave < waves && !s.best && !s.why; wave++) { const from = t[head] || 0, list = seeds('kardlings/level/' + head, from + HANDS).slice(from); t[head] = from + HANDS; keepState(); await Promise.all(each('level', list.map((seed) => ({ ...on(home), cards: [lifeOf(id)], domain, seed }))).map((q) => q.then(heard))); }
+    return s;
+  }
   async function levelUp(id, out) {
-    const { v } = E.cards.get(id), home = homeOf(v), was = gate(id), all = recipesOf(v), t = (E.st.tries ||= {}), press = t[id] || 0, { domain } = all[press % all.length], head = id + '/' + domain, note = el('p', { class: 'wait' }, 'Searching for a better mind'); t[id] = press + 1; fill(out, note); let best = null, top = 0, need = 0, done = 0, why = '';
-    const heard = (r) => { done++; const m = r.ok ? null : /found ([\d.]+).*mind’s ([\d.]+)/.exec(r.why || ''); if (r.ok) { if (!best || r.after > best.after) best = r; } else if (m) { top = Math.max(top, Math.round(m[1] * 1e6)); need = Math.round(m[2] * 1e6) + MARGIN; } else why = r.why; fill(note, 'Search ' + done + ' of ' + HANDS * WAVES + (need ? ' · best ' + pts(best ? best.after : top) + ' · a level needs ' + pts(need) : '')); };
-    for (let wave = 0; wave < WAVES && !best && !why; wave++) { const from = t[head] || 0, list = seeds('kardlings/level/' + head, from + HANDS).slice(from); t[head] = from + HANDS; keepState(); await Promise.all(each('level', list.map((seed) => ({ ...on(home), cards: [lifeOf(id)], domain, seed }))).map((q) => q.then(heard))); }
-    if (!best) { if (why) return failed(out, why); const kin = [...E.lines.values()].filter((l) => l.domain === domain), there = kin.filter((l) => l.gate >= need).length; return failed(out, 'Best of ' + done + ': ' + pts(top) + '. A level needs ' + pts(need) + (kin.length && !there ? ': none of the drop’s ' + kin.length + ' searches here ever got there. Kit it or fuse it instead' : (kin.length ? ': ' + there + ' of the drop’s ' + kin.length + ' searches here got there' : '') + '. Press again, the next start elsewhere')); }
-    const r = await grown(id, best.receipt); if (!r.ok) return failed(out, r.why); await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled: ' + pts(was) + ' → ' + pts(gate(id)) + ', on search ' + done); P.prepare(); if (P.open === 'card') P.again(id);
+    const was = gate(id), note = el('p', { class: 'wait' }, 'Searching for a better mind'); fill(out, note);
+    const { best, top, need, done, why, domain } = await seek(id, WAVES, (s) => fill(note, 'Search ' + s.done + ' of ' + HANDS * WAVES + (s.need ? ' · best ' + pts(s.best ? s.best.after : s.top) + ' · a level needs ' + pts(s.need) : '')));
+    if (!best) { if (why) return failed(out, why); const kin = [...E.lines.values()].filter((l) => l.domain === domain), there = kin.filter((l) => l.gate >= need).length; return failed(out, 'Best of ' + done + ': ' + pts(top) + '. A level needs ' + pts(need) + (kin.length && !there ? ', and none of the drop’s ' + kin.length + ' cards in this department has it. Kit it or fuse it instead' : (kin.length ? ', and ' + there + ' of the drop’s ' + kin.length + ' cards in this department have it' : '') + '. Press again: the next search starts somewhere else')); }
+    const r = await grown(id, best.receipt); if (!r.ok) return failed(out, r.why); await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled: ' + pts(was) + ' → ' + pts(gate(id)) + ', on search ' + done + later(id)); P.prepare(); if (P.open === 'card') P.again(id);
+  }
+  /** training: every card you hold searches for a level, one after another, for as long as you leave it on. It stands still while you play */
+  const T = { on: false, done: 0, levels: 0, at: '', line: null, say: () => (T.on ? 'Training ' + T.at + ' · ' : 'Trained · ') + num(T.done) + ' searches · ' + T.levels + (T.levels === 1 ? ' level' : ' levels') + ' gained' + (T.on ? (playing() ? ' · waits while you play' : ' · leave this open, all night if you like') : '') };
+  P.training = () => (T.on ? 'training · ' + T.levels + (T.levels === 1 ? ' level' : ' levels') + ' gained' : '');
+  async function train() {
+    if (T.on) { T.on = false; return P.again(); } Object.assign(T, { on: true, done: 0, levels: 0, at: 'your cards' }); P.again(); const told = () => { if (T.line && T.line.isConnected) T.line.textContent = T.say(); };
+    while (T.on) {
+      let ran = 0;
+      for (const { id } of mine().filter((v) => homeOf(v))) {
+        while (T.on && playing()) await new Promise((go) => { setTimeout(go, 600); }); if (!T.on) break; if (!isMine(id)) continue; T.at = nameOf(id); told();
+        const s = await seek(id, 1); T.done += s.done; if (s.why) { told(); continue; } ran++; if (s.best && isMine(id)) { const r = await grown(id, s.best.receipt); if (r.ok) { T.levels++; await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled in training: ' + pts(s.best.before) + ' → ' + pts(s.best.after) + later(id)); if (!playing()) P.prepare(); if (P.open === 'cards') P.again(); } } told();
+      }
+      if (!ran && T.on && !playing()) { T.on = false; P.say('Nothing here can train: no card of yours has its records in this browser', true); if (P.open === 'cards') P.again(); }
+    }
+    return null;
+  }
+  /** the kit teaches one small card everything it knows; what the search finds is yours only if it beats every card in the kit */
+  async function shrinkKit(id, out) {
+    const home = homeOf(E.cards.get(id).v), team = [id, ...wearing(id)], t = (E.st.tries ||= {}), key = 'shrink/' + [...team].sort().join('/'), k = t[key] || 0, r = await busy(out, 'The kit teaches, a search learns: try ' + (k + 1), work('shrink', { ...on(home), cards: team.map(lifeOf), keys: E.me, k })); if (!r.ok) return failed(out, r.why); t[key] = k + 1; keepState(); const s = r.shrink;
+    if (!r.genome) return failed(out, 'Not kept: the small card scores ' + pts(s.gate) + '. The best card in the kit scores ' + pts(s.best) + ', and it must beat that by 0.2. Press again for another search');
+    const c = await mint(r.genome.name, r.genome.organs[0]); if (!c.ok) return failed(out, c.why); if (home.own) homeAt(c.id, home.own.key); await changed(c.id); sound.play('combo', 40000); P.say(nameOf(c.id) + ' learned from the kit: ' + pts(s.gate) + ', over the ' + pts(s.best) + ' of its best teacher'); P.prepare(); return P.show('card', c.id);
   }
   /** your cards that lift this one most, each tried and measured, then signed on */
   async function kitUp(id, out) {
     const { v } = E.cards.get(id), others = beside(v).filter((x) => x.genome.organs.length === 1).sort((a, b) => gate(b.id) - gate(a.id)).slice(0, 12), was = gate(id); if (!others.length) return failed(out, 'A kit is your other cards of the same records. You hold none yet');
     const home = on(homeOf(v)), k = await busy(out, 'Trying ' + others.length + ' of your cards with it', work('kitFor', { ...home, cards: [lifeOf(id), ...others.map((x) => lifeOf(x.id))] })); if (!k.ok) return failed(out, k.why); if (!k.steps.length) return failed(out, 'None of your ' + others.length + ' other cards here makes it stronger');
-    const s = await wear(id, k.nodes, (E.st.loadouts[id] || {}).tools); if (!s.ok) return failed(out, s.why); await changed(id); sound.play('combo', k.gate - k.alone); P.say('Kitted with ' + k.nodes.map(nameOf).join(' and ') + ': ' + pts(was) + ' → ' + pts(gate(id))); P.prepare(); if (P.open === 'card') P.again(id);
+    const s = await wear(id, k.nodes, (E.st.loadouts[id] || {}).tools); if (!s.ok) return failed(out, s.why); await changed(id); sound.play('combo', k.gate - k.alone); P.say('Kitted with ' + k.nodes.map(nameOf).join(' and ') + ': ' + pts(was) + ' → ' + pts(gate(id)) + later(id)); P.prepare(); if (P.open === 'card') P.again(id);
   }
   async function unkit(id) { await wear(id, [], E.st.loadouts[id].tools); await changed(id); P.prepare(); P.again(id); }
   async function reskin(id) { const { v } = E.cards.get(id), r = await skin(id, THEMES[(THEMES.indexOf(v.theme) + 1) % THEMES.length]); if (!r.ok) return P.say(r.why, true); art.fresh(id); sound.play('over'); P.again(id); }
   V.fuse = async (id) => {
-    if (!E.cards.has(id)) return V.cards(); const { v } = E.cards.get(id), others = beside(v); await P.soon(others.map((x) => x.id)); others.sort((a, b) => gate(b.id) - gate(a.id)); const i = infos.get(id) || P.infoOf(id), out = el('div', { class: 'out', role: 'status' });
+    if (!E.cards.has(id)) return V.cards(); const { v } = E.cards.get(id), others = beside(v); await P.soon(others.map((x) => x.id)); const here = recipesOf(v).map((r) => r.domain), far = (x) => Number(recipesOf(x).some((r) => !here.includes(r.domain))); others.sort((a, b) => far(b) - far(a) || gate(b.id) - gate(a.id)); const i = infos.get(id) || P.infoOf(id), out = el('div', { class: 'out', role: 'status' });
     if (!others.length) return [P.head('Fuse ' + i.name), el('p', {}, 'Fusing takes two cards of the same records. You hold one here'), el('div', { class: 'row' }, btn('Win another', () => playIt(id), { class: 'go' }), btn('Back', () => P.show('card', id)))];
     const go = async (other) => {
       const name = ('fused-' + nameOf(id) + '-' + nameOf(other)).toLowerCase().slice(0, 32), r = await busy(out, 'Crossing ' + i.name + ' with ' + nameOf(other) + ', up to 12 tries', work('fuse', { ...on(homeOf(v)), cards: [lifeOf(id), lifeOf(other)], keys: E.me, serial: nextSerial(), name }));
       if (!r.ok) return failed(out, r.why); E.st.births[r.born ? 'kept' : 'refused']++; keepState(); if (!r.born) return failed(out, 'No card: after ' + (r.tries || 12) + ' tries none beat both parents (' + r.parents.map(pts).join(' and ') + ')');
       const k = await keep(r.dossier); if (!k.ok) return failed(out, k.why); const h = homeOf(v); if (h.own) homeAt(k.id, h.own.key); await changed(k.id); sound.play('combo', 40000); P.say(nameOf(k.id) + ' beats both parents: ' + pts(r.gate) + ' over ' + r.parents.map(pts).join(' and ')); P.prepare(); P.show('card', k.id);
     };
-    return [P.head('Fuse ' + i.name + ' with', 'kept only if it beats both'), el('div', { class: 'tiles' }, others.slice(0, tall() ? 6 : 10).map((x) => P.tile(x.id, infos.get(x.id).dept + ' ' + pts(gate(x.id)), () => go(x.id)))), out, el('div', { class: 'row' }, btn('Back', () => P.show('card', id)))];
+    return [P.head('Fuse ' + i.name + ' with', 'kept only if it beats both'), el('div', { class: 'tiles' }, others.slice(0, tall() ? 6 : 12).map((x) => P.tile(x.id, infos.get(x.id).dept + ' ' + pts(gate(x.id)), () => go(x.id)))), homeOf(v).set ? el('p', { class: 'note' }, 'On sealed rows, fused with another department 40 of 40 beat both parents. With its own, 12 of 26') : null, out, el('div', { class: 'row' }, btn('Back', () => P.show('card', id)))];
   };
   V.fuse.wide = true;
 
@@ -88,6 +119,13 @@ export function cardViews({ P, art, sound }) {
     const r = await picture(id, rows); if (!r.ok) return P.say(r.why, true); download(r.png, 'kardling-' + nameOf(id).toLowerCase() + '-' + id.slice(0, 6) + (rows ? '-with-rows' : '') + '.png', 'image/png'); const { v } = E.cards.get(id), h = homeOf(v);
     P.say(h && h.set ? 'Saved. The same mind regrows from this picture anywhere, offline' : rows ? 'Saved with its rows: whoever has the file has them, and can play and measure it' : 'Saved: its mind travels, not one row does. Anyone can score a sheet with it');
   }
+  /** the rows leave this browser; the cards grown on them stay, and still score sheets */
+  V.forget = (id) => {
+    const h = homeOf(E.cards.get(id).v); if (!h || !h.own) return V.card(id); const { key } = h.own, s = sheetOf(key), list = grownFrom(key), rows = num(s.text.split('\n').length - 1), out = el('div', { class: 'out', role: 'status' });
+    const go = async () => { const r = await busy(out, 'Writing each card’s note, then forgetting', dropSheet(key)); if (!r.ok) return failed(out, r.why); await Promise.all(list.map((v) => changed(v.id))); P.say('The ' + rows + ' rows of ' + s.title + ' are gone from this browser'); P.prepare(); return P.show('card', id); };
+    return [P.head('Forget the ' + rows + ' rows of ' + s.title + '?', 'this cannot be undone here'), el('ul', { class: 'facts' }, el('li', {}, (list.length > 1 ? list.length + ' cards stay' : nameOf(id) + ' stays') + ' and can still score sheets and be saved'), el('li', {}, 'Without the rows it cannot be played, levelled, kitted or fused here'), el('li', {}, 'Save it with its rows first, and that picture brings them back')),
+      el('div', { class: 'row' }, btn('Keep them', () => P.show('card', id), { class: 'go' }), btn('Save with its rows', () => saveCard(id, true)), btn('Forget them', go, { class: 'bad' })), out];
+  };
   V.give = (id) => {
     const input = el('input', { type: 'text', class: 'in', placeholder: 'their key: 64 letters and digits', 'aria-label': 'The key of who you give it to', maxlength: '70', spellcheck: 'false', autocomplete: 'off' }), out = el('div', { class: 'out', role: 'status' });
     const go = async () => { const to = input.value.trim().toLowerCase(); if (!KEY.test(to)) return failed(out, 'A key is 64 letters and digits. They find theirs under Cards, My key'); if (to === E.me.pub) return failed(out, 'That is your own key'); const h = homeOf(E.cards.get(id).v), rows = Boolean(h && h.own) && check.checked, sent = await picture(id, rows); if (!sent.ok) return failed(out, sent.why); const r = await hand(id, to); if (!r.ok) return failed(out, r.why); const p = await picture(id, rows); if (!p.ok) return failed(out, p.why); download(p.png, 'kardling-' + nameOf(id).toLowerCase() + '-for-' + to.slice(0, 8) + '.png', 'image/png'); E.st.play.pins = E.st.play.pins.filter((x) => x !== id); keepState(); P.prepare(); P.say(nameOf(id) + ' is theirs. Send them the picture'); P.show('cards'); };

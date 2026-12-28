@@ -1,45 +1,53 @@
-THE DIGI CARD — credits and provenance
+KARDLINGS — credits and provenance
 
-The dossier, card codec, registry, data, mind, breeding, mesh, claim gate, drop and cost kernels, the organs and their
-tools, and the live page are original to this build and MIT licensed. Built by Kar (the estate's resident builder) and
-Claude together, for Simon.
+Powered by the Konomi architecture, created by Thomas Frumkin.
+DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.
 
-Powered by the Konomi architecture, created by THOMAS FRUMKIN. The konomi-family tag and the idea of a compressed genome
-grown on a device's own data are his; used with his permission.
+The konomi-family tag, and the idea of a compressed genome grown on a device's own data, are Thomas Frumkin's; used with his
+permission.
 
-Draws on the Guided Entropy Principle (GEP) of Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC
-(New Caney, Texas), published as Open Defensive Prior Art (Creative Commons). The DIGI Card is the estate's own build; these
-are the ideas of his it draws on:
-  - Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "From GEP Stabilization to Dual-Map Ethical
-    Reasoning: A derivation of positive ethical evidence, negative ethical evidence, and non-legal moral reasoning," Derivation
-    v0.2. A stable system can stabilize a wrong reference: so every mind is proved on cases it never grew on, every level is
-    checked again on cases it never saw, every claim is a receipt that can say no, and one claim that does not hold blocks a post.
-  - Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "The Laws of Entropy-Time: Rewriting
-    Thermodynamics with the Guided Entropy Principle," February 2026. Every claim marked derived or predictive, each with the
-    test that could fail it: the organs' sealed properties and predictions.
-  - Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "Dream State Architecture: GEP-Guided Memory
-    Consolidation and Entropy Regulation in Artificial Consciousness Systems," 2025. Work done while you are away stays inert
-    until a wake review validates it: "Work overnight" keeps a level only once it has re-run.
-  - Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "NEXUS — Distributed Synthetic Intelligence:
-    Architecture, Ethics, and the GEP-Native Mind," 2026. Intelligence distributed across specialist organs: the mesh of owned
-    DIGIs, each department's records kept with their owner.
+Four of Gary W. Floyd's papers stand behind the rules here, published as Open Defensive Prior Art (Creative Commons). What
+each one gave this build:
+  - "From GEP Stabilization to Dual-Map Ethical Reasoning: A derivation of positive ethical evidence, negative ethical
+    evidence, and non-legal moral reasoning," Derivation v0.2. A stable system can stabilize a wrong reference: so every mind
+    is proved on cases it never grew on, every level is checked again on cases it never saw, every claim is a receipt that can
+    say no, and one claim that does not hold blocks a post.
+  - "The Laws of Entropy-Time: Rewriting Thermodynamics with the Guided Entropy Principle," February 2026. Every claim marked
+    derived or predictive, each with the test that could fail it: the organs' sealed properties and predictions.
+  - "Dream State Architecture: GEP-Guided Memory Consolidation and Entropy Regulation in Artificial Consciousness Systems,"
+    2025. Work done while you are away stays inert until a wake review validates it: a level grown overnight is kept only once
+    it has re-run.
+  - "NEXUS — Distributed Synthetic Intelligence: Architecture, Ethics, and the GEP-Native Mind," 2026. Intelligence
+    distributed across specialist organs: cards of one business that answer together, each department's records kept with
+    their owner.
 
-Vendored, byte-identical to their sources at pinned commits (vendor/SOURCES.json; tools/vendor-check.mjs checks every byte):
-  - vendor/dex-frontier — sjgant80-hub/dex-frontier: departments (silos, fresh, fresh2), coupling (compose), statistics,
-    selection; and within it, as dex-frontier vendors them, living-seed's genome, germination, gate and PNG primitives
-    (sjgant80-hub/living-seed), seed-library's ribosome (sjgant80-hub), and Ed25519 keys over WebCrypto.
-  - vendor/pixelwhisperer — PixelWhisperer Kards (sjgant80-hub/pixelwhisperer): the integer-only pixel-art engine that
-    draws every card's face, built by Kar.
-  - .witness/witness.mjs and witness-all.mjs — the witness mutation gate and its harness, as dex-frontier vendors them.
+The game, its rule files, the eighteen organs and their tools are original to this build and MIT licensed. Built by Kar and
+Claude together, for Simon Gant.
+
+Code of the same house, each part from one commit and byte for byte its source (vendor/SOURCES.json names every file;
+tools/vendor-check.mjs compares every byte):
+  - vendor/dex-frontier — sjgant80-hub/dex-frontier: departments, coupling, statistics and selection; and within it, as
+    dex-frontier vendors them, living-seed's genome, germination and gate, seed-library's reader, and Ed25519 keys over WebCrypto.
+  - vendor/pixelwhisperer — sjgant80-hub/pixelwhisperer: the integer-only engine that draws every face, back, boss and sigil.
+  - vendor/fall-os — sjgant80-hub/fall-os: the hero's signed pass, its memory and its budget.
+  - vendor/kar-foldcycle — sjgant80-hub/kar-foldcycle: what a memory keeps when it is folded.
+  - vendor/fall-kit — sjgant80-hub/fall-kit: the socket, and its dated record of a hundred tools.
+  - vendor/mint-an-app — sjgant80-hub/mint-an-app: the records of the apps a hero can carry.
+  - vendor/kcc-mesh — sjgant80-hub/kcc-mesh: the contribution ledger's code.
+  - vendor/sovereign-enterprise — sjgant80-hub/sovereign-enterprise: the sourced, dated figures behind the business case.
+  - vendor/fallkard-forge — sjgant80-hub/fallkard-forge (MIT): how a picture carries a payload beside its pixels.
+  - vendor/seed-laptop — sjgant80-hub/seed-laptop (MIT): opening the zip and the XML inside an Excel file.
+  - vendor/house — sjgant80-hub/house-standard: the colours and the type. Its three typefaces are Fraunces, Hanken Grotesk and
+    JetBrains Mono, each under the SIL Open Font License 1.1 (the licence stands beside each font).
+  - .witness — sjgant80-hub/witness v0.6: the mutation gate.
+The three rungs a device stands on (a laptop, a phone, a node) are konomi-mesh's idea; the code that uses them is this build's.
 
 Data (full citations, licences and SHA-256s in data/SOURCES.json):
   - IBM Telco Customer Churn sample (Apache-2.0).
   - UCI Machine Learning Repository, CC BY 4.0: Online Shoppers Purchasing Intention (Sakar & Kastro 2018), Bank Marketing
     (Moro, Cortez & Rita 2014), Adult (Becker & Kohavi 1996), Diabetes 130-US Hospitals 1999-2008 (Strack et al. 2014),
     Default of Credit Card Clients (Yeh & Lien 2009).
-  - Prices for the cost case: data/prices.lock.json, copied from the estate's price registry (sjgant80-hub/fallstack),
-    each entry with its public source and the date it was checked.
+  - Prices for the cost case: data/prices.lock.json, copied from the house's price registry (sjgant80-hub/fallstack), each
+    entry with its public source and the date it was checked.
 
-Supplier: AI Native Solutions (https://www.ai-nativesolutions.com). Support is agreed per deployment.
-
-Draws on Distributed Synthetic Intelligence (DSI): Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "NEXUS — Distributed Synthetic Intelligence: Architecture, Ethics, and the GEP-Native Mind," 2026. Open Defensive Prior Art (Creative Commons).
+Supplier: AI-Native Solutions (https://www.ai-nativesolutions.com). Support is agreed per deployment.

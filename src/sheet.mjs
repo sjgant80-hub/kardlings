@@ -17,18 +17,23 @@
 //
 // The column to predict is guessed (a yes/no column by its name, or the last one; failing that, whether the last number
 // is in its top half) and can always be changed. The same plan reads new rows later, so a card grown on last year's file
-// scores this year's: every row gets its rank among the cases the card was judged on, and the call its mind makes.
+// scores this year's: every row gets its rank among the cases the card was judged on, the call its mind makes, and the
+// rules it met, for and against. Each cell written here starts with a word of ours, so none can open as a formula.
 //
 // Pure and total: text in, text out, refusals in plain words. Nothing here can send a row anywhere.
 import { auc, splitRows, MAXFEATS } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
 import { FRESH_SPLIT } from '../vendor/dex-frontier/src/fresh.mjs';
 import { dice, shuffled } from './lane.mjs';
-import { answer } from './mind.mjs';
+import { answer, seedsFor } from './mind.mjs';
 
 export const FEW = 8;               // a column of words may take this many values
 export const TELL = 0.995;          // a column that alone orders the cases this well gives the answer away
 export const OUTCOME = 'outcome';   // what the predicted column is called in the ground
 export const MOST = 8000;           // the most rows a card grows on and is judged on; a longer sheet is dealt this many at random
+/** the searches a card grows from, each [minds, the ones kept, generations]: quick ones first, so there is a number to look at */
+export const ROUNDS = Object.freeze([[16, 4, 8], [16, 4, 8], [16, 4, 8], [24, 6, 12], [24, 6, 12], [32, 8, 24], [32, 8, 24], [40, 8, 30]]);
+/** the same searches for one sheet and one question, with their seeds: the same rows always grow the same card */
+export const searchesOf = (ground) => { const seeds = seedsFor('kardlings/sheet/' + ground, ROUNDS.length); return ROUNDS.map(([population, elites, generations], n) => ({ seed: seeds[n], grow: { population, elites, generations } })); };
 const no = (why) => ({ ok: false, why });
 const QUOTE = '\x22', DAY = 86400000;
 const YES = /^(1|y|yes|true|t|churn(ed)?|left|won|bought|converted|default(ed)?|late|cancell?ed|fraud|returned|renewed|accepted|approved)$/i;
@@ -158,16 +163,23 @@ export function tableOf(plan, head, rows) {
 
 const quoted = (c) => (/[,\x22\n]/.test(c) ? QUOTE + c.replaceAll(QUOTE, QUOTE + QUOTE) + QUOTE : c);
 
+const plain = (r) => r.feat + ' ' + r.op + ' ' + r.v;
+/** the rules of one sign that a row met, in words, the strongest first (a sheet's mind has one department: one scale) */
+const side = (met, sign, word, say) => { const found = met.filter((r) => Math.sign(r.w) === sign).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)).map((r) => say(r)).filter(Boolean); return found.length ? word + found.join(', ') : null; };
+const whyOf = (met, say) => [side(met, 1, 'for: ', say), side(met, -1, 'against: ', say)].filter(Boolean).join('. ') || 'it meets none of the rules';
+
 /**
  * Score new rows with a grown mind. judged — the scores its mind gave the cases it was judged on; a row's rank is the
- * share of those it scores above. → { ok, csv, rows: [{ rank, call }], yes } | a refusal naming what is missing
+ * share of those it scores above. say — a rule in words, or nothing for one that says nothing.
+ * → { ok, csv, rows: [{ rank, call, why }], yes } | a refusal naming what is missing
  */
-export function scoreSheet(plan, mind, judged, head, rows) {
+export function scoreSheet(plan, mind, judged, head, rows, say) {
   const missing = plan.measures.filter((m) => !head.includes(m.from)).map((m) => m.from);
   if (missing.length) return no('this sheet has no column called ' + [...new Set(missing)].join(', '));
-  const got = rows.map((r) => { const a = answer(mind, caseOf(plan, head, r)); return { rank: Math.round((100 * judged.filter((s) => s < a.score).length) / judged.length), call: a.label ? 'yes' : 'no' }; });
-  const title = [...head, 'kardling rank', sayQuestion(plan.question) + '?'].map(quoted).join(',');
-  return { ok: true, rows: got, yes: got.filter((x) => x.call === 'yes').length, csv: [title, ...rows.map((r, k) => [...r.map(quoted), got[k].rank, got[k].call].join(','))].join('\n') + '\n' };
+  const words = typeof say === 'function' ? say : plain;
+  const got = rows.map((r) => { const a = answer(mind, caseOf(plan, head, r)); return { rank: Math.round((100 * judged.filter((s) => s < a.score).length) / judged.length), call: a.label ? 'yes' : 'no', why: whyOf(a.fired, words) }; });
+  const title = [...head, 'kardling rank', 'kardling says ' + sayQuestion(plan.question), 'kardling why'].map(quoted).join(',');
+  return { ok: true, rows: got, yes: got.filter((x) => x.call === 'yes').length, csv: [title, ...rows.map((r, k) => [...r.map(quoted), got[k].rank, got[k].call, quoted(got[k].why)].join(','))].join('\n') + '\n' };
 }
 
-export default { FEW, TELL, OUTCOME, MOST, readSheet, numberIn, dayIn, kindOf, questionsOf, isYes, sayQuestion, drawRows, growOn, planOf, caseOf, tableOf, scoreSheet };
+export default { FEW, TELL, OUTCOME, MOST, ROUNDS, searchesOf, readSheet, numberIn, dayIn, kindOf, questionsOf, isYes, sayQuestion, drawRows, growOn, planOf, caseOf, tableOf, scoreSheet };

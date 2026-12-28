@@ -3,7 +3,7 @@
 //
 // The I/O shell (a canvas, a clock, a pointer), so not mutation-gated; tools/play-check.mjs plays it in Chrome.
 import { pace, PACE } from '../src/ladder.mjs';
-import { E, boot, play, machine } from './engine.js';
+import { E, boot, play, work, machine } from './engine.js';
 import { createScene } from './scene.js';
 import { createGL } from './gl.js';
 import { createC2D } from './c2d.js';
@@ -12,7 +12,7 @@ import { createSound } from './sound.js';
 import { createMatch, infos } from './match.js';
 import { createPanels } from './panels.js';
 import { nameOf, deptOf, ruleOf } from './words.js';
-import { $ } from './dom.js';
+import { $, sureTaps } from './dom.js';
 
 const ask = new URLSearchParams(location.search), body = document.body, root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || ask.has('calm');
@@ -22,7 +22,7 @@ const sound = createSound();
 let glass = null, stage = null;
 function plain() { const c = $('#crystal'), n = c.cloneNode(); c.replaceWith(n); glass = createC2D(n); }
 function glaze() {
-  if (!ask.has('canvas')) { try { glass = createGL($('#crystal')); } catch (e) { game.why = String(e.message || e); } }
+  if (!ask.has('canvas')) { try { glass = createGL($('#crystal'), (m) => work('letters', m)); } catch (e) { game.why = String(e.message || e); } }
   if (!glass) plain(); hands();
 }
 function hands() { stage = $('#crystal'); game.glass = glass; hold(stage); rung = null; size(); }
@@ -38,7 +38,7 @@ window.kardlings = game;                                          // for the con
 let tempo = PACE, rung = null, lit = 0;
 function size() {
   const w = innerWidth, h = innerHeight; rung = machine(!glass || glass.kind === 'webgl2'); if (glass) glass.resize(w, h, rung.dots, tempo.sharp); scene.resize(w, h);
-  root.style.setProperty('--u', scene.L.u.toFixed(4)); body.classList.toggle('tall', scene.L.tall); match.hud();
+  root.style.setProperty('--u', scene.L.u.toFixed(4)); const turned = body.classList.contains('tall') !== scene.L.tall; body.classList.toggle('tall', scene.L.tall); match.hud(); match.sized(); if (turned) panels.turned();
 }
 addEventListener('resize', size);
 /** the first seconds, a hidden tab and a held one say nothing about the graphics card */
@@ -108,6 +108,7 @@ addEventListener('keydown', (e) => {
   if (scene.phase === 'keep') { if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]); else if (k === 'e') $('#keep').click(); return; }
   if (k === 'e') match.end(); else if (k === 'h') { match.opts.teach = true; match.hint(); } else if (match.held && /^[1-3]$/.test(k)) match.toLane(+k - 1); else if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]);
 });
+sureTaps();
 $('#end').addEventListener('click', () => match.end());
 $('#keep').addEventListener('click', () => match.keep([...scene.swap]));
 
@@ -117,7 +118,7 @@ const painted = Promise.race([new Promise((go) => { requestAnimationFrame(() => 
 const fonts = Promise.all(['700 62px "JetBrains Mono"', '600 14px "JetBrains Mono"', '700 29px "Hanken Grotesk"', '500 19px "Hanken Grotesk"', 'italic 500 60px "Fraunces"'].map((f) => document.fonts.load(f))).catch(() => {});
 game.ready = (async () => {
   play('warm', { set: 'telco' }); const opened = boot(); size();                    // the records and the state load while the title paints
-  await painted; glaze(); requestAnimationFrame(frame); Promise.race([fonts, wait(1500)]).then(() => { glass.letters(); art.freshAll(); });
+  await painted; glaze(); sound.open(); requestAnimationFrame(frame); Promise.race([fonts, wait(1500)]).then(() => { glass.letters(); art.freshAll(); });
   await opened; sound.set(E.st.play.sound); panels.ready(); game.times.ready = performance.now(); body.classList.add('open');
   if (window.early) { panels.play(); body.classList.remove('early'); $('#play').textContent = 'PLAY'; return true; }                                  // PLAY was pressed before the game was here
   panels.prepare(); if (!(await panels.link(location.hash))) attract();

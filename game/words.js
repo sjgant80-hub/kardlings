@@ -35,7 +35,7 @@ const short = (n) => { const x = Number(n); return Math.abs(x) >= 100 ? num(Math
 const PLAIN = [[/^no pays /, 'does not pay '], [/^no (born|on) /, 'not $1 '], [/^no a change/, 'no change'], [/^weekend$/, 'a weekend'], [/^no weekend$/, 'a weekday'], [/ \((?:the middle|999|-1 paid)[^)]*\)/, ''], [/ (?:a share )?from 0 to 1$/, ''], [/ (?:a code|an index|a quarterly rate)$/, ''], [/the last contact of a previous campaign/, 'the last campaign'], [/^internet service is/, 'internet is']];
 const plainly = (s) => PLAIN.reduce((t, [a, b]) => t.replace(a, b), s).replace(/^(.*?)( [≤>] -?[\d,.]+) (.+)$/, (all, what, n, unit) => (unit === 'years' || what.includes(unit.split(' ').pop()) ? what + n : all));
 /** a cut outside every value its column can hold never changes a score: it is armour, and it is called that */
-const SPARE = 'spare rule: ';
+export const SPARE = 'spare rule: ';
 function sideOf(rule, voc) {
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k), c = voc && own(voc.columns, rule.feat) ? voc.columns[rule.feat] : null, g = voc && !c ? Object.values(voc.groups || {}).find((x) => own(x.members, rule.feat)) : null;
   if (!c && !g) return null; const at = g || c.kind === 'flag' || c.kind === 'tri' ? [0, 1] : c.kind === 'levels' ? Object.values(c.levels) : null; if (!at) return null;
@@ -58,6 +58,15 @@ export function ruleOwn(rule, plan) {
 }
 
 /** a column that stands for something the Equality Act 2010 protects, or null: said on every card that reads one */
-const KEPT = { gender: 'sex', female: 'sex', male: 'sex', SeniorCitizen: 'age', age: 'age', married: 'marriage', single: 'marriage', Partner: 'marriage', usBorn: 'race' };
-export const protectedOf = (feat) => KEPT[feat] || (/^race_/.test(feat) ? 'race' : /^(marital_|rel_)/.test(feat) ? 'marriage' : null)
-  || (/\b(gender|sex)\b/i.test(feat) ? 'sex' : /\bage\b|birth/i.test(feat) ? 'age' : /\b(race|ethnic\w*|nationality)\b/i.test(feat) ? 'race' : /\breligio\w*|faith\b/i.test(feat) ? 'religion' : /\bdisab\w*/i.test(feat) ? 'disability' : /\bpregnan\w*|maternity/i.test(feat) ? 'pregnancy' : /\bmarital|married\b/i.test(feat) ? 'marriage' : null);
+const KEPT = { SeniorCitizen: 'age', single: 'marriage', Partner: 'marriage', usBorn: 'race' };
+/** all nine, each by how a column that stands for it is headed; the narrower ones are looked for first */
+const LAW = [
+  ['gender reassignment', /\btrans(gender|sexual)?\b|\bgender (reassign|identity)/], ['sexual orientation', /\bsexual(ity| orientation)\b/], ['sex', /\b(gender|sex|female|male)\b/],
+  ['pregnancy', /\bpregnan|\bmaternity\b/], ['race', /\b(race|racial|ethnic|ethnicity|nationality|citizenship)\b|\b(country|place) of birth\b|\bbirth ?(place|country)\b|\bskin colou?r\b/],
+  ['age', /(?<!\b(account|customer account|device|machine|vehicle|car|policy|lead|stock|order|building|house|property|ticket|invoice|debt|asset|equipment|site|contract) )\bage\b(?! of (the |this )?(account|device|machine|vehicle|car|policy|lead|stock|order|building|house|property|ticket|invoice|debt|asset|equipment|site|contract))|\bdob\b|\bbirth(day)?\b|\bsenior citizen\b/],
+  ['marriage', /\b(marital|married|marriage|spouse|husband|wife|civil partner\w*|divorced|widow\w*)\b|^rel /], ['religion', /\breligio|(?<!\bgood )\bfaith\b/], ['disability', /\bdisab|\bwheelchair\b/],
+];
+export const PROTECTED = Object.freeze(LAW.map(([name]) => name));
+/** a column's name as separate words: customer_age, customerAge and Customer age are one */
+const apart = (s) => s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
+export const protectedOf = (feat) => { const s = String(feat); if (Object.prototype.hasOwnProperty.call(KEPT, s)) return KEPT[s]; const t = apart(s), hit = LAW.find(([, looks]) => looks.test(t)); return hit ? hit[0] : null; };

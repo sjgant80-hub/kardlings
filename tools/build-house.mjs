@@ -90,7 +90,7 @@ const options = ORGANS.map((o) => `<option value="${o.k}">Part ${o.k}: ${esc(PAR
 
 const ROLES = [
   ['A player', 'Collect cards, fight in the arena, and grow a card’s mind on your own device. Your cards stay in your browser.'],
-  ['A business', 'Each card is a small mind trained on real public data. A card proves its score with a receipt anyone can check again.'],
+  ['A business', 'Each card is a small mind trained on public data. A card proves its score with a receipt anyone can check again.'],
   ['A builder', 'Every rule is written down before it is measured, and its result is kept, even when it fails.'],
 ];
 const rolesHtml = ROLES.map(([r, l]) => `<div class="act reveal"><b>${esc(r)}</b><p>${esc(l)}</p></div>`).join('');
@@ -139,7 +139,7 @@ ${LOCAL_CSS.trim()}
   <div class="wrap hero-in">
     <p class="eyebrow reveal">A trading card that is a working mind</p>
     <h1>Each card is a small mind <em>you own.</em></h1>
-    <p class="lede reveal">Kardlings is a card game. Each card is a picture file holding a small trained model, learned from real public data. Drag cards into lanes to rank the same real cases. They level up only by scoring better, all in your browser.</p>
+    <p class="lede reveal">Kardlings is a card game. Each card is a picture file holding a small trained model, learned from public data. Drag cards into lanes to rank the same cases. They level up only by scoring better, all in your browser.</p>
     <p class="sub reveal"><a class="door" href="index.html">Play the game</a></p>
   </div>
   <p class="facet" id="facet" aria-live="polite">${fmt(held)} of ${fmt(rules.length)} sealed rules held · ${failed.length} failed, kept in view · move your pointer over the crystal</p>

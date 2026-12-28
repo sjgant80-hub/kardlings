@@ -1,6 +1,6 @@
 # The prospective-client walkthrough, 2026-10-21
 
-Six buyer personas read the page cold on the estate's local model (qwen2.5:7b on Ollama — sovereign-first), with a
+Six buyer personas read the page cold on a model running on this machine, with a
 summary of what the live parts showed on a real run (the drop replayed, a card grown, asked and levelled, the mesh, the
 cost case, every organ's verdict). A 7B model misses some of what is on the page (the glossary, for one); every gap it
 named that was real was fixed on the page the same day:

@@ -1,46 +1,99 @@
 # Kardlings — the hand-over
 
-The game repository (sjgant80-hub/kardlings, renamed from digi-card on 2026-10-22; live at
-https://sjgant80-hub.github.io/kardlings/). Everything here is checkable from the repository itself; nothing needs a
-server, a key of anyone's, or a network beyond fetching this repository's own files. (A player may give their hero their
-own AI key: then, and only then, their browser talks to the one provider they picked — see The hero below.)
+The game: https://sjgant80-hub.github.io/kardlings/ · repository sjgant80-hub/kardlings (renamed from digi-card on
+2026-10-22). Upgraded in place on 2026-12-28 from a document with a game inside it to a full-screen game: the 29 rule files
+that were here are unchanged but for the hero’s wording, 14 joined them, and the page is new. Everything here can be
+checked from the repository itself.
 
 ## The gate — run before every push, all of it
 
 | step | command | what it proves |
 |---|---|---|
-| tests | `node --test test/*.test.mjs` | every kernel, fuzzed; the copy gate and the vocabulary checks run inside it |
-| vendoring | `node tools/vendor-check.mjs` | every vendored file is byte-identical to its source at its pinned commit |
+| tests | `node --test test/*.test.mjs` | every rule file, fuzzed; the words gate and the vocabulary run inside it |
+| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 18 acts, every way to play, every file saved and opened again on a second machine, four screen sizes, a phone, the network off |
+| the pages | `node tools/page-check.mjs` | words, credits, wiring, links, outside addresses, and every number against its record |
+| the papers | `node tools/make-docs.mjs --check` | the Markdown is what the records say, each PDF was printed from it |
+| offline | `node tools/shell-list.mjs --check` | the list of files the game keeps is the list it loads |
+| vendoring | `node tools/vendor-check.mjs` | every reused file is byte for byte its source at its pinned commit |
 | the drop | `node tools/drop-check.mjs` | the 1,000-card drop replays from nothing to its head through decoder #0001 |
-| the page | `node tools/page-check.mjs` | every element live, every link lands, no price, credits present, this-site-only CSP |
-| words | `node tools/copy-gate.mjs` | no word the game never says (no money words, no "alive", no COMING) on any surface |
-| the game played | `node tools/ui-play.mjs` | a headless browser plays every screen end to end, at 1280 px and at 390 px, every title named |
+| words | `node tools/copy-gate.mjs` | no word the game never says, on any surface |
 | organs | `for k in 1..18: node tools/order.mjs --organ $k && (node tools/judge-$k.mjs --check \|\| node tools/superseded.mjs --organ $k)` | each organ sealed before measured, judged by its sealed rules only |
-| mutation | `node witness-all.mjs` (or `node witness-all.mjs src/x.mjs`) | every kernel's tests kill every mutant (PAIRS in witness-all.mjs) |
+| mutation | `node witness-all.mjs` (or `node witness-all.mjs src/x.mjs`) | every rule file’s tests kill every mutant (PAIRS in witness-all.mjs) |
 
-CI (`.github/workflows/gate.yml`) runs exactly these: job `proof` (tests, vendor, drop, page, ui-play, the organ loop)
-and job `witness` (witness-all, 150 min budget). A green run on GitHub's runner is the proof; Pages deploys `main`.
+CI (`.github/workflows/gate.yml`) runs exactly these, in three jobs: `proof`, `played` and `witness`. A green run on GitHub’s runner is the
+proof; Pages deploys `main`.
 
 Traps:
 - **The witness rewrites the file it gates, in place** (it leaves `src/x.mjs.witnessbak` while it runs). Never run tests,
   seal, measure or `git add` that file while a witness of it runs. Node processes that already loaded a module are safe.
+- **The gate’s receipt comes from CI.** `tools/page-check.mjs` wants `data/witness/receipt.json` to judge every rule file.
+  After adding one: push a branch, take that run’s `witness-receipt` artifact, commit it as it came, print the papers again
+  (they quote it), then move `main`.
+- **After any change to a file the page loads** run `node tools/shell-list.mjs`: it renews the offline list in `sw.js` and
+  the preloads in the two pages. A file missing from it makes the offline install fail whole.
+- **The play check serves the working tree.** Do not edit the game while it runs.
 - **No carriage returns.** `.gitattributes` pins LF. `tools/order.mjs` `pin()` refuses a pinned file holding a CR. Text
-  written by Windows Python in text mode gains CRLF — check `git ls-files --eol | grep w/crlf` before sealing.
+  written by Windows Python in text mode gains CRLF: check `git ls-files --eol | grep w/crlf` before sealing.
 - **A sealed judge carries what it was sealed with.** After the rename, `tools/judge-7.mjs` read the live `PAGE` from
   `src/claims.mjs` and drifted (CI red on 1624a9a); it now carries the page organ 7 was sealed with. After touching ANY
   file an organ pins (BASE in `tools/organ.mjs`: dossier, card, registry, data, mind, breed, mesh, claims, drop, cost,
-  organ, order, data/SOURCES.json, vendor/SOURCES.json, drop/manifest.json, drop/log.json), run every organ's judge.
+  organ, order, data/SOURCES.json, vendor/SOURCES.json, drop/manifest.json, drop/log.json), run every organ’s judge.
+- **Chrome only.** `tools/chrome.mjs` starts Google Chrome with a throwaway profile, headless, and closes it.
+
+## The game — how the page is put together
+
+- **Rules decide, the page shows.** `src/` holds the 43 rule files: facts in, numbers out. `game/` holds no rule.
+- **Three workers.** `game/play.js` holds the table and its judge; `game/work.js` does the slow work (two to four of them,
+  and one of its own for a raid search); a painter makes faces. `game/engine.js` owns them, the key and what is kept.
+- **Ahead of the hand.** The next match is laid out before PLAY is pressed, and what each lane would hold is worked out when
+  a card is lifted, so a drag never waits.
+- **One picture, two painters.** `game/scene.js` makes a display list each frame; `game/gl.js` (WebGL2) or `game/c2d.js`
+  (plain canvas) draws it. `src/ladder.mjs` lowers the sharpness only while that makes frames arrive sooner.
+- **Panels** are views in `game/panels.js`, `cards.js`, `sheet.js`, `modes.js`, `hero.js`, `codex.js`: a function that gives
+  back elements. A new one needs a name, a button that opens it, a line in the play check’s `panels` act, and to fit without
+  scrolling at 1280 × 720, 390 × 844, 390 × 664 and 360 × 640.
+- **For checks and curiosity:** `window.kardlings`; `?canvas` (no graphics card), `?calm` (no motion), `?nosw` (keep nothing).
+- **Old links still land:** `P.link` in `game/panels.js` sends each section name of the old page to its panel now.
+- **The house standard is off for the board**, on Simon Gant’s word (README). Its colours and faces dress the panels.
+
+## The page this replaced
+
+Its client (`app.js`, `worker.js`, `ui/`) and its two checks left on 2026-12-28; the commit before holds them all. Every
+rule file it used is still here. Where its rooms went:
+
+| then | now |
+|---|---|
+| Fusion lab, Train it, Kit it for me, Shrink the build, Re-skin | a card’s own page: Level up, Kit it, Shrink kit, Fuse, New skin |
+| Work overnight | Cards → Train all: it searches whenever you are not in a match |
+| Raids: copy my strikes, add a friend’s | the guild’s code carries each member’s best strikes, and every browser checks them on the records |
+| Arena: fight a friend’s challenge code | drop a friend’s card on the board and press Fight it: a whole match against it |
+| The mesh, and its credits | a party at a world boss joins your cards by the same rule and credits each one’s share |
+| Gear, hero, interview, own AI key | Hero, and `talk.html` for anything that leaves the machine |
+| Base, estate, proof explorer | Your record |
+| Eval runs | Ask it: ten things to learn, checked by the same rules |
+| Builds: signed re-runs, build codes, the job board | gone from the screen. A saved match, run or duel does that job: anyone plays it again. `src/build.mjs` still measures every combo |
+
+## What a player can carry away
+
+| file | kind | what it holds |
+|---|---|---|
+| a card | PNG | the card’s whole signed life in its top sixteen rows; its face is painted again from it and compared |
+| a card grown on your own sheet | PNG | and a signed note of its rules and how to read a sheet (`src/carry.mjs`); its rows only if you chose to send them |
+| a match | `kardlings.match.v1` | setup, moves, end, signature: under 1.5 KB |
+| a campaign run | `kardlings.run.v1` | every step, match and strike |
+| a duel | `kardlings.duel.v1` | both cards and both signatures |
+| a key file | `digi-card.wallet` | your key, your cards, your hero’s pass |
 
 ## The organs — sealed before measured, failures kept
 
-Pattern (tools/organ.mjs): `node tools/seal-k.mjs` writes `data/organ-k/prereg.json` (the claims + every pinned file's
+Pattern (tools/organ.mjs): `node tools/seal-k.mjs` writes `data/organ-<k>/prereg.json` (the claims + every pinned file's
 hash) → commit it → `node tools/measure-k.mjs` writes `record.json` (the only reader of TEST) → `node tools/judge-k.mjs
 --write` → commit record + verdict → `node tools/order.mjs --organ k` proves the seal came first, the pins unchanged.
 Dry runs before a seal use `SMALL=1` (and `DRY=1`: every TEST read replaced by 0) ON OTHER SEEDS, into
 `dry-record.json`, reading properties only — and the seal's disclosure says so. A failed prediction is kept; a failed
 property turns the organ RED, and a red organ passes CI only as SUPERSEDED (`tools/superseded.mjs`: its verdict exactly as
 sealed, its failures exactly named, and a later organ, sealed first, holding every property — see organ 12 → 13).
-Seal and record are pushed together (CI must never see a prereg without its verdict: the Proof screen fetches it).
+Seal and record are pushed together (CI must never see a prereg without its verdict: the papers read it).
 
 | k | organ (as sealed) | sealed in | record in | held | failed, kept | blind? |
 |---|---|---|---|---|---|---|
@@ -67,7 +120,7 @@ To re-verify any organ (fast, no measurement): `node tools/order.mjs --organ k` 
 unchanged between seal and record) then `node tools/judge-k.mjs --check` (the committed verdict is exactly what the sealed
 rules give over the committed record); organ 12 passes as `node tools/superseded.mjs --organ 12`.
 
-To regenerate a record: `node tools/measure-k.mjs` writes over `data/organ-k/record.json` — then `git diff` it against the
+To regenerate a record: `node tools/measure-k.mjs` writes over `data/organ-<k>/record.json` — then `git diff` it against the
 committed one and `git checkout` it back. Every measurement is seeded (samplers from fixed seeds, demo keys from public
 phrases), so a record without timing fields should come back byte for byte; the records of organs 1, 5, 8, 9, 10, 11, 15
 and 16 carry timings (ms) that differ run to run. I have not regenerated every committed record since it was committed: do
@@ -76,93 +129,76 @@ organ 16 can run side by side: `ONLY=<business> node tools/measure-16.mjs` for e
 then `MERGE=1 node tools/measure-16.mjs` (the parts are exactly what one run measures — checked on its dry run). Never
 regenerate into the committed record and commit it: a record is measured once, after its seal.
 
-
 ## Vendoring
 
 `vendor/SOURCES.json` lists every vendored source: repository, pinned commit, local checkout, and each file with its
 `from` path and sha256. `node tools/revendor.mjs <owner/repo> <full 40-hex commit>` re-vendors one source byte for byte
-from its local checkout; then `node tools/vendor-check.mjs`. **Never re-vendor while an organ's record is still to be
-committed** — SOURCES.json is in every organ's BASE pins, so it would break that organ's order proof.
-Sources: fall-kit (the socket and its record of the 100 builds, for the gear), dex-frontier (the kernels' statistics, couplings and seed-library), pixelwhisperer (every picture: card faces
-and backs, the estate map, the duel, raids and chapters, fusion), mint-an-app (the app tools' records), kcc-mesh (the
-contribution ledger's code).
+from its local checkout; then `node tools/vendor-check.mjs`. **Never re-vendor while an organ’s record is still to be
+committed**: SOURCES.json is in every organ’s BASE pins, so it would break that organ’s order proof. What each source is for
+is in [NOTICE](../NOTICE).
 
 ## The drop, keys and the record
 
-- `drop/manifest.json` + `drop/log.json`: the 1,000 genesis cards, sealed by the public demo maker key (phrase
-  `digi-card/genesis/demo-maker`), replayed by `tools/drop-check.mjs`. `drop/admission.json`: every department's genesis
-  searches — which were admitted (the drop's cards), which were not (the raid bosses; a whole business = a world boss).
+- `drop/manifest.json` + `drop/log.json`: the 1,000 genesis cards, sealed by the public maker key (phrase
+  `digi-card/genesis/demo-maker`), replayed by `tools/drop-check.mjs` and by the game’s Proof panel. `drop/admission.json`:
+  every department’s genesis searches: which were admitted (the drop’s cards), which were not (the raid bosses; a whole
+  business is a world boss).
 - `registry/log.json`: the public registry continuing the genesis chain (the first recorded give wins).
-- Demo keys in the organs come from public phrases (`tools/lib.mjs owner()`), so every signature re-runs.
-- A player's key is made by the browser's WebCrypto and held in the tab only (never in browser storage); the game's
-  progress lives in IndexedDB `digi-card` — the store keeps that name on purpose: both page addresses are one origin, so
-  the rename kept every player's progress.
+- Keys in the organs come from public phrases (`tools/lib.mjs owner()`), so every signature re-runs.
+- **A player’s key** is made by the browser’s WebCrypto and kept in IndexedDB as a key that can sign and cannot be read out.
+  The tab that made it can write the key file; after that, “Save key file” makes a new key, signs every card over to it and
+  saves that one. (Until 28 December 2026 the key lived in the tab alone, and a closed tab lost every card.)
+- Progress lives in IndexedDB `digi-card`, version 1, store `kv`. **Keep that name and version**: it holds every player’s cards.
 - The old Pages address /digi-card/ answers 404 (GitHub redirects repository URLs after a rename, not Pages). Do not make
-  a repository named digi-card: it would end the rename redirect other repositories' CI checkouts ride on.
-- Words: `src/copy.mjs` is the words gate. KCC words, money words and "alive/living" never appear on a public surface.
+  a repository named digi-card: it would end the rename redirect other repositories’ CI checkouts ride on.
+- Words: `src/copy.mjs` is the words gate. KCC words, money words and “alive/living” never appear on a public surface.
 
 ## The hero (organ 17)
 
-`src/hero.mjs` (the pass a crowning signs, as fall-os's kard; the fixed opening; the router: rules, then memory, then key
-inside the limit; the page that only grows; every provider's usage read one way; the level lit by what the hero did) and
-`ui/hero.js` (the Hero screen, first in the dock). Vendored for it: `vendor/fall-os/` (kard.mjs, seed.mjs and the hash they
-share, organs/estate.mjs, byte for byte at fall-os fa75756) and `vendor/kar-foldcycle/foldcycle.mjs` (the recycling verdict,
-f8faf8e). Traps:
-- **The AI key is never stored**: not in IndexedDB, not in localStorage, not in the key file. Only the hero's signed pass
-  is kept (IndexedDB 'hero', and in the key file). The provider and model names are kept in localStorage (not secret).
-- **The CSP allows exactly four provider addresses** besides this site; `tools/page-check.mjs` refuses any other, and
-  refuses any other host named in `ui/hero.js`. Every “nothing is sent” on the page names the one exception.
-- **A key page only grows**: Anthropic's assistant turns are kept as returned (thinking blocks included) and appended,
+`src/hero.mjs` (the pass a crowning signs, as fall-os’s kard; the fixed opening; the router: rules, then memory, then key
+inside the limit; the page that only grows; every provider’s usage read one way), `game/hero.js` (crowning, missions, apps,
+the record) and `game/talk.js` with `talk.html` (talking to it). Traps:
+- **The AI key is never stored**: not in IndexedDB, not in localStorage, not in the key file. The provider and model names
+  are kept in localStorage (not secret).
+- **Only talk.html may reach a provider**, and its CSP allows exactly four addresses; `tools/page-check.mjs` refuses any
+  other there, and any at all in the game. To forbid them too on your own server, send `Content-Security-Policy: connect-src
+  'self'` as a header.
+- **A key page only grows**: Anthropic’s assistant turns are kept as returned (thinking blocks included) and appended,
   never edited, so earlier thinking stays valid and the cache stays warm; a page starts fresh after 20 questions or when
   the opening changes. A declined answer adds nothing to the page.
-- **ui-play stands the provider in**: it replaces fetch for api.anthropic.com in the page, so no key and no question
-  leaves the machine, and reads every request back (fixed opening, cache marker, fallback header, key not in the body).
-- The memory keeps only facts (fall-os's buckets), never the export it read; the twelve heaviest go to a provider only
-  when the pass allows 'remember'.
+- **The play check stands every provider in**: it answers for all four inside the page, so no key and no question leaves the
+  machine, and reads every request back (fixed opening, cache marker, fallback header, key in the header and never in the body).
+- The memory keeps only facts (fall-os’s buckets), never the export it read; the twelve heaviest go to a provider only
+  when the pass allows ‘remember’.
 
 ## The gear (organ 18)
 
-`src/gear.mjs` (a Hands card from each row of fall-kit's socket record; gear exactly when the row's kard checks with the
-socket's own checker and `verdictOf` its runs is green, worked out again here; the retires line in the game's words,
-brackets and commas dropped; the painter's item facts) and `ui/gear.js` (Collection → Gear). Vendored for it:
-`vendor/fall-kit/socket.mjs` and `vendor/fall-kit/socket-kards.json` (fall-kit's dated record of the 100 builds: each
-kard as its site serves it, the branch and commit its site serves, every GitHub run on that commit, its live status).
-PixelWhisperer's `kardart.mjs` paints the card with its `retires` line. Traps:
+`src/gear.mjs` makes a card from each row of fall-kit’s socket record; it is gear exactly when the row’s kard checks with the
+socket’s own checker and `verdictOf` its runs is green, worked out again here. Shown under *Hero → Apps* (`game/hero.js`). Traps:
 - **The record is a snapshot.** To refresh: in fall-kit, `node socket-snapshot.mjs` (needs `gh`), commit, push; then here
   `node tools/revendor.mjs sjgant80-hub/fall-kit <sha>` and `node tools/vendor-check.mjs`. Organ 18 pins the record it
-  measured, so a refresh after its record is committed changes nothing it claims (order is checked between seal and
-  record); say the new date on the page.
-- **Gear is never taken from the record's own `verdict`**: the kernel re-derives it from the runs. A build whose site is
-  served from another branch or a folder is listed with `branch`/`page` in fall-kit's socket-builds.json.
-- **Brand names stay off the game's pages**: the kernel drops anything in brackets; ui-play fails if "-style" shows on a card.
-- **Opening an app** is a plain link in a new tab; the game keeps only `gearOpened` (which cards were opened) in its
-  state on this device.
+  measured, so a refresh after its record is committed changes nothing it claims.
+- **Gear is never taken from the record’s own `verdict`**: the rule file works it out again from the runs.
+- **Brand names stay off the game’s pages**: the rule file drops anything in brackets.
 
 ## Builds and combos (organ 16)
 
-`src/build.mjs` (jobs, recipes, measure, combo/anti/plain at ±0.005, signed re-runs, proof by two distinct keys, the
-build book) and `src/shrink.mjs` (the training build: a build teaches one small card on FIT; kept by +0.002 over its
-best source on GATE). The Builds screen (Play → Builds) does the heavy work in `worker.js` (`op: 'build'`): measure, sign
-and prove, prove, shrink, deep-check — the key goes to the worker for a signing job only, never stored. The build card,
-sheet and book pictures are PixelWhisperer's (paintBuild / paintSheet / paintBook on the receipt, proof and shrink as the
-kernel emits them; six cards at most; ANTI only on verdict 'anti').
+`src/build.mjs` (jobs, recipes, measure, combo/anti/plain at ±0.005, signed re-runs, proof by two distinct keys) and
+`src/shrink.mjs` (a team teaches one small card on FIT; kept by +0.002 over its best source on GATE). In the game a combo is
+what two cards of yours score together on every held-out case, measured while you drag; its sigil is PixelWhisperer’s.
 
-## Pending
+## Questions a later organ could ask
 
-- **PixelWhisperer’s Builds pictures** into the Builds screen: paintSheet (green at pixelwhisperer 0ced791), paintBook, and
-  paintBuild once it reads the receipt / proof / shrink as the kernel emits them. Add each new file to vendor/SOURCES.json, then
-  `node tools/revendor.mjs sjgant80-hub/pixelwhisperer <full sha>` and `node tools/vendor-check.mjs`, wire a canvas per
-  picture with an aria-label, and give tools/ui-play.mjs a check that it drew. Organ 16’s record is committed, so vendoring
-  is safe now.
-- **The shared contract** (PixelWhisperer’s plan): real records from the kernel published as data/contract/builds.json and
-  regenerated byte for byte in CI; the painters’ CI paints and pins them.
-- **ui/first.js** takes COMBO from src/build.mjs instead of its own copy (pinned in organ 16’s prereg).
-- **The shrink, measured as not helping** (organ 16 Q4): hard yes/no from the teacher misleads the search (median −0.010 on
-  GATE against the same search on the true answers). A next organ could try soft teaching (the teacher’s scores as weights,
-  or its answers only where it is sure) — sealed before it runs, against the plain search as the control.
-- **No anti-combo arose** in 80 builds of the drop’s single-department cards. Anti-combos need overlapping knowledge (a
-  fused card beside one of its own departments — the tests have one); a population of fused cards would measure them.
-- **The second training kind** (a tiny text model) was not built: it cannot yet be re-run in a tab or on CI, so it cannot
-  be proven the same way.
-- **Simon’s doors:** the FallWorld banner (and its money side’s removal) on his go; the Facebook page token needs
-  pages_manage_posts + pages_read_engagement before the rail can post; Stripe is his account and his keys.
+Each would be sealed before it runs. None is owed by the game.
+- **Soft teaching for the shrink** (organ 16 Q4 failed: hard yes/no from the teacher misleads the search, median −0.010 on
+  GATE against the same search on the true answers): the teacher’s scores as weights, or its answers only where it is sure,
+  against the plain search as the control.
+- **Anti-combos.** None arose in 80 builds of the drop’s single-department cards. They need overlapping knowledge: a
+  population of fused cards would measure them.
+- **Does the match reward skill?** The balance of 3,000 matches and 600 campaign runs (`data/game/balance.json`) says
+  the hint’s play beats every level; the record of people playing would say how fast they learn it.
+
+## Simon’s doors
+
+The FallWorld banner (and its money side’s removal) on his go; the Facebook page token needs pages_manage_posts and
+pages_read_engagement before the rail can post; Stripe is his account and his keys.

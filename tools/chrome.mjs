@@ -45,6 +45,7 @@ async function openOnce(opt) {
     const ctx = o.fresh ? { browserContextId: (await send('Target.createBrowserContext', { disposeOnDetach: true })).browserContextId } : {}; if (o.fresh && into) await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into, ...ctx });   // fresh: another machine, holding nothing
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', ...ctx }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), log = [], S = (method, params) => send(method, params, sessionId);
     ears.set(sessionId, (m) => {
+      if (o.hear) o.hear(m);
       if (m.method === 'Runtime.consoleAPICalled') log.push({ kind: m.params.type, text: m.params.args.map((a) => (a.value !== undefined ? String(a.value) : a.description || '')).join(' ') });
       else if (m.method === 'Runtime.exceptionThrown') log.push({ kind: 'exception', text: (m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description) || m.params.exceptionDetails.text });
       else if (m.method === 'Log.entryAdded') log.push({ kind: m.params.entry.level, text: m.params.entry.text + (m.params.entry.url ? ' ' + m.params.entry.url : '') });
@@ -81,7 +82,12 @@ async function openOnce(opt) {
     };
   };
   proc.unref();
-  const close = async () => { try { const done = new Promise((r) => { ws.onclose = r; setTimeout(r, 2000).unref(); }); ws.close(); await done; } catch { /* closing */ } kill(); await sleep(900); try { rmSync(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 400 }); } catch { /* the browser may still hold it */ } };
+  /** Chrome is asked to leave, and waited for: a profile it still holds cannot be cleared. One that stays is said, not hidden */
+  const gone = new Promise((r) => { proc.once('exit', r); }), within = (ms) => Promise.race([gone.then(() => true), sleep(ms).then(() => false)]);
+  const close = async () => {
+    send('Browser.close').catch(() => {}); if (!(await within(8000))) { kill(); await within(4000); } try { ws.close(); } catch { /* it went with the browser */ }
+    for (let k = 0; k < 24; k++) { try { rmSync(dir, { recursive: true, force: true }); return; } catch { await sleep(250); } } console.error('a throwaway profile could not be cleared: ' + dir);
+  };
   /** files the page saves land in this folder; saved(match) waits for the next one whose name fits → its path */
   const saves = async (folder) => { into = normalize(folder); mkdirSync(into, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into }); const at = (n) => statSync(join(into, n)).mtimeMs, had = new Map(readdirSync(into).map((n) => [n, at(n)])); return async (match, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = readdirSync(into).find((n) => !/\.(crdownload|tmp)$/.test(n) && match.test(n) && had.get(n) !== at(n)); if (f) { had.set(f, at(f)); return join(into, f); } await sleep(80); } return null; }; };   // a second file of one name takes the first one's place
   return { page, close, saves, version: ver.Browser };

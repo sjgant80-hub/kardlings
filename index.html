@@ -6,9 +6,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#02070c">
 <title>Kardlings — the card game where every card is a real mind</title>
-<meta name="description" content="Drag a card to a lane. Every card carries a model grown from real records, and its power is that model's score on cases it never saw. Drop in your own spreadsheet and it becomes a card that plays. Nothing leaves your device.">
+<meta name="description" content="Drag a card to a lane. Every card carries a model grown from public records, and its power is that model's score on cases it never saw. Drop in your own spreadsheet and it becomes a card that plays. Nothing leaves your device.">
+<link rel="canonical" href="https://sjgant80-hub.github.io/kardlings/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kardlings">
+<meta property="og:title" content="Kardlings — the card game where every card is a real mind">
+<meta property="og:description" content="Drag a card to a lane. Its power is measured, not typed: the score of the real model inside it on cases it never saw. Drop in your own spreadsheet and it becomes a card that plays.">
+<meta property="og:url" content="https://sjgant80-hub.github.io/kardlings/">
+<meta property="og:image" content="https://sjgant80-hub.github.io/kardlings/docs/shots/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kardlings title: a hand of cards, three lanes, and the words: in every other card game a 4/5 is a number someone typed. Here it is measured.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"Kardlings","url":"https://sjgant80-hub.github.io/kardlings/","description":"Drag a card to a lane. Its power is measured, not typed: the score of the real model inside it on cases it never saw. Drop in your own spreadsheet and it becomes a card that plays.","image":"https://sjgant80-hub.github.io/kardlings/docs/shots/og.jpg","screenshot":["https://sjgant80-hub.github.io/kardlings/docs/shots/combo.jpg","https://sjgant80-hub.github.io/kardlings/docs/shots/phone.jpg"],"genre":["Card game","Strategy"],"playMode":"SinglePlayer","gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any with a modern browser","browserRequirements":"JavaScript, WebCrypto Ed25519; WebGL2 when there is one","inLanguage":"en-GB","license":"https://opensource.org/license/mit","creator":{"@type":"Organization","name":"AI Native Solutions","url":"https://www.ai-nativesolutions.com"},"citation":[{"@type":"ScholarlyArticle","name":"From GEP Stabilization to Dual-Map Ethical Reasoning: A derivation of positive ethical evidence, negative ethical evidence, and non-legal moral reasoning (Derivation v0.2)","author":{"@type":"Person","name":"Gary W. Floyd","affiliation":{"@type":"Organization","name":"Lumiea Systems Research Division — ThunderStruck Service LLC"}}},{"@type":"ScholarlyArticle","name":"The Laws of Entropy-Time: Rewriting Thermodynamics with the Guided Entropy Principle","author":{"@type":"Person","name":"Gary W. Floyd","affiliation":{"@type":"Organization","name":"Lumiea Systems Research Division — ThunderStruck Service LLC"}},"datePublished":"2026-02"},{"@type":"ScholarlyArticle","name":"Dream State Architecture: GEP-Guided Memory Consolidation and Entropy Regulation in Artificial Consciousness Systems","author":{"@type":"Person","name":"Gary W. Floyd","affiliation":{"@type":"Organization","name":"Lumiea Systems Research Division — ThunderStruck Service LLC"}},"datePublished":"2025"},{"@type":"ScholarlyArticle","name":"NEXUS — Distributed Synthetic Intelligence: Architecture, Ethics, and the GEP-Native Mind","author":{"@type":"Person","name":"Gary W. Floyd","affiliation":{"@type":"Organization","name":"Lumiea Systems Research Division — ThunderStruck Service LLC"}},"datePublished":"2026"}]}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 /* kardlings — a game surface. Simon Gant, 2026-12-28: "ignore standard, needs to work as easy as Hearthstone". So the
    house standard is suspended for the board: no hero, no article, no scroll. Its token sheet and its three faces are
@@ -55,6 +68,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="src/talker.mjs">
 <link rel="modulepreload" href="game/files.js">
 <link rel="modulepreload" href="game/cam.js">
+<link rel="modulepreload" href="game/letters.js">
 <link rel="modulepreload" href="src/run.mjs">
 <link rel="modulepreload" href="src/season.mjs">
 <link rel="modulepreload" href="game/cards.js">
@@ -77,6 +91,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="src/cost.mjs">
 <link rel="modulepreload" href="vendor/fall-kit/socket.mjs">
 <link rel="modulepreload" href="src/arena.mjs">
+<link rel="modulepreload" href="src/sheet.mjs">
 <link rel="modulepreload" href="src/runproof.mjs">
 <link rel="modulepreload" href="src/replay.mjs">
 <link rel="modulepreload" href="src/guild.mjs">
@@ -112,26 +127,27 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
   <svg id="hint" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.6 1.2A2 2 0 0 1 19 13.300l-.8 5A3.400 3.400 0 0 1 14.900 21H11a4 4 0 0 1-3-1.300L4.300 15.200a1.500 1.500 0 0 1 2.200-2L9 15.500z" fill="#ffcf6a" stroke="#1a0e02" stroke-width="1.200"/></svg>
   <div id="keepbar"><button id="keep" class="b go" type="button">Keep hand</button><p>Tap any card to swap it</p></div>
   <div class="mirror"><div id="hand" role="group" aria-label="Your hand"></div><div id="lanes" role="group" aria-label="Lanes"></div></div>
-  <p id="say" role="status" aria-live="polite"></p>
   <section class="title" aria-label="Title">
     <h1>Kardlings</h1>
     <p class="hook">In every other card game a 4/5 is a number someone typed. <b>Here it is measured.</b></p>
-    <p class="won"><b>244 of 298</b> duels won with a kit, <b>133 of 272</b> without <small>(not fully blind: dry-run before the seal; see Proof)</small></p>
+    <p class="won"><b>244 of 298</b> duels won with a kit, <b>133 of 272</b> without <button class="cite" type="button" data-open="proof">(not fully blind: dry-run before the seal; see Proof)</button></p>
     <button id="play" type="button">PLAY</button>
     <div class="row" id="doors"><button class="b" type="button" data-open="campaign">Campaign</button><button class="b" type="button" data-open="arena">Arena</button><button class="b" type="button" data-open="raids">Raids</button><button class="b" type="button" data-open="cards">Cards</button><button class="b" type="button" data-open="sheet">Your sheet</button><button class="b" type="button" data-open="hero">Hero</button><button class="b" type="button" data-open="how">How it works</button></div>
   </section>
   <footer><span>Powered by the Konomi architecture, created by Thomas Frumkin.</span><span>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</span></footer>
 </main>
+<p id="say" role="status" aria-live="polite"></p>
 <section class="panel" id="panel" aria-label="Panel"><button class="x" type="button" aria-label="Close">✕</button><div class="body"></div></section>
 <section class="panel wide" id="p-how" aria-label="How to play"><button class="x" type="button" aria-label="Close">✕</button><h2>How to play<small>one control: drag a card to a lane</small></h2>
 <div class="two"><ol>
 <li><b>Drag a card to a lane.</b> That is the whole game</li>
-<li>Each lane is <b>96 real people</b> the cards never saw. The gold ones are the 32 it happened to</li>
-<li>Your cards rank them. <b>The better ranking holds the lane</b></li>
+<li>A match asks one question: <b>which customers leave?</b></li>
+<li>A lane is <b>96 unseen cases</b>. The 32 in gold are yes</li>
+<li>Cards rank them, likeliest first: 50 is a coin toss, 100 is perfect. <b>The better order holds the lane</b></li>
 <li>Energy grows by 1 a turn. Stronger cards cost more</li>
-<li>Hearts are rules. Facing cards call 8 pairs: a call one side alone gets right breaks a rule</li>
+<li>Cards face to face judge 8 pairs. A pair only one gets right costs the other a heart</li>
 <li>Two cards that see different things add up: <b>a combo</b></li>
-<li>After turn 6, <b>hold 2 of 3 lanes</b></li>
+<li>After turn 6, <b>hold 2 of 3 lanes to win</b></li>
 </ol><div id="trace"></div></div>
 <div class="row"><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
@@ -140,6 +156,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li id="proof-here">Replaying the drop…</li>
 <li id="proof-gate">Reading the gate’s receipt…</li>
 <li><b>109</b> predictions sealed before they were measured: <b>102</b> held, <b>7</b> failed</li>
+<li><b>8 of 18</b> sets of tests were blind: nothing tried first. The white paper says what was seen before the other ten</li>
 <li>Kitted cards won <b>244 of 298</b> duels (81.9%), alone <b>133 of 272</b> (48.9%) (not fully blind: dry-run before the seal; see Proof)</li>
 <li>Combos found on one set of rows held on sealed rows <b>61 of 68</b> times</li>
 <li>All <b>1,000</b> cards beat a coin on sealed rows; the middle card lost 0.2 points</li>
@@ -156,21 +173,21 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li><b>12 of 26</b> fusions inside one department beat both parents. Across departments: 40 of 40 (organ 4)</li>
 <li><b>277.7 ms</b> for a middle duel, over the 250 we set (organ 9)</li>
 <li><b>3 of 5</b> cups named a winner, and the higher score won 58.6% against the 60% we set. Organ 13 fixed the tie (organ 12)</li>
-<li><b>Not blind:</b> organ 6’s measure was dry-run on a provisional drop before its seal</li>
+<li><b>Not blind:</b> organ 6’s test had a dry run on an early drop, with its sealed rows in view, before its predictions were sealed</li>
 <li><b>8 of 23</b> departments never reached 60. They are the raid bosses</li>
 </ul>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-brochure" aria-label="For your business"><button class="x" type="button" aria-label="Close">✕</button><h2>For your business<small>a yes-or-no answer from a sheet you already have</small></h2>
 <div class="two"><ul class="facts">
-<li><b>CEO</b> A working scorer for your own question, today, on machines you own</li>
-<li><b>CFO</b> Move the sliders: the same work by hand, rented, and on your own card</li>
+<li><b>CEO</b> Your own question, scored today on machines you own</li>
+<li><b>CFO</b> Move the sliders: by hand, rented, or on your own card</li>
 <li><b>COO</b> A whole list ranked in seconds. Start at the top</li>
-<li><b>CTO, CISO</b> One web page: no server, no account, nothing uploaded</li>
-<li><b>Teams</b> Every score shows its rules in your sheet’s own words</li>
-<li><b>Against per-seat AI</b> No seats, no meter, no vendor holding your rows</li>
-<li><b>Roll-out</b> One team, one sheet, this week. Then a card per team</li>
-<li><b>Ownership</b> MIT licence: keep the file, run it for ever. Help from <a href="https://www.ai-nativesolutions.com" target="_blank" rel="noopener">AI-Native Solutions</a></li>
+<li><b>CTO, CISO</b> One web page: no server, account or upload</li>
+<li><b>Teams</b> Every score shows its rules in your sheet’s words</li>
+<li><b>Against rented AI</b> No seats, no meter, no vendor with your rows</li>
+<li><b>Roll-out</b> One team, one sheet, this week. The card is a picture: send it round</li>
+<li><b>Ownership</b> MIT licence: yours for ever. Help from <a href="https://www.ai-nativesolutions.com" target="_blank" rel="noopener">AI-Native Solutions</a></li>
 </ul><div><div class="sliders"><label><span id="c-cases-n"></span><input id="c-cases" type="range" min="3" max="6" step="0.05" value="5" aria-label="Cases a year"></label><label><span id="c-minutes-n"></span><input id="c-minutes" type="range" min="1" max="15" step="1" value="2" aria-label="Minutes each by hand"></label><label><span id="c-seats-n"></span><input id="c-seats" type="range" min="1" max="100" step="1" value="10" aria-label="Seats of rented AI"></label></div><div id="c-out"></div></div></div>
 <div class="row"><a class="b go" href="docs/kardlings-brochure.pdf" download>Brochure (PDF)</a><a class="b" href="docs/kardlings-brochure.md" download>Markdown</a></div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
@@ -178,7 +195,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <section class="panel wide" id="p-security" aria-label="Security"><button class="x" type="button" aria-label="Close">✕</button><h2>Security<small>the questions a CISO asks</small></h2>
 <ul class="facts">
 <li><b>Where do our rows go?</b> Nowhere. The page is allowed to talk to its own address only</li>
-<li><b>Where are they kept?</b> In this browser, on this machine. Clear the site and they are gone</li>
+<li><b>Where are they kept?</b> In this browser. “Forget its rows”, on its card, drops a sheet. Clear the site’s data and all of it goes</li>
 <li><b>What does a saved card carry?</b> Its rules and thresholds, not one row, unless you choose “with its rows”</li>
 <li><b>Who holds the key?</b> You. It signs in this browser and no script can read it out</li>
 <li><b>Data protection?</b> No processor and no transfer: you stay the only controller</li>
@@ -189,14 +206,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-blueprint" aria-label="Blueprint"><button class="x" type="button" aria-label="Close">✕</button><h2>Blueprint<small>how it is built</small></h2>
-<svg class="flow" viewBox="0 0 940 92" role="img" aria-label="Your spreadsheet or the drop, to a mind grown in a worker, to a card, to a lane, to a signed match">
-<defs><marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#49e8c8"/></marker></defs>
-<g transform="translate(0 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="rgba(73,232,200,.45)"/><text x="82" y="27" text-anchor="middle">Records</text><text class="s" x="82" y="45" text-anchor="middle">your sheet, or the drop</text><path d="M166 30H186" stroke="#49e8c8" stroke-width="1.500" marker-end="url(#arw)"/></g>
-<g transform="translate(190 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="rgba(73,232,200,.45)"/><text x="82" y="27" text-anchor="middle">A mind</text><text class="s" x="82" y="45" text-anchor="middle">3 to 6 plain rules</text><path d="M166 30H186" stroke="#49e8c8" stroke-width="1.500" marker-end="url(#arw)"/></g>
-<g transform="translate(380 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="rgba(73,232,200,.45)"/><text x="82" y="27" text-anchor="middle">A card</text><text class="s" x="82" y="45" text-anchor="middle">sealed, signed, a PNG</text><path d="M166 30H186" stroke="#49e8c8" stroke-width="1.500" marker-end="url(#arw)"/></g>
-<g transform="translate(570 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="#ffcf6a"/><text x="82" y="27" text-anchor="middle">A lane</text><text class="s" x="82" y="45" text-anchor="middle">96 cases it never saw</text><path d="M166 30H186" stroke="#49e8c8" stroke-width="1.500" marker-end="url(#arw)"/></g>
-<g transform="translate(760 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="rgba(73,232,200,.45)"/><text x="82" y="27" text-anchor="middle">A match</text><text class="s" x="82" y="45" text-anchor="middle">a file that replays</text></g>
-</svg>
+<ul class="flow" aria-label="From records to a match"><li><b>Records</b><span>your sheet, or the drop</span></li><li><b>A mind</b><span>3 to 6 plain rules</span></li><li><b>A card</b><span>sealed, signed, a PNG</span></li><li class="on"><b>A lane</b><span>96 cases it never saw</span></li><li><b>A match</b><span>a file that replays</span></li></ul>
 <ul class="facts">
 <li><b>43 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
 <li>Each has tests, and a gate that breaks it on purpose and demands the tests notice</li>

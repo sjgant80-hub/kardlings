@@ -47,7 +47,7 @@ function handle(url, onSay) {
   const w = new Worker(url, { type: 'module' }), wait = new Map(), h = { busy: 0, has: new Set(), sets: new Set(), dead: null };
   w.onmessage = ({ data: m }) => { if (m.on) { onSay && onSay(m); return; } const k = wait.get(m.n); wait.delete(m.n); h.busy--; if (k) k(m.r); };
   w.onerror = (e) => { h.dead = 'this part of the game could not start in your browser: ' + (e.message || 'its worker did not load'); for (const k of wait.values()) k({ ok: false, why: h.dead }); wait.clear(); h.busy = 0; };
-  let n = 0;
+  let n = 0; h.end = () => w.terminate();
   h.ask = (m) => (h.dead ? Promise.resolve({ ok: false, why: h.dead }) : new Promise((res) => { h.busy++; wait.set(++n, res); w.postMessage({ ...m, n }); }));
   return h;
 }
@@ -69,6 +69,8 @@ export function work(op, m = {}, on = null) {
 }
 /** a dropped sheet stays with one worker while its owner chooses what to ask */
 export const sheetWork = (op, m) => work(op, m, pool[0]);
+/** one long job in a worker of its own, so nothing else ever waits behind it. hear: what it says on the way */
+export const alone = async (op, m, hear) => { const h = handle(new URL('./work.js', import.meta.url), hear), r = await h.ask({ ...m, op }); h.end(); return r; };
 /** the same job to every worker at once: [promise] */
 export const each = (op, jobs) => jobs.map((m, k) => work(op, m, pool[k % pool.length]));
 
@@ -207,7 +209,18 @@ export async function bring(set, { first: want = null, open: anyone = false } = 
 export const sheetOf = (key) => E.owns.find((o) => o.key === key) || null;
 /** keep a planned sheet and open it for the match worker */
 export async function addSheet(s) { E.owns = [...E.owns.filter((o) => o.key !== s.key), s]; await play('own', { key: s.key, text: s.text, opts: s.opts, plan: s.plan }); return save('owns', E.owns); }
-export async function dropSheet(key) { E.owns = E.owns.filter((o) => o.key !== key); return save('owns', E.owns); }
+/** the cards of yours that read one sheet */
+export const grownFrom = (key) => mine().filter((v) => { const h = homeOf(v); return Boolean(h && h.own) && h.own.key === key; });
+/**
+ * Forget a sheet's rows, here and in every worker. Each of its cards keeps the note it would carry if it were saved now:
+ * its rules, how a sheet is read for it and the scale it ranks on, so it scores sheets as before. → { ok } | a refusal
+ */
+export async function dropSheet(key) {
+  const list = grownFrom(key), notes = {};
+  for (const v of list) { const p = await picture(v.id), r = p.ok ? await work('readPng', { bytes: p.png }) : p; if (!r.ok) return r; notes[v.id] = { note: r.note, sent: r.sent }; }
+  E.notes = { ...E.notes, ...notes }; E.owns = E.owns.filter((o) => o.key !== key); for (const v of list) delete E.st.homes[v.id]; const gone = new Set(list.map((v) => v.id)); E.st.play.pins = E.st.play.pins.filter((id) => !gone.has(id)); keepState();
+  await Promise.all([save('notes', E.notes), save('owns', E.owns), play('unown', { key }), ...pool.map((h) => { h.has.delete(key); return h.ask({ op: 'unown', key }); })]); return { ok: true, cards: list.length };
+}
 /** remember which sheet a card grew on */
 export const homeAt = (id, key) => { E.st.homes = { ...(E.st.homes || {}), [id]: key }; keepState(); };
 /** what a card of a sheet carries when it is saved: written here where its sheet is, else the note it arrived with */

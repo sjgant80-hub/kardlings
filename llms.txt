@@ -1,62 +1,40 @@
 # Kardlings
 
-> A Kardling card is a 384x576 PNG that carries, in its top 16 pixel rows, a sealed recipe for a small working mind (a
-> scorecard of at most six readable rules over one department's records), the signed history of its owners, and every
-> level it has earned. Opened on any device, it grows that mind there, offline, and proves its score on cases it never
-> grew on. It can be owned, given (re-signed), fused (a fused card is kept only if it beats both parents) and coupled into a
-> mesh whose ledger credits each owner by measured contribution. Every claim on it can be re-run.
+> A card game played in one web page, where every card carries a small working model and its power is that model's measured
+> score on cases it never saw. A player can drop in their own spreadsheet and grow a card from it, on their own device.
 
-Live page: https://sjgant80-hub.github.io/kardlings/
-Source: https://github.com/sjgant80-hub/kardlings (MIT — no licence fee)
+Play: https://sjgant80-hub.github.io/kardlings/
+Source: https://github.com/sjgant80-hub/kardlings (MIT)
 
-## Key facts
-- The genesis drop: genesis cards across the departments of five public datasets that cleared a 0.6 AUC bar on GATE;
-  decoder #0001 re-runs the whole drop (it names the decoder's hash and the genesis log's head).
-- A level is earned only by a search that beats the mind by 0.002 AUC on GATE; its receipt re-runs exactly.
-- Ownership: the last signed give names the owner; a double sale is refused by the registry (first recorded give wins).
-- No card is neural; records never leave the device; nothing is sent anywhere, except what you ask your hero on your own AI key, which goes only to the provider you picked (Anthropic, OpenAI, Google or OpenRouter, inside a limit the owner signs).
-- Every kernel is mutation-gated (witness); every organ was sealed before it was measured (git proves the order).
-- The page opens as a pixel game view built from the cards' own art engine: nine screens (Hero, Estate, Base, Cards,
-  Evals, Mint, Mesh, Send, Proof) over the same kernels; the classic document view holds the full explanation.
-- A player's key is never kept in browser storage: it lives in the open tab and in the key file they save.
-- FallWorld, the agent economy as a game: every card is born with two node slots (more as it levels) and two tool slots.
-  Nodes are the owner's own cards of other departments, coupled with it and joining only if they measurably add; tools
-  are the estate's proven apps as signed items, and move no score.
-- Arena: two cards fight on 64 GATE cases drawn from both owners' signatures, each as it is kitted; the receipt re-runs;
-  nothing is staked. Raids: unsolved departments struck by signed searches (the first to clear 0.6 seals the first card);
-  world bosses (a whole business) cleared only by a party of owners' cards, each member's measured share on the record.
-- The record: a player's releases and party shares as entries of the estate's contribution ledger (internal units, not
-  money; the switch off).
+## What it does
+- One control: drag a card to a lane. Three lanes, six turns; hold two lanes to win.
+- A lane is 96 cases from public records that no card grew on: 32 it happened to, 64 it did not. The side whose cards rank them better holds it.
+- The measure is AUC, written out of 100 with one decimal: 50.0 is a coin toss. Several cards in a lane are joined on 600 other cases, never on the 96.
+- A card's model is a scorecard of three to six readable rules. No card is a neural network.
+- Your own data: a CSV or Excel file becomes a card whose power is measured on rows held back from it. The card then ranks every row of a new sheet and says why, and the scored sheet downloads.
+- A card is one 384 x 576 PNG holding its sealed recipe, its owners and its levels. Opened elsewhere, offline, it is the same mind.
+- Matches, campaign runs and duels save as small signed files that anyone can play again, move for move.
 
-## Sections of the page
-- Game screens: Estate · Base · Cards and Kit · Play (Arena, Raids and world bosses, Builds, Evals) · Mint · Mesh · Send · Proof and your record
-- What it is · Start here · Wallet · Open a card · The mesh · Your data · The drop · How it works · Blueprint · Proof ·
-  For business (cost case computed from sourced prices) · White paper · Questions
+## Ways to play
+- Campaign (seven stops, the last a boss) · Arena (a monthly ladder, a daily deal, duels, cups) · Raids (eight departments nobody has solved, and six world bosses) · Guilds (friends’ cards and raid strikes, joined by a code each browser checks) · The forge (level, train every card overnight, kit, shrink a kit into one card, fuse, new skins) · Your hero
 
-Draws on the Guided Entropy Principle of Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC: "From GEP
-Stabilization to Dual-Map Ethical Reasoning" (Derivation v0.2), "The Laws of Entropy-Time" (February 2026), "Dream State
-Architecture" (2025) and "NEXUS — Distributed Synthetic Intelligence" (2026) — Open Defensive Prior Art (Creative Commons).
+## Privacy
+- Records never leave the device. The game may reach its own address only. One separate page, talk.html, can send a question to an AI provider: only with the player's own key, only when they ask, only inside the limit they signed.
+- The signing key is made in the browser and kept there in a form no script can read out. A player's AI key is never stored.
+- After one visit the game runs with the network off.
 
-Powered by the Konomi architecture, created by Thomas Frumkin. Supplier: AI Native Solutions (https://www.ai-nativesolutions.com).
+## What was proven
+- Eighteen experiments, each sealed before it was measured: 102 of 109 sealed predictions held, 7 failed, and the failures are shown in the game.
+- Every rule file is mutation-gated on GitHub's runner on every push, with nothing set aside.
+- The drop: 1,000 cards over 15 departments of five public datasets, all grown again from their recipes by anyone who opens the game.
 
-Draws on Distributed Synthetic Intelligence (DSI): Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC — "NEXUS — Distributed Synthetic Intelligence: Architecture, Ethics, and the GEP-Native Mind," 2026. Open Defensive Prior Art (Creative Commons).
+## Read more
+- [White paper](docs/kardlings-white-paper.md): the method, all 109 predictions, the 7 that failed
+- [Brochure](docs/kardlings-brochure.md): what a business gets, by role, with the saving worked out from sourced figures
+- [Blueprint](docs/kardlings-blueprint.md): how it is built, file by file, traced through one real match
 
-## The hero
-
-A player's hero is one of their cards, crowned with a pass they sign (fall-os's kard format, vendored): which card, what it may do (talk; share what it remembers; use the player's own AI key) and the most of that key it may ever use. A question goes to the card's rules first (exact, offline), then to what it remembers of its player (facts from their own words, kept on the device), and only then to the player's own key (Anthropic, OpenAI, Google or OpenRouter) inside the limit. On a key it sends one fixed opening every question so the provider can reuse its reading; each answer says what was reused. The page's CSP allows only this site and those four providers. Kernel: src/hero.mjs (mutation-gated). Screen: ui/hero.js.
-
-## The gear
-
-Collection → Gear: a card for each of the estate's 100 builds that stand in for rented tools, made from fall-kit's socket record (vendored: each build's kard.json, the commit its site serves, every GitHub test run on it, its live status). A card opens its app and says the rented tool it retires (brand names left out). It is gear only when its kard checks and its own tests passed on GitHub, re-derived from the runs, with the run linked; the rest are cards to collect and say why. src/gear.mjs (mutation-gated), ui/gear.js, organ 18.
-
-## The talker
-
-Any Kardling card can be asked in plain words on its Talker screen. It answers yes or no about one case only from the rules that fired, says how it decides and how good it is, and otherwise abstains and says what it would need: it never makes an answer up, and the same question always gets the same answer with a receipt. Organ 14 measured it on 1,500 GATE rows said in words.
-
-## Builds and combos
-
-A build is a few Kardlings put to one job together: one card per department of a business, the player's own or the drop's. The device measures it on GATE cases none of them grew on: a build that beats its best card by 0.005 or more is a combo, one that does worse by as much an anti-combo, and each card shows what it adds or why it sits on the bench. Two different keys measuring it again to the very same numbers prove it; the first found it. A build can be shrunk into one small card, kept only if it beats every card it came from by 0.002. Nothing is staked. Organ 16 measured it on 80 builds and 20 shrinks: 61 of 68 combos found on GATE also beat their best card on TEST, and — a failed prediction, kept — in 18 of 20 shrinks the same search on the true answers did better than the student the build taught.
-
-## The guild
-
-Friends can stand together in a guild on the estate screen: each signs a join with their own key, carrying their estate, and the guild draws every member's estate side by side. Nobody can join anybody else, a later leave takes a member out, and a guild moves no card, no rating and no credit. A signature proves who said it, not that it is so, so cards of the drop are checked against the drop. Organ 15 measured it on 400 seeded guilds.
+## Credits
+Powered by the Konomi architecture, created by Thomas Frumkin.
+DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.
+His papers behind the rules here: "From GEP Stabilization to Dual-Map Ethical Reasoning", "The Laws of Entropy-Time", "Dream State Architecture" and "NEXUS — Distributed Synthetic Intelligence" (Open Defensive Prior Art, Creative Commons).
+Supplier: AI-Native Solutions (https://www.ai-nativesolutions.com).

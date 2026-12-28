@@ -3,7 +3,7 @@
 // (cache: 'no-cache', a cheap 304 when nothing moved), so nobody runs an old module beside a new page. A line that is down,
 // or takes longer than 2.5 seconds, is answered from what is kept, and the next requests are answered from there at once.
 // The larger records are fetched once the game is up.
-const VERSION = 'c7350b9f3090';
+const VERSION = '8b5fd3a1e093';
 const CORE = [
   'index.html',
   'talk.html',
@@ -42,6 +42,7 @@ const CORE = [
   'src/talker.mjs',
   'game/files.js',
   'game/cam.js',
+  'game/letters.js',
   'src/run.mjs',
   'src/season.mjs',
   'game/cards.js',
@@ -64,6 +65,7 @@ const CORE = [
   'src/cost.mjs',
   'vendor/fall-kit/socket.mjs',
   'src/arena.mjs',
+  'src/sheet.mjs',
   'src/runproof.mjs',
   'src/replay.mjs',
   'src/guild.mjs',
@@ -93,7 +95,6 @@ const CORE = [
   'src/shrink.mjs',
   'src/breed.mjs',
   'src/card.mjs',
-  'src/sheet.mjs',
   'src/carry.mjs',
   'vendor/fallkard-forge/card.mjs',
   'src/book.mjs',

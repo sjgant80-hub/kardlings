@@ -2,8 +2,13 @@
 // falls to the real joined score; the same acts replay the same run, and an act that cannot be made changes nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HEARTS, OFFER, mapOf, beginRun, placeOf, dealOf, offerOf, starsOf, advance, replayRun } from '../src/run.mjs';
+import { HEARTS, OFFER, mapOf, beginRun, placeOf, dealOf, levelOf, together, offerOf, starsOf, advance, replayRun } from '../src/run.mjs';
 import { dice, shuffled } from '../src/lane.mjs';
+import { organOf, searchOf, mindOf } from '../src/mind.mjs';
+import { viewOf } from '../src/data.mjs';
+import { consent } from '../src/mesh.mjs';
+import { partyStrike, partyOf } from '../src/raid.mjs';
+import { key, toy, SMALL, cardOn } from './helpers.mjs';
 
 const BOSS = { set: 'toy', best: 800000, bar: 810000 }, pool = Array.from({ length: 60 }, (_, k) => ({ id: 'c' + k, domain: 'toy-' + 'abcd'[k % 4], gate: 600000 + k * 1000, cost: 1 + Math.floor(k / 10) }));
 const win = { do: 'match', won: true, lanes: 2, margin: 52400, top: 700000 }, loss = { do: 'match', won: false, lanes: 1, margin: -9000, top: 0 };
@@ -36,8 +41,10 @@ test('a won match scores the points held, in tenths, earns its stars, and offers
 test('an offer holds no card you have, is dealt afresh at every stop and try, and gets stronger along the way', () => {
   const at = (n, over = {}) => ({ words: 'o', at: n, tries: 0, cards: [], ...over }); assert.deepEqual(offerOf(at(2), pool), offerOf(at(2), pool)); assert.notDeepEqual(offerOf(at(2), pool), offerOf(at(2, { tries: 1 }), pool)); assert.equal(dealOf(at(2, { tries: 1 })), 'o/2/1');
   const held = pool.filter((c) => c.domain === 'toy-a').map((c) => c.id); for (let s = 0; s < 20; s++) assert.ok(offerOf(at(1, { words: 'h' + s, cards: held }), pool).every((c) => !held.includes(c)));
-  const mean = (n) => { let t = 0; for (let s = 0; s < 120; s++) for (const c of offerOf(at(n, { words: 's' + s }), pool)) t += pool.find((x) => x.id === c).gate; return t / 360; }; const [a, b, c, d] = [0, 1, 3, 5].map(mean); assert.ok(a < b && b < c && c < d, [a, b, c, d].join());
-  assert.ok(Math.abs(a - 629500) < 2500, 'at the first stop it is any card of the department'); assert.equal(new Set(Array.from({ length: 40 }, (_, s) => offerOf(at(0, { words: 'q' + s }), pool).map((x) => pool.find((y) => y.id === x).domain).join())).size > 6, true);
+  const mean = (n) => { let t = 0; for (let s = 0; s < 120; s++) for (const c of offerOf(at(n, { words: 's' + s }), pool)) t += pool.find((x) => x.id === c).gate; return t / 360; };
+  // a department here is 15 cards, 4,000 apart: the best of k of them sits, on average, at 16k / (k + 1) from the bottom
+  for (const [n, k] of [[0, 2], [1, 3], [3, 5], [5, 7]]) { const due = 601500 + 4000 * ((16 * k) / (k + 1) - 1); assert.ok(Math.abs(mean(n) - due) < 2500, 'stop ' + n + ': the best of ' + k + ', ' + mean(n) + ' for ' + due); }
+  assert.equal(new Set(Array.from({ length: 40 }, (_, s) => offerOf(at(0, { words: 'q' + s }), pool).map((x) => pool.find((y) => y.id === x).domain).join())).size > 6, true);
   const twin = [{ id: 'x', domain: 'toy-a', gate: 5 }, { id: 'y', domain: 'toy-a', gate: 5 }], drawn = (words) => { const r = dice('kardlings/offer/' + words + '/5/0'); shuffled(['toy-a'], r); return shuffled(twin, r)[0].id; };
   const got = Array.from({ length: 30 }, (_, s) => offerOf(at(5, { words: 't' + s }), twin)[0]); assert.deepEqual(got, Array.from({ length: 30 }, (_, s) => drawn('t' + s)), 'level scores: the first drawn'); assert.equal(new Set(got).size, 2);
 });
@@ -46,6 +53,26 @@ test('a loss costs a heart and deals the stop again; the third ends the run', ()
   const r = go(beginRun('l', BOSS), { do: 'go', to: 0 }), a = go(r, loss); assert.deepEqual([a.phase, a.hearts, a.tries, a.score, a.stars], ['job', 2, 1, 0, []]); assert.notEqual(dealOf(r), dealOf(a));
   const c = go(a, loss, loss); assert.deepEqual([c.phase, c.hearts, c.tries], ['lost', 0, 3]); assert.equal(why(c, win), 'there is no match to play here'); assert.equal(why(c, { do: 'go', to: 0 }), 'finish this stop first');
   assert.equal(go(a, win, { do: 'pick', card: null }, { do: 'go', to: 0 }).tries, 0, 'a new stop starts its tries again');
+});
+
+test('every match lost at a stop makes its rival a level easier, never below a rookie', () => {
+  assert.deepEqual([0, 1, 2, 3].map((t) => levelOf('sharp', t)), ['sharp', 'regular', 'rookie', 'rookie']); assert.deepEqual([0, 1, 2].map((t) => levelOf('regular', t)), ['regular', 'rookie', 'rookie']); assert.deepEqual([0, 1].map((t) => levelOf('rookie', t)), ['rookie', 'rookie']);
+});
+
+test('what a party would score is known before it strikes: the strike’s own number, whoever is in it', async () => {
+  const ground = toy({ n: 1000, departments: ['a', 'b', 'c'] }), me = await key('party'), found = (d, s) => organOf(searchOf('toy-' + d, s, SMALL), viewOf(ground, 'toy-' + d), 0.55).fixed;
+  const cards = []; for (const organs of [[found('a', 5)], [found('a', 6)], [found('a', 7)], [found('b', 5)], [found('b', 6)], [found('c', 5)], [found('a', 5), found('b', 5)]]) { const c = await cardOn(organs, { maker: me, owner: me, bar: 0.55, serial: cards.length + 1 }); cards.push({ id: c.v.id, mind: mindOf(c.v, ground), consent: (await consent(me, c.v, partyOf('toy'))).consent, v: c.v }); }
+  for (const team of [[0], [0, 1], [1, 2], [0, 3], [0, 1, 2, 3, 4, 5, 6]]) {
+    const list = team.map((k) => cards[k]), r = await partyStrike({ set: 'toy', bar: 1 }, list, ground); assert.equal(r.ok, true, r.why);
+    assert.equal(together(list, ground), r.clear.gate, 'cards ' + team.join()); assert.equal(together([...list].reverse(), ground), r.clear.gate, 'in any order: ' + team.join());
+  }
+  assert.equal(together([], ground), 0); const none = { id: 'x', mind: { gate: null, organs: [] } }; assert.equal(together([none], ground), 0); assert.equal(together([none, cards[0]], ground), together([cards[0]], ground), 'a card with no mind here brings nothing');
+});
+
+test('level cards: the lower id is fielded; and a party is twelve cards at most', () => {
+  const letters = [...'abcdefghijklm'], ground = toy({ departments: letters }), mind = (d, gate, on = d + '1') => ({ gate, coupling: null, organs: [{ state: 'cut', domain: 'toy-z' }, { state: 'live', domain: 'toy-' + d, body: { rules: [{ feat: on, op: '>', v: 50, w: 1 }] } }] });
+  const good = { id: 'k2', mind: mind('a', 700000) }, poor = { id: 'k1', mind: mind('a', 700000, 'a2') }; assert.notEqual(together([good], ground), together([poor], ground)); for (const pair of [[good, poor], [poor, good]]) assert.equal(together(pair, ground), together([poor], ground));
+  const all = letters.map((d, k) => ({ id: 'c' + k, mind: mind(d, 700000 - k) })); assert.equal(together(all, ground), together(all.slice(0, 12), ground)); assert.notEqual(together(all.slice(0, 12), ground), together(all.slice(0, 11), ground));
 });
 
 test('a gift offers a card with no match; a forge is left when you are done', () => {

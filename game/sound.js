@@ -2,10 +2,12 @@
 // heavy as the card's number, a crack is a rule that broke. Silent until the first press, and whenever sound is off.
 export function createSound() {
   let ac = null, out = null, on = true, noise = null;
-  const start = () => {
+  /** open the sound device, silent until a press. The first one on a page holds it up for a quarter of a second: done while the game loads, so no press ever pays for it */
+  const open = () => {
     if (!ac) { try { ac = new AudioContext(); } catch { return false; } const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = 0.5; out.connect(comp); comp.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1; }
-    if (ac.state === 'suspended') ac.resume(); return true;
+    return true;
   };
+  const start = () => { if (!open()) return false; if (ac.state === 'suspended') ac.resume(); return true; };
   const env = (g, at, a, peak, len) => { g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + a); g.gain.exponentialRampToValueAtTime(0.0001, at + a + len); };
   const tone = (f, len, peak, type = 'sine', to = f, delay = 0) => { const at = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + len); env(g, at, 0.004, peak, len); o.connect(g); g.connect(out); o.start(at); o.stop(at + len + 0.06); };
   const hiss = (len, peak, kind, f, to = f, delay = 0) => { const at = ac.currentTime + delay, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = kind; b.Q.value = 1.1; b.frequency.setValueAtTime(f, at); b.frequency.exponentialRampToValueAtTime(to, at + len); env(g, at, 0.006, peak, len); s.connect(b); b.connect(g); g.connect(out); s.start(at, Math.random() * 0.5); s.stop(at + len + 0.06); };
@@ -29,5 +31,5 @@ export function createSound() {
     lose: () => [0, -2, -5, -9].forEach((s, k) => tone(294 * 2 ** (s / 12), 0.9, 0.14, 'triangle', 294 * 2 ** (s / 12), k * 0.17)),
     draw: () => hiss(0.12, 0.07, 'bandpass', 1200, 3200),
   };
-  return { start, play(name, ...a) { if (!on || !ac || ac.state !== 'running' || document.hidden) return; try { kit[name](...a); } catch { /* a device with no sound plays on */ } }, set(v) { on = v; }, get on() { return on; } };
+  return { open, start, play(name, ...a) { if (!on || !ac || ac.state !== 'running' || document.hidden) return; try { kit[name](...a); } catch { /* a device with no sound plays on */ } }, set(v) { on = v; }, get on() { return on; } };
 }

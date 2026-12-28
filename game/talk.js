@@ -9,7 +9,7 @@
 // never the game's progress, which another tab may be writing.
 import { E, boot, load, save, forget, work, homeOf, lifeOf, heroNow } from './engine.js';
 import { nameOf, askOf, num, pts } from './words.js';
-import { $, el, fill, btn } from './dom.js';
+import { $, el, fill, btn, sureTaps } from './dom.js';
 import { MAX_TURNS, crown, opening, route, kindsAsked, fromMemory, costOf, turns, usedOf, STEPS } from '../src/hero.mjs';
 import { reply, sayRule, asks } from '../src/talker.mjs';
 import { facts } from '../src/dossier.mjs';
@@ -27,6 +27,7 @@ const PROVIDERS = {
 const MAX_OUT = 4000;   // the longest answer a key is asked for, its thinking included: part of every question's reckoning
 const H = { now: null, ctx: null, memory: null, stats: null, key: '', provider: 'anthropic', model: 'claude-opus-5-6', page: [], pageOf: '', busy: false, spent: 0, tab: 'Talk' };
 const log = el('div', { class: 'log', role: 'log', 'aria-live': 'polite' });
+sureTaps();
 
 // ── what it remembers ─────────────────────────────────────────────────────────────────────────────────────────────────
 const allFacts = () => (H.memory ? BUCKETS.filter((b) => b !== 'skin').flatMap((b) => (Array.isArray(H.memory[b]) ? H.memory[b] : [])) : []);

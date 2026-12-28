@@ -9,7 +9,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: tests (every kernel, fuzzed)
+      - name: tests (every rule file, fuzzed)
         run: node --test test/*.test.mjs
       - name: vendored code is byte-identical to its sources
         run: node tools/vendor-check.mjs
@@ -17,14 +17,12 @@ jobs:
         run: node tools/drop-check.mjs
       - name: the shared records contract is the kernel's own build records, made again byte for byte
         run: node tools/contract.mjs --check
-      - name: the page gate
+      - name: the pages (words, credits, wiring, links, outside addresses, every number against its record)
         run: node tools/page-check.mjs
-      - name: the game view, played in a headless browser
-        run: node tools/ui-play.mjs
-        env: { CHROME: /usr/bin/google-chrome }
-      - name: the first game, played from nothing as a brand-new player (three missions on the real kernels)
-        run: node tools/first-play.mjs
-        env: { CHROME: /usr/bin/google-chrome }
+      - name: the files the game keeps for the network being off are the files it loads
+        run: node tools/shell-list.mjs --check
+      - name: the papers say what the records say, and each PDF was printed from its own text
+        run: node tools/make-docs.mjs --check
       # every failure counts: under bash -e a failing order.mjs early in an && chain did not stop the step, so a later organ
       # passing could have hidden it (found 2026-10-22). A red organ passes only as SUPERSEDED: its verdict exactly as its
       # sealed rules give, its failures exactly the ones named, and a later organ, sealed first, holding every property.
@@ -38,6 +36,23 @@ jobs:
             fi
           done
           exit $fail
+  # the whole game, on a machine that has never seen it: real presses, drags and touches in Google Chrome, every way to
+  # play, every file saved and opened again on a second machine, four screen sizes, and the network off. The runner has no
+  # graphics card, so the board is the plain-canvas one; the shaders are still compiled and drawn once, in software
+  played:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: the whole game, played
+        run: node tools/play-check.mjs --canvas --shots out/play
+        env: { CHROME: /usr/bin/google-chrome }
+      - name: what it saw, when it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: play-shots, path: out/play, if-no-files-found: ignore }
   witness:
     runs-on: ubuntu-latest
     timeout-minutes: 150

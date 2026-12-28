@@ -3,22 +3,21 @@
 //
 // The I/O shell: it fetches, checks the cards it is handed (each is verified here before anything is measured) and
 // passes the kernels' own answers back. The key that signs a strike, a duel or a fusion comes with the job and is not kept.
-import { SETS, openSet, ownGround, viewOf, digest, departments } from '../src/data.mjs';
-import { organOf, searchOf, level, mindOf, rerun as rerunLevel, scoreRow, answer, caseAt } from '../src/mind.mjs';
-import { verify, facts, issue, give, encode } from '../src/dossier.mjs';
-import { replay as replayLog, record, dossierOf, empty } from '../src/registry.mjs';
+import { SETS, openSet, ownGround, viewOf, digest } from '../src/data.mjs';
+import { organOf, searchOf, fixedOf, GROW, level, mindOf, rerun as rerunLevel, scoreRow, answer, caseAt } from '../src/mind.mjs';
+import { verify, facts, issue, give } from '../src/dossier.mjs';
+import { replay as replayLog, record, empty } from '../src/registry.mjs';
 import { checkDrop, decoderHash, themeOf, demoMaker } from '../src/drop.mjs';
-import { recipeOf, measure, signRerun, proofOf } from '../src/build.mjs';
+import { recipeOf, measure } from '../src/build.mjs';
 import { appsOf, verifyItem } from '../src/item.mjs';
 import { begin, releaseOfDrop, releaseOfCard, releaseOfItem, valuesOfClear, jobOf, gateFor, add } from '../src/earn.mjs';
 import { replay as replayRecord } from '../vendor/kcc-mesh/contrib.mjs';
 import { canonical } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
-import { shrink, checkShrink } from '../src/shrink.mjs';
+import { shrink, checkShrink, studentOf } from '../src/shrink.mjs';
 import { breed, birthCheck } from '../src/breed.mjs';
-import { kitted, equip, kitChallenge, kitAccept, kitDuel, kitRerun } from '../src/kit.mjs';
+import { equip, kitChallenge, kitAccept, kitDuel, kitRerun } from '../src/kit.mjs';
 import { challenge, accept, duel, rerun as rerunDuel } from '../src/arena.mjs';
-import { replay as framesOf } from '../src/replay.mjs';
-import { strike, partyStrike, partyOf, checkClear } from '../src/raid.mjs';
+import { strike, strikeSeed, check as checkStrike, partyStrike, partyOf, checkClear, BAR } from '../src/raid.mjs';
 import { consent } from '../src/mesh.mjs';
 import { cardOf, readCard } from '../src/card.mjs';
 import { bracketOf, playOut } from '../src/tournament.mjs';
@@ -27,8 +26,11 @@ import { scaleOf, withNote, noteOf } from '../src/carry.mjs';
 import { embed, read as chunks } from '../vendor/fallkard-forge/card.mjs';
 import { autoKit } from '../src/campaign.mjs';
 import { mindsOf, numberOf } from '../src/table.mjs';
+import { together } from '../src/run.mjs';
 import { vocabOf } from '../src/talker.mjs';
-import { ruleOf, ruleOwn } from './words.js';
+import { germinate } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs';
+import { cutHere } from './letters.js';
+import { ruleOf, ruleOwn, SPARE } from './words.js';
 import { bookOf } from '../src/book.mjs';
 import { paintArt, spriteOf, checkFacts, THEMES, RAR, PIXEL } from '../vendor/pixelwhisperer/kards/kardart.mjs';
 import { paintBack } from '../vendor/pixelwhisperer/kards/back.mjs';
@@ -98,8 +100,8 @@ const ops = {
     const text = tableOf(p, s.head, s.rows), opts = { target: OUTCOME, positive: 'yes', name: m.name }, g = ownGround(text, opts); if (!g.ok) return g;
     const { ds } = g; return { plan: p, text, opts, ground: g.id, all: s.all, used: s.rows.length, grown: ds.fitRows.length, judged: ds.gateRows.length, sealed: ds.testRows.length, yes: ds.gateRows.reduce((n, i) => n + ds.y[i], 0) };
   },
-  /** score a new sheet with the mind written in a card's note → the same sheet with a rank and a call on every row */
-  score(m) { const r = readSheet(m.text); if (!r.ok) return r; const s = scoreSheet(m.note.plan, m.note.mind, m.note.scale, r.head, r.rows); return s.ok ? { csv: s.csv, yes: s.yes, n: s.rows.length } : s; },
+  /** score a new sheet with the mind written in a card's note → the same sheet with a rank, a call and its reasons on every row */
+  score(m) { const r = readSheet(m.text), said = (x) => { const s = ruleOwn(x, m.note.plan); return s.startsWith(SPARE) ? null : s; }; if (!r.ok) return r; const s = scoreSheet(m.note.plan, m.note.mind, m.note.scale, r.head, r.rows, said); return s.ok ? { csv: s.csv, yes: s.yes, n: s.rows.length } : s; },
   /** a card's own note, written from the sheet it grew on: its mind, how a sheet is read for it, the scale it ranks on */
   async note(m) {
     const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), live = x.organs.filter((o) => o.state === 'live'); if (!live.length) return no('no mind of this card is live on this sheet');
@@ -146,6 +148,8 @@ const ops = {
     return r.ok ? { reg: r.reg, ms: Math.round(performance.now() - t0), n: log.length, decoder, whole: decoder === man.decoder.hash } : r;
   },
   face,
+  /** a sheet of the board's letters */
+  letters: cutHere,
   back({ maker, theme }) { const p = paintBack({ serial: null, maker }, theme, LW, LH); return p.ok ? { px: rgba(p.px, LW * LH), w: LW, h: LH } : p; },
   boss({ key, scale }) { return bossSprite(key, scale); },
   sigil({ kind, set, parts }) {
@@ -161,7 +165,6 @@ const ops = {
     const parts = r.receipt.parts.filter((p) => p.joined).map((p) => p.card), art = parts.length > 1 ? ops.sigil({ kind: 'party', set: g.set === 'own' ? 'custom' : g.set, parts }) : null;
     return { build: b.build, receipt: r.receipt, sigil: art && art.cells ? art : null };
   },
-  async prove(m) { const g = await groundOf(m), vs = await dossiers(m), s = await signRerun(m.keys, m.receipt, m.build, vs, g); return s.ok ? { rerun: s.rerun, proof: await proofOf(m.receipt, m.build, vs, g, [...(m.reruns || []), s.rerun]) } : s; },
   /** grow a mind on a table: the search's own dice, at the size asked for */
   async grow(m) {
     const g = await groundOf(m), domain = m.domain || g.ds.name, t0 = performance.now(), o = organOf(searchOf(domain, m.seed, m.grow), viewOf(g, domain), m.bar);
@@ -176,8 +179,13 @@ const ops = {
     const c = await issue(r.genome, m.keys, { serial: m.serial, to: m.keys.pub, theme: themeOf(m.serial), generation: Math.max(a.generation, b.generation) + 1 }), v = await verify(c.dossier);
     return { born: true, dossier: c.dossier, gate: r.gate, parents: r.parents, tries: r.tries, check: birthCheck(v, a, b, g) };
   },
-  async kit(m) { const g = await groundOf(m), [v, ...nodes] = await dossiers(m), r = kitted(v, nodes, g); return r.ok ? { gate: r.gate, alone: r.alone, lift: r.lift, slots: r.slots, rows: r.rows } : r; },
-  async shrink(m) { const g = await groundOf(m), vs = await dossiers(m), b = recipeOf(vs, g), r = b.ok ? await shrink(m.keys, b.build, vs, g, { k: m.k }) : b; return r.ok ? { shrink: r.shrink, check: await checkShrink(r.shrink, b.build, vs, g, {}) } : r; },
+  /** a kit teaches one small card its answers. What the search finds is a card only if it beats the best card in the kit */
+  async shrink(m) {
+    const g = await groundOf(m), vs = await dossiers(m), b = recipeOf(vs, g); if (!b.ok) return b;
+    const r = await shrink(m.keys, b.build, vs, g, { k: m.k }); if (!r.ok) return r;
+    const c = await checkShrink(r.shrink, b.build, vs, g); if (!c.ok) return c;
+    const s = r.shrink.kept ? studentOf(r.shrink) : null; return s && !s.ok ? s : { shrink: r.shrink, genome: s && s.genome };
+  },
   /** a signed duel on 64 held-out cases; the other card is handed, for this duel only, to a key made for it here */
   async duel(m) {
     const g = await groundOf(m), rival = await generate(), log = await genesis(), maker = await demoMaker(), b = await give(log.get(m.rival), maker, rival.pub);
@@ -221,8 +229,20 @@ const ops = {
     }
     return no('the tournament did not come to an end');
   },
-  async frames(m) { const g = await groundOf(m), [a, b] = await dossiers({ cards: m.cards }); return framesOf(m.receipt, a, b, g, m.signed); },
-  async strike(m) { return strike(m.keys, await groundOf({ set: m.set }), m.domain, m.k); },
+  /** one search of a locked department, each mind counted as it is tried; src/raid.mjs signs what it found */
+  async strike(m) {
+    const of = GROW.population + (GROW.generations - 1) * (GROW.population - GROW.elites), seed = strikeSeed(m.keys.pub, m.domain, m.k); let at = 0; const say = () => self.postMessage({ on: 'tried', at, of }); say();
+    const g = await groundOf({ set: m.set }), view = viewOf(g, m.domain), r = germinate(view, searchOf(m.domain, seed, GROW), { tick: () => { if (++at % 4 === 0) say(); } }); if (!r.ok) return no('the search could not run here: ' + r.error);
+    return strike(m.keys, g, m.domain, m.k, { organ: organOf(fixedOf(m.domain, seed, r.genome), view, BAR / 1e6) });
+  },
+  /** a friend's strikes: each one's signature, its seed and the mind it found, checked here on the records themselves */
+  async strikes({ list }) {
+    const good = []; let why = '';
+    for (const s of list) { const set = String(s && s.domain).split('-')[0], c = Object.prototype.hasOwnProperty.call(SETS, set) ? await checkStrike(s, await groundOf({ set })) : no('not a strike'); if (c.ok) good.push(s); else why = c.why; }
+    return { good, why };
+  },
+  /** a sheet its owner has had forgotten */
+  unown({ key }) { kept.delete('own:' + key); sheets.clear(); return {}; },
   /** a party at a world boss: each card consents by its owner's key, then the real join is measured on all of its cases */
   async party(m) {
     const g = await groundOf({ set: m.boss.set }), vs = await dossiers(m), list = [];
@@ -230,10 +250,11 @@ const ops = {
     const r = await partyStrike(m.boss, list, g);
     return r.ok ? { team: list.map((x, k) => ({ card: m.cards[k], consent: x.consent })), clear: r.clear, cleared: r.cleared, best: r.best, members: r.mesh.members.map((x) => ({ card: x.card, joined: x.joined, share: x.share, contribution: x.contribution, why: x.why || null })) } : r;
   },
-  /** a card's own number on its business, and how its departments stand there */
-  async read(m) { const g = await groundOf(m), vs = await dossiers(m); return { rows: g.ds.gateRows.length, cards: vs.map((v) => { const x = mindOf(v, g); return { id: v.id, gate: x.gate, organs: x.organs.map((o) => ({ domain: o.domain, state: o.state, gate: o.gate, rules: o.body ? o.body.rules : [] })) }; }), departments: departments(g) }; },
-  /** the score a grown mind gave each case it was judged on: what a new row is ranked against */
-  async judged(m) { const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g); return { scores: g.ds.gateRows.map((i) => scoreRow(x, g, i)), mind: { organs: x.organs, coupling: x.coupling, threshold: x.threshold } }; },
+  /** what your party would score if it struck now, and with each card on offer in it: known before you choose */
+  async together(m) {
+    const g = await groundOf({ set: m.set }), of = async (cards) => (await dossiers({ cards })).map((v) => ({ id: v.id, mind: mindOf(v, g) })), held = await of(m.cards), more = await of(m.offer);
+    return { now: together(held, g), with: more.map((x) => together([...held, x], g)) };
+  },
   /** a card as a picture; it: the note to sign into it, sent: a note that came with it, passed on as it was signed */
   async png(m) { const r = await cardOf(m.card, paintArt); if (!r.ok) return r; if (m.sent) return { png: embed(r.png, m.sent.payloadB64, m.sent.manifest) }; return m.it ? withNote(r.png, m.keys, m.it) : { png: r.png }; },
   async readPng(m) {

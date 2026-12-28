@@ -3,20 +3,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KIND, FIELDS, STEPS, matchAct, sealRun, runOk, rerunRun } from '../src/runproof.mjs';
-import { beginRun, advance, placeOf, dealOf } from '../src/run.mjs';
+import { beginRun, advance, placeOf, dealOf, levelOf } from '../src/run.mjs';
 import { key } from './helpers.mjs';
 
 const BOSS = { set: 'toy', best: 800000, bar: 810000 }, pool = Array.from({ length: 60 }, (_, k) => ({ id: 'c' + k, domain: 'toy-' + 'abcd'[k % 4], gate: 600000 + k * 1000, cost: 1 + Math.floor(k / 10) })), me = await key('player'), eve = await key('eve');
 const WON = { won: 0, lanes: [0, 1, 0], margin: 52400 }, LOST = { won: 1, lanes: [1, 1, 0], margin: -9000 }, LEVEL = { won: null, lanes: [0, 1, null], margin: 0 };
 /** a run played through on made-up matches: each proof names its stop, and the book below hands back what it held */
-const kept = new Map(), run = beginRun('p', BOSS), story = { words: 'p', set: 'toy', out: ['x1'], acts: [], proofs: [], strikes: [] };
-let at = run; const step = (act) => { const r = advance(at, act, pool); assert.equal(r.ok, true, r.why); story.acts.push(act); at = r.run; };
-const fight = (result, top = 700000) => { const words = dealOf(at); kept.set(words, { ok: true, result, top }); story.proofs.push({ by: me.pub, setup: { words, set: 'toy', edge: false, level: placeOf(at).level } }); step(matchAct(result, top)); };
-const strike = (gate) => { story.strikes.push({ clear: { gate } }); step({ do: 'strike', gate }); };
-let first = true;
-while (at.phase !== 'boss') { if (at.phase === 'map') step({ do: 'go', to: 0 }); else if (at.phase === 'forge') step({ do: 'forge' }); else if (at.phase === 'offer') step({ do: 'pick', card: at.offer[0] }); else if (first) { first = false; fight(LOST); } else fight(WON); }
-strike(790000); strike(812000); const END = at;
-const book = { boss: BOSS, pool, match: async (p) => kept.get(p.setup.words) || { ok: false, why: 'nobody played that' }, strike: async (s) => ({ ok: true, gate: s.clear.gate }) };
+/** loses: which of its matches it loses, counted from the first; strikes: what its party scores at the boss. → { story, END, book } */
+function tell(words, loses, strikes) {
+  const kept = new Map(), story = { words, set: 'toy', out: ['x1'], acts: [], proofs: [], strikes: [] }; let at = beginRun(words, BOSS), n = 0;
+  const step = (act) => { const r = advance(at, act, pool); assert.equal(r.ok, true, r.why); story.acts.push(act); at = r.run; };
+  const fight = (result, top = 700000) => { const deal = dealOf(at); kept.set(deal, { ok: true, result, top }); story.proofs.push({ by: me.pub, setup: { words: deal, set: 'toy', edge: false, level: levelOf(placeOf(at).level, at.tries) } }); step(matchAct(result, top)); };
+  while (at.phase !== 'boss') { if (at.phase === 'map') step({ do: 'go', to: 0 }); else if (at.phase === 'forge') step({ do: 'forge' }); else if (at.phase === 'offer') step({ do: 'pick', card: at.offer[0] }); else fight(loses.includes(n++) ? LOST : WON); }
+  for (const gate of strikes) { story.strikes.push({ clear: { gate } }); step({ do: 'strike', gate }); }
+  return { story, END: at, book: { boss: BOSS, pool, match: async (p) => kept.get(p.setup.words) || { ok: false, why: 'nobody played that' }, strike: async (s) => ({ ok: true, gate: s.clear.gate }) } };
+}
+const { story, END, book } = tell('p', [0], [790000, 812000]);
 const { file } = await sealRun(me, story), copy = (over = {}) => ({ ...JSON.parse(JSON.stringify(file)), ...over }), reseal = async (over) => (await sealRun(me, copy(over))).file, why = async (over, b = book) => { const r = await rerunRun(await reseal(over), b); assert.equal(r.ok, false); return r.why; };
 const N = story.acts.findIndex((a) => a.do === 'match'), S = story.acts.findIndex((a) => a.do === 'strike');
 
@@ -49,6 +51,14 @@ test('a step that cannot be made is named, and so is one whose match is missing,
   for (const s of [{ words: 'p/0/1' }, { set: 'shop' }, { edge: true }, { level: 'sharp' }]) assert.equal(await why(other({}, s)), 'step ' + (N + 1) + ': its match is not the one this stop deals', JSON.stringify(s));
   assert.equal(await why({}, { ...book, match: async () => ({ ok: false, why: 'the records are not open here' }) }), 'step ' + (N + 1) + ': the records are not open here');
   assert.equal(await why({ proofs: [...story.proofs, story.proofs[0]] }), 'it holds a match or a strike that no step of the run played'); assert.equal(await why({ strikes: [...story.strikes, story.strikes[0]] }), 'it holds a match or a strike that no step of the run played');
+});
+
+test('a stop lost and dealt again is played against the easier rival it deals, and no other', async () => {
+  // the last match before the boss is the sharp one: lose it once, then twice
+  const last = tell('p', [], [812000]).story.proofs.length - 1, once = tell('p', [last], [812000]), twice = tell('p', [last, last + 1], [812000]), levels = (t) => t.story.proofs.slice(last).map((p) => p.setup.level);
+  assert.deepEqual([levels(once), levels(twice)], [['sharp', 'regular'], ['sharp', 'regular', 'rookie']]);
+  for (const t of [once, twice]) { const r = await rerunRun((await sealRun(me, t.story)).file, t.book); assert.equal(r.ok, true, r.why); assert.deepEqual(r.run, t.END); }
+  const proofs = once.story.proofs.map((p, k) => (k === last + 1 ? { ...p, setup: { ...p.setup, level: 'sharp' } } : p)); assert.match((await rerunRun((await sealRun(me, { ...once.story, proofs })).file, once.book)).why, /its match is not the one this stop deals$/);
 });
 
 test('a step that says more than its match or its strike gave is caught when it is played', async () => {

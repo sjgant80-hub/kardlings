@@ -6,6 +6,7 @@
 //
 // Renderer: part of the I/O shell, so not mutation-gated. If a graphics card cannot run it, game/c2d.js draws the same list.
 import { frame, project } from './cam.js';
+import { cut as cutOf } from './letters.js';
 
 const HEAD = '#version 300 es\nprecision highp float;\n';
 const QUAD = HEAD + `in vec2 p; uniform vec4 A, B, C; uniform vec2 pad; out vec2 q;
@@ -96,13 +97,12 @@ void main() {
   vec2 e = v - .5; c *= 1. - dot(e, e) * .62; c *= 1. - hush; o = vec4(c, 1.);
 }`;
 
-export const FONTS = { mono: '700 1px "JetBrains Mono"', sans: '600 1px "Hanken Grotesk"', display: 'italic 500 1px "Fraunces"' };
-const CHARS = Array.from({ length: 95 }, (_, k) => String.fromCharCode(32 + k)).join('') + '\u2212\u00b7\u2665\u25b2\u25bc\u2605\u2265\u2264\u2019\u2026\u00d7\u2192\u25cf';
-
-export function createGL(canvas) {
+/** cutter: cuts a sheet of letters somewhere else (game/letters.js in a worker) → a promise of it */
+export function createGL(canvas, cutter = null) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  const slant = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;   // asked once: the answer stops the page until everything already sent is drawn
   let W = 1, H = 1, dpr = 1, scale = 1, lost = false;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
 
@@ -136,7 +136,7 @@ export function createGL(canvas) {
   /** a face the art room has finished or changed (its stamp moves on): put it on the graphics card */
   function faceOf(f) {
     let t = faces.get(f.key);
-    if (!t) { t = { face: texture(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR), back: blank, stamp: -1, used: 0 }; faces.set(f.key, t); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); }
+    if (!t) { t = { face: texture(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR), back: blank, stamp: -1, used: 0 }; faces.set(f.key, t); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, slant); }
     if (t.stamp !== f.stamp) {
       t.stamp = f.stamp; gl.bindTexture(gl.TEXTURE_2D, t.face); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, f.canvas); gl.generateMipmap(gl.TEXTURE_2D);
       if (f.back && t.back === blank) { t.back = texture(gl.NEAREST, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, f.bw, f.bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(f.back.buffer, f.back.byteOffset, f.back.byteLength)); }
@@ -153,17 +153,17 @@ export function createGL(canvas) {
   }
 
   // ── letters: each face at two sizes, so small words stay sharp ──────────────────────────────────────────────────────
-  const atlases = new Map();
+  const atlases = new Map(); let round = 0;
+  function sheetIn(key, x) {
+    const t = texture(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, x.w, x.h, 0, gl.RED, gl.UNSIGNED_BYTE, x.px); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    const a = { t, size: x.size, cell: x.cell, glyphs: new Map(x.glyphs.map(([ch, gx, gy, w, adv]) => [ch, { x: gx, y: gy, w, a: adv }])), w: x.w, h: x.h }; atlases.set(key, a); return a;
+  }
+  /** a face's sheet of letters; nothing while a worker is still cutting it */
   function atlasOf(font, big) {
     const key = font + (big ? '+' : ''); if (atlases.has(key)) return atlases.get(key);
-    const size = Math.round((big ? 84 : 30) * Math.min(2, dpr)), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), spec = FONTS[font].replace('1px', size + 'px'), cell = Math.ceil(size * 1.42), glyphs = new Map();
-    c.width = big ? 2048 : 1024; g.font = spec; const list = [...CHARS]; let x = 2, y = 2; const adv = list.map((ch) => g.measureText(ch).width);
-    list.forEach((ch, k) => { const w = Math.ceil(adv[k]) + 8; if (x + w > c.width) { x = 2; y += cell; } glyphs.set(ch, { x, y, w, a: adv[k] / size }); x += w; });
-    c.height = 2 ** Math.ceil(Math.log2(y + cell)); g.font = spec; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
-    for (const [ch, k] of glyphs) g.fillText(ch, k.x + 4, k.y + size * 1.02);
-    const img = g.getImageData(0, 0, c.width, c.height).data, one = new Uint8Array(c.width * c.height); for (let k = 0; k < one.length; k++) one[k] = img[k * 4 + 3];
-    const t = texture(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, c.width, c.height, 0, gl.RED, gl.UNSIGNED_BYTE, one); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    const a = { t, size, cell, glyphs, w: c.width, h: c.height }; atlases.set(key, a); return a;
+    const m = { font, big, size: Math.round((big ? 84 : 30) * Math.min(2, dpr)) }, here = () => sheetIn(key, cutOf(m, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }));
+    if (!cutter) return here();
+    atlases.set(key, null); const mine = round; cutter(m).then((x) => { if (mine === round && !lost) { if (x && x.px) sheetIn(key, x); else here(); } }); return null;
   }
 
   // ── the lens: the scene is drawn once, softened down a ladder of sizes, and put back together ────────────────────────
@@ -215,7 +215,7 @@ export function createGL(canvas) {
     /** words: every line of the list in one go for each size of each face */
     texts(cam, o) {
       if (!cut) return; const by = new Map();
-      for (const w of o.list) { const [x, y, s] = w.z === undefined ? [w.x, w.y, 1] : project(cam, w.x, w.y, w.z), size = w.size * s, a = atlasOf(w.font || 'mono', size > 20); if (!by.has(a)) by.set(a, []); by.get(a).push([w, x, y, size]); }
+      for (const w of o.list) { const [x, y, s] = w.z === undefined ? [w.x, w.y, 1] : project(cam, w.x, w.y, w.z), size = w.size * s, a = atlasOf(w.font || 'mono', size > 20); if (!a) continue; if (!by.has(a)) by.set(a, []); by.get(a).push([w, x, y, size]); }
       gl.useProgram(P.text.p); gl.bindVertexArray(words.v); gl.uniform2f(P.text.u.res, W, H);
       for (const [a, list] of by) {
         const out = [];
@@ -239,8 +239,8 @@ export function createGL(canvas) {
     get scale() { return scale; },
     get lost() { return lost; },
     get live() { return live; },
-    /** forget the letters (the faces they are cut from have loaded) */
-    letters() { cut = true; for (const a of atlases.values()) gl.deleteTexture(a.t); atlases.clear(); },
+    /** the page's faces have loaded: cut every sheet the board writes with, before it is needed */
+    letters() { cut = true; round++; for (const a of atlases.values()) if (a) gl.deleteTexture(a.t); atlases.clear(); if (cutter) for (const [f, big] of [['mono', true], ['mono', false], ['display', true], ['sans', false], ['sans', true]]) atlasOf(f, big); },
     /** one picture: { cam, t, board: [[what, item]], over: [[what, item]], lens: { dof, bloom, hush, focus } } */
     frame(v) {
       if (lost || (!live && !open())) return;
