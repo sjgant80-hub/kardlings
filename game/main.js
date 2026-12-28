@@ -2,7 +2,7 @@
 // One control scheme: drag a card to a lane. A tap and a tap, or two keys, do the same.
 //
 // The I/O shell (a canvas, a clock, a pointer), so not mutation-gated; tools/play-check.mjs plays it in Chrome.
-import { pace, PACE } from '../src/ladder.mjs';
+import { pace, PACE, LEAST } from '../src/ladder.mjs';
 import { E, boot, play, work, machine } from './engine.js';
 import { createScene } from './scene.js';
 import { createGL } from './gl.js';
@@ -19,13 +19,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || ask.has('
 const sound = createSound();
 
 // ── the glass: the graphics card where there is one, a plain canvas where there is not ───────────────────────────────
-let glass = null, stage = null;
-function plain() { const c = $('#crystal'), n = c.cloneNode(); c.replaceWith(n); glass = createC2D(n); }
-function glaze() {
-  if (!ask.has('canvas')) { try { glass = createGL($('#crystal'), (m) => work('letters', m)); } catch (e) { game.why = String(e.message || e); } }
-  if (!glass) plain(); hands();
-}
-function hands() { stage = $('#crystal'); game.glass = glass; hold(stage); rung = null; size(); }
+let glass = null, stage = null, losses = 0;
+/** a canvas nothing has been drawn on, in the place of the last one */
+function anew() { const c = $('#crystal'), n = c.cloneNode(); n.style.transform = ''; c.replaceWith(n); return n; }
+function card() { if (ask.has('canvas')) return; try { glass = createGL($('#crystal'), (m) => work('letters', m), ask.has('gl')); if (!glass) game.why = 'no graphics card to draw with'; } catch (e) { game.why = String(e.message || e); } }
+function plain() { glass = createC2D(anew()); }
+function glaze() { card(); if (!glass) plain(); hands(); }
+/** the card was taken away: a driver started again, or the machine slept. It is asked for again, twice; then the plain canvas plays on */
+function again() { glass = null; if (losses++ < 2) { anew(); card(); } if (!glass) plain(); hands(); glass.letters(); }
+function hands() { stage = $('#crystal'); game.glass = glass; lit = 0; asked = ask.has('gl'); scene.still = glass.kind === 'canvas'; hold(stage); rung = null; size(); }
 
 const art = createArt({ work: (op, m) => import('./engine.js').then((x) => x.work(op, m)), factsOf: (id) => panels.factsOf(id), infoOf: (id) => infos.get(id) || panels.infoOf(id), makers: () => [E.me.pub, E.man.maker] });
 const scene = createScene({ art, sound, calm });
@@ -35,20 +37,40 @@ const game = { E, scene, match, panels, art, sound, glass, why: '', start, home,
 window.kardlings = game;                                          // for the console, and for the checks that play it
 
 // ── size, and how sharp to draw: sharpness gives way before smoothness does, and only while that helps (src/ladder.mjs) ─
-let tempo = PACE, rung = null, lit = 0;
+let tempo = PACE, rung = null, lit = 0, asked = false, dotted = 0, even = false;
+/** The board is as many dots as its box on the screen really has: at 125% a window is rarely a whole number of points. Without a
+ *  graphics card the browser itself puts the page together dot by dot, and a board that is not one dot for one dot costs it
+ *  nearly three times as much. So there it is drawn even with the screen, and stays so: fewer dots would only be slower */
 function size() {
-  const w = innerWidth, h = innerHeight; rung = machine(!glass || glass.kind === 'webgl2'); if (glass) glass.resize(w, h, rung.dots, tempo.sharp); scene.resize(w, h);
+  const { width: w, height: h } = $('#crystal').getBoundingClientRect(), bare = Boolean(glass) && glass.kind === 'canvas'; dotted = devicePixelRatio; rung = machine(!bare); const dots = bare ? Math.min(rung.dots, dotted) : rung.dots; even = bare && dots === dotted;
+  if (even) tempo = PACE; if (glass) glass.resize(w, h, dots, tempo.sharp); scene.resize(w, h);
   root.style.setProperty('--u', scene.L.u.toFixed(4)); const turned = body.classList.contains('tall') !== scene.L.tall; body.classList.toggle('tall', scene.L.tall); match.hud(); match.sized(); if (turned) panels.turned();
 }
 addEventListener('resize', size);
-/** the first seconds, a hidden tab and a held one say nothing about the graphics card */
-function govern(dt) { if (lit++ < 150 || dt > 0.25) return; const was = tempo.sharp; tempo = pace(tempo, dt * 1000); if (tempo.sharp !== was) size(); }
+/** what one whole picture takes the graphics card, in milliseconds: drawn and waited for, twice, and the quicker of the two */
+function toll() { const v = scene.list(), one = () => { glass.finish(); const t0 = performance.now(); glass.frame(v); glass.finish(); return performance.now() - t0; }; return Math.min(one(), one()); }
+/** A graphics card is asked once, a second and a half in, how long a picture takes it: a slow one gets a softer board at once, and
+ *  one that crawls gives way to the plain canvas, which paints only what has changed. A second later the pictures themselves begin
+ *  to say. They come late for other reasons too, and a machine busy with other work draws no sooner for a softer board: so the card
+ *  is asked again before each step down, and where a picture FITS between two of the screen's the board stays as sharp as it is */
+const FITS = 13, SLOW = 28, CRAWL = 60;
+function govern(dt) {
+  if (even || (lit += Math.min(0.25, dt)) < 1.5) return;
+  if (!asked) {
+    asked = true; const ms = glass.kind === 'webgl2' ? toll() : 0; game.times.picture = ms;
+    if (ms > CRAWL) { game.why = 'a graphics card that takes ' + Math.round(ms) + ' ms a picture'; plain(); hands(); return; }
+    if (ms > SLOW) { tempo = { ...PACE, sharp: Math.max(LEAST, Math.sqrt(FITS / ms)) }; return size(); }
+  }
+  if (lit < 2.5 || dt > 0.25) return; const was = tempo, next = pace(was, dt * 1000);                        // a hidden tab and a held one say nothing
+  tempo = next.sharp < was.sharp && glass.kind === 'webgl2' && toll() < FITS ? { ...was, seen: 0, late: 0, spent: 0 } : next; if (tempo.sharp !== was.sharp) size();
+}
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (document.hidden) { last = now; return; }
+  if (document.hidden) { last = now; return; } if (dotted !== devicePixelRatio) size();                                      // moved to another screen
   const dt = last ? (now - last) / 1000 : 1 / 60; last = now;
   scene.step(dt); match.tick(); govern(dt);
+  if (glass.lost) again();
   try { glass.frame(scene.list()); } catch (e) { if (glass.kind !== 'webgl2' || glass.live) throw e; game.why = String(e.message || e); plain(); hands(); }
   if (glass.live !== false) { game.frames = (game.frames || 0) + 1; if (!game.times.glass) { game.times.glass = performance.now(); body.classList.add('lit'); } }
 }
@@ -70,7 +92,7 @@ const mine = () => match.live && match.hands && !panels.open, watching = () => m
 function hold(stage) {
 stage.addEventListener('pointerdown', (e) => {
   const [x, y] = where(e); sound.start(); if (e.button) return;
-  if (panels.open) { panels.close(); return; }
+  if (panels.open) { panels.leave(); return; }
   if (watching()) { scene.fast(3.2); return; }                    // a match you watch runs faster while you hold the board
   if (!mine()) return;
   if (scene.busy) { scene.fast(3.2); return; }
@@ -103,7 +125,7 @@ stage.addEventListener('contextmenu', (e) => { e.preventDefault(); if (down && d
 
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
-  if (k === 'escape') { if (panels.open) panels.close(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
+  if (k === 'escape') { if (panels.open) panels.leave(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
   if (k === 'm') { panels.sound(); return; }
   if (!mine()) { if ((k === 'enter' || k === ' ') && !panels.open && !watching() && e.target === body) $('#play').click(); return; }
   if (scene.phase === 'keep') { if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]); else if (k === 'e') $('#keep').click(); return; }
@@ -122,7 +144,7 @@ game.ready = (async () => {
   await painted; glaze(); sound.open(); requestAnimationFrame(frame); Promise.race([fonts, wait(1500)]).then(() => { glass.letters(); art.freshAll(); });
   await opened; sound.set(E.st.play.sound); panels.ready(); game.times.ready = performance.now(); body.classList.add('open');
   if (window.early) { body.classList.remove('early'); $('#play').textContent = 'PLAY'; if (!/^#(match|guild)/.test(location.hash)) { panels.play(); return true; } }   // PLAY was pressed before the game was here
-  panels.prepare(); if (!(await panels.link(location.hash))) attract();
+  const mineFirst = panels.prepare(); if (!(await panels.link(location.hash))) { await mineFirst; if (!match.live) attract(); }   // your own match is made ready before the one that plays itself behind the title
   return true;
 })();
 game.ready.catch((e) => { game.failed = String(e.message || e); match.say(game.failed, true); });

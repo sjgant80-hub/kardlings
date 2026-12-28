@@ -4,7 +4,7 @@
 //
 // Part of the I/O shell (a clock and a pointer live here), so not mutation-gated; tools/play-check.mjs plays it in Chrome.
 import { camera, project, pick, corners, inside, faces } from './cam.js';
-import { pts, diff } from './words.js';
+import { pts, diff, step } from './words.js';
 
 const TEAL = [0.286, 0.91, 0.784], CORAL = [1, 0.42, 0.42], GOLD = [1, 0.812, 0.416], INK = [0.914, 0.949, 0.965], MUTE = [0.44, 0.53, 0.6], PALE = [0.5, 0.62, 0.7], DARK = [0.008, 0.02, 0.035];
 export const COLOURS = { TEAL, CORAL, GOLD, INK, MUTE };
@@ -33,7 +33,7 @@ export function createScene({ art, sound, calm = false }) {
   let W = 1, H = 1, L = layout(1600, 900), cam = camera(1600, 900), t = 0, speed = 1;
   const cards = new Map(), timers = [], sparks = [], rings = [], beams = [], floats = [], runes = [];
   const lanes = [0, 1, 2].map((k) => ({ k, power: [500000, 500000], shown: [500000, 500000], crowd: [null, null], hot: 0, warn: 0, ghost: null, seen: 0, flash: 0, dots: [0, 1].map(() => Array.from({ length: 96 }, () => ({ x: 0, y: 0, tx: 0, ty: 0, wait: 0, d: Math.random() }))), won: null }));
-  const S = { cards, lanes, hover: null, drag: null, hand: [], foeHand: 0, energy: 0, phase: 'title', pointer: [0, 0], shake: 0, bloom: 0.5, dof: 0, dofTo: 0, hush: 0, hushTo: 0, banner: null, target: null, hint: null, busy: false, swap: new Set(), calm, dust: null, faded: 0 };
+  const S = { cards, lanes, hover: null, drag: null, hand: [], foeHand: 0, energy: 0, phase: 'title', pointer: [0, 0], shake: 0, bloom: 0.5, dof: 0, dofTo: 0, hush: 0, hushTo: 0, banner: null, target: null, hint: null, busy: false, swap: new Set(), calm, dust: null, faded: 0, still: false };   // still: no graphics card. The camera does not sway and the dust hangs where it is
 
   // ── time: every wait is counted in the board's own seconds, so skipping ahead skips all of it ──────────────────────
   S.sleep = (ms) => new Promise((done) => { timers.push({ at: t + ms / 1000, done }); });
@@ -41,7 +41,7 @@ export function createScene({ art, sound, calm = false }) {
   const tween = (ms, step, done) => { const a = t, b = ms / 1000; const run = { live: true, tick() { const k = clamp((t - a) / b, 0, 1); step(k); if (k >= 1) { run.live = false; if (done) done(); } } }; tweens.push(run); return run; };
   const tweens = [];
 
-  S.resize = (w, h) => { W = w; H = h; L = layout(w, h); const { rx, ry } = cam; cam = camera(w, h); cam.rx = rx; cam.ry = ry; S.L = L; for (const l of lanes) sort(l, 0, true), sort(l, 1, true); if (S.dust) S.dust.fit(); };
+  S.resize = (w, h) => { const same = w === W && h === H; W = w; H = h; L = layout(w, h); const { rx, ry } = cam; cam = camera(w, h); cam.rx = rx; cam.ry = ry; S.L = L; for (const l of lanes) sort(l, 0, true), sort(l, 1, true); if (S.dust && !same) { S.dust.fit(); S.dust.look = ''; } };
   S.L = L; S.cam = () => cam; S.at = (x, y, z) => project(cam, x, y, z);
 
   // ── the cards ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -86,7 +86,7 @@ export function createScene({ art, sound, calm = false }) {
     list.forEach((d, k) => { const p = places ? places[k] : 1 + 190 * ((k * 61 + 17 * l.k) % 96) / 95; if (!at.has(p)) at.set(p, []); at.get(p).push(k); });
     for (const [p, ks] of at) { const gap = Math.min(L.dot * 0.98, (L.strip.dy * 1.62) / ks.length); ks.sort((a, b) => a - b).forEach((k, n) => { const d = list[k]; d.tx = cx + (p / 192 - 0.5) * w; d.ty = cy + (places ? (n - (ks.length - 1) / 2) * gap : (d.d - 0.5) * L.strip.dy * 0.9); d.wait = now ? 0 : d.d * 0.22; if (now) { d.x = d.tx; d.y = d.ty; } }); }
   }
-  S.setLane = (k, side, power, crowd, quiet) => { const l = lanes[k], was = l.power[side]; l.power[side] = power; if (crowd !== undefined) { l.crowd[side] = crowd; sort(l, side); } if (!quiet && power !== was) { l.flash = 1; S.float(diff(power - was), L.laneX(k) + (L.tall ? 30 * L.u : L.numX + 178 * L.u), L.laneY + (side ? -1 : 1) * (L.numY + (L.tall ? 16 : 0) * L.u) + (L.tall ? 0 : 12 * L.u), power > was ? (side ? CORAL : TEAL) : PALE, (L.tall ? 15 : 30) * L.u); } };
+  S.setLane = (k, side, power, crowd, quiet) => { const l = lanes[k], was = l.power[side]; l.power[side] = power; if (crowd !== undefined) { l.crowd[side] = crowd; sort(l, side); } if (!quiet && power !== was) { l.flash = 1; S.float(step(was, power), L.laneX(k) + (L.tall ? 30 * L.u : L.numX + 178 * L.u), L.laneY + (side ? -1 : 1) * (L.numY + (L.tall ? 16 : 0) * L.u) + (L.tall ? 0 : 12 * L.u), power > was ? (side ? CORAL : TEAL) : PALE, (L.tall ? 15 : 30) * L.u); } };
   S.preview = (k, ghost) => { for (const l of lanes) { const g = l.k === k ? ghost : null; if (l.ghost === g) continue; const had = l.ghost; l.ghost = g; if (g && g.crowd) { const keep = l.crowd[0]; l.crowd[0] = g.crowd; sort(l, 0); l.crowd[0] = keep; } else if (had) sort(l, 0); } };
 
   // ── sparks, rings, beams, words that rise ───────────────────────────────────────────────────────────────────────────
@@ -106,9 +106,10 @@ export function createScene({ art, sound, calm = false }) {
     fit(); S.dust = { n, rows, yes, data, p, fit, born: t };
   };
   function dustList() {
-    const { n, data, p, born } = S.dust, up = clamp((t - born) / 2.2, 0, 1), many = Math.sqrt(1600 / Math.max(1600, n)), lead = lanes.map((l) => clamp((l.power[0] - l.power[1]) / 120000, -1, 1) * l.seen);
+    const { n, data, p, born } = S.dust, up = clamp((t - born) / 2.2, 0, 1), many = Math.sqrt(1600 / Math.max(1600, n)), lead = lanes.map((l) => clamp((l.power[0] - l.power[1]) / 120000, -1, 1) * l.seen), at = S.still ? 0 : t;
+    if (S.still) { const look = [up, ...lead].map((v) => Math.round(v * 6)).join(); if (look === S.dust.look) return S.dust; S.dust.look = look; }
     for (let k = 0; k < n; k++) {
-      const i = k * 7, o = k * 8, a = p[i + 3], v = p[i + 4], x = p[i] + Math.sin(t * 0.09 * v + a) * 46, y = p[i + 1] + Math.cos(t * 0.07 * v + a * 1.7) * 38 - ((t * 5 * v) % 60) * 0.4, z = p[i + 2], j = clamp(Math.round(x / (L.lane.w + L.lane.gap)) + 1, 0, 2), g = lead[j], near = Math.exp(-(((y - L.laneY) / (L.lane.h * 0.42)) ** 2)) * Math.abs(g), gold = p[i + 6], tw = 0.6 + 0.4 * Math.sin(t * v + a * 9);
+      const i = k * 7, o = k * 8, a = p[i + 3], v = p[i + 4], x = p[i] + Math.sin(at * 0.09 * v + a) * 46, y = p[i + 1] + Math.cos(at * 0.07 * v + a * 1.7) * 38 - ((at * 5 * v) % 60) * 0.4, z = p[i + 2], j = clamp(Math.round(x / (L.lane.w + L.lane.gap)) + 1, 0, 2), g = lead[j], near = Math.exp(-(((y - L.laneY) / (L.lane.h * 0.42)) ** 2)) * Math.abs(g), gold = p[i + 6], tw = 0.6 + 0.4 * Math.sin(at * v + a * 9);
       data[o] = x; data[o + 1] = y; data[o + 2] = z; data[o + 3] = (p[i + 5] * 1.25 + Math.abs(z - 20) * 0.016) * (L.tall ? 0.8 : 1);
       const c = g > 0 ? TEAL : CORAL, r = gold ? GOLD : PALE; data[o + 4] = mix(r[0], c[0], near * 0.6); data[o + 5] = mix(r[1], c[1], near * 0.6); data[o + 6] = mix(r[2], c[2], near * 0.6);
       data[o + 7] = 2 + (gold ? 0.8 : 0.42) * tw * up * many * (1 + near * 1.3) / (1 + Math.abs(z - 20) * 0.004);
@@ -117,11 +118,13 @@ export function createScene({ art, sound, calm = false }) {
   }
 
   // ── one step of the clock ───────────────────────────────────────────────────────────────────────────────────────────
-  S.step = (real) => {
-    const dt = Math.min(0.05, real) * speed; t += dt; S.t = t;
+  // It keeps up with the player's: where pictures come slowly, the time between two of them is taken in several steps
+  S.step = (real) => { for (let left = Math.min(0.25, real); left > 0.0005; left -= 0.05) tick(Math.min(0.05, left) * speed); };
+  const tick = (dt) => {
+    t += dt; S.t = t;
     for (let k = timers.length - 1; k >= 0; k--) if (timers[k].at <= t) timers.splice(k, 1)[0].done();
     for (let k = tweens.length - 1; k >= 0; k--) { tweens[k].tick(); if (!tweens[k].live) tweens.splice(k, 1); }
-    const px = (S.pointer[0] / W - 0.5) || 0, py = (S.pointer[1] / H - 0.5) || 0; cam.ry += ((calm ? 0 : px * 0.05) - cam.ry) * (1 - Math.exp(-dt * 5)); cam.rx += (0.12 - (calm ? 0 : py * 0.035) - cam.rx) * (1 - Math.exp(-dt * 5));
+    const px = (S.pointer[0] / W - 0.5) || 0, py = (S.pointer[1] / H - 0.5) || 0; cam.ry += ((calm || S.still ? 0 : px * 0.05) - cam.ry) * (1 - Math.exp(-dt * 5)); cam.rx += (0.12 - (calm || S.still ? 0 : py * 0.035) - cam.rx) * (1 - Math.exp(-dt * 5));
     S.shake *= Math.exp(-dt * 9); cam.sx = Math.sin(t * 71) * S.shake; cam.sy = Math.cos(t * 83) * S.shake; S.bloom += ((S.busy ? 0.75 : 0.55) - S.bloom) * (1 - Math.exp(-dt * 1.6)); S.dof += (S.dofTo - S.dof) * (1 - Math.exp(-dt * 7)); S.hush += (S.hushTo - S.hush) * (1 - Math.exp(-dt * 6));
     const foes = [...cards.values()].filter((c) => c.zone === 'foe');
     for (const c of cards.values()) {
@@ -154,7 +157,7 @@ export function createScene({ art, sound, calm = false }) {
   }
   function sparkList() { sparks.forEach((p, k) => { const o = k * 8; sparkData[o] = p.x; sparkData[o + 1] = p.y; sparkData[o + 2] = p.z; sparkData[o + 3] = p.size * (0.5 + p.life); sparkData[o + 4] = p.col[0]; sparkData[o + 5] = p.col[1]; sparkData[o + 6] = p.col[2]; sparkData[o + 7] = 2 + p.life; }); return { data: sparkData, n: sparks.length }; }
   function cardItems(c, out) {
-    const { w, h } = dims(c), o = { x: c.x, y: c.y, z: c.z, rx: c.rx, ry: c.ry, rz: c.rz, s: c.s, w, h }, q = corners(cam, o), front = faces(q), r = mix(11, 9, c.f) * (w / 160) * (c.f > 0.5 ? 1.5 : 1), high = clamp(c.z / 90, 0, 1.6);
+    const { w, h } = dims(c), o = { id: c.id, x: c.x, y: c.y, z: c.z, rx: c.rx, ry: c.ry, rz: c.rz, s: c.s, w, h }, q = corners(cam, o), front = faces(q), r = mix(11, 9, c.f) * (w / 160) * (c.f > 0.5 ? 1.5 : 1), high = clamp(c.z / 90, 0, 1.6);
     if (c.burn < 0.4) out.push(['soft', { ...o, x: c.x + high * 6 * L.u, y: c.y + (5 + high * 20) * L.u, z: Math.min(c.z, 1), rx: 0, ry: 0, radius: r, blur: (9 + high * 26) * L.u + 2, col: [0, 0, 0, 0.62 - high * 0.2], add: false }]);
     if (c.halo > 0.02) out.push(['soft', { ...o, z: c.z - 0.5, radius: r, blur: 17 * L.u + 3, col: [...(c.id === S.hint || S.phase === 'keep' ? GOLD : TEAL), c.halo * (c.id === S.hint ? 0.5 + 0.35 * Math.sin(t * 5) : 0.42)], add: true }]);
     const f = c.f, uv = front ? WIN.map((_, k) => mix([0, 0, 1, 1][k], TOKEN[k], f)) : [0, 0, 1, 1], face = front ? art.face(c.id) : art.back(c.side);
@@ -171,10 +174,10 @@ export function createScene({ art, sound, calm = false }) {
   S.list = () => {
     const board = [], over = [], lean = clamp(lanes.reduce((s, l) => s + (l.power[0] - l.power[1]) * l.seen, 0) / 300000, -1, 1), words = [];
     board.push(['floor', { t, mine: TEAL, foe: CORAL, lean }]);
-    if (S.dust) board.push(['dots', dustList()]);
+    if (S.dust) board.push(['dust', dustList()]);
     for (const l of lanes) {
       const gap = Math.abs(l.shown[0] - l.shown[1]), share = clamp(0.5 + (l.shown[0] - l.shown[1]) / 520000, 0.1, 0.9);
-      if (l.seen > 0.01) board.push(['lane', { x: L.laneX(l.k), y: L.laneY, z: 0, rx: 0, ry: 0, rz: 0, s: 1, w: L.lane.w, h: L.lane.h, share, flow: clamp(gap / 150000, 0, 1), hot: Math.max(l.hot, l.won === null ? 0 : 0.5), warn: l.warn, t, seed: l.k * 7.3 + 1, band: L.lane.band, lead: l.shown[0] - l.shown[1], seen: l.seen, mine: l.won === 1 ? CORAL : TEAL, foe: l.won === 0 ? TEAL : CORAL }]);
+      if (l.seen > 0.01) board.push(['lane', { id: 'lane ' + l.k, x: L.laneX(l.k), y: L.laneY, z: 0, rx: 0, ry: 0, rz: 0, s: 1, w: L.lane.w, h: L.lane.h, share, flow: clamp(gap / 150000, 0, 1), hot: Math.max(l.hot, l.won === null ? 0 : 0.5), warn: l.warn, t, seed: l.k * 7.3 + 1, band: L.lane.band, lead: l.shown[0] - l.shown[1], seen: l.seen, mine: l.won === 1 ? CORAL : TEAL, foe: l.won === 0 ? TEAL : CORAL }]);
     }
     // where a card can still stand: three a side
     if (S.phase === 'play' && !S.attract) for (const l of lanes) { const n = [...cards.values()].filter((c) => c.zone === 'board' && c.side === 0 && c.lane === l.k).length, can = S.drag !== null; for (let k = n; k < 3; k++) { const [dx, dy] = L.slot(k, true); board.push(['soft', { x: L.laneX(l.k) + dx, y: L.laneY + dy, z: 1, rx: 0, ry: 0, rz: 0, s: 1, w: L.token.w, h: L.token.h, radius: 13 * L.u, blur: 3, hollow: true, add: true, col: [...(S.target === l.k && !S.refuse ? TEAL : PALE), (can ? 0.5 : 0.2) * (k === n && S.target === l.k ? 1.9 : 1)] }]); } }

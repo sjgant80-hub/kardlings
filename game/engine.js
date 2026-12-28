@@ -44,25 +44,31 @@ const FRESH = { played: 0, won: 0, results: [], days: {}, run: null, runs: [], p
 
 // ── the workers: one for the match, a few for the slow work ───────────────────────────────────────────────────────────
 function handle(url, onSay) {
-  const w = new Worker(url, { type: 'module' }), wait = new Map(), h = { busy: 0, has: new Set(), sets: new Set(), dead: null };
-  w.onmessage = ({ data: m }) => { if (m.on) { onSay && onSay(m); return; } const k = wait.get(m.n); wait.delete(m.n); h.busy--; if (k) k(m.r); };
-  w.onerror = (e) => { h.dead = 'this part of the game could not start in your browser: ' + (e.message || 'its worker did not load'); for (const k of wait.values()) k({ ok: false, why: h.dead }); wait.clear(); h.busy = 0; };
-  let n = 0; h.end = () => w.terminate();
-  h.ask = (m) => (h.dead ? Promise.resolve({ ok: false, why: h.dead }) : new Promise((res) => { h.busy++; wait.set(++n, res); w.postMessage({ ...m, n }); }));
+  const wait = new Map(), h = { busy: 0, has: new Set(), sets: new Set(), dead: null }; let w = null, n = 0;
+  h.start = () => {
+    if (w) return; w = new Worker(url, { type: 'module' });
+    w.onmessage = ({ data: m }) => { if (m.on) { onSay && onSay(m); return; } const k = wait.get(m.n); wait.delete(m.n); h.busy--; if (k) k(m.r); };
+    w.onerror = (e) => { h.dead = 'this part of the game could not start in your browser: ' + (e.message || 'its worker did not load'); for (const k of wait.values()) k({ ok: false, why: h.dead }); wait.clear(); h.busy = 0; };
+  };
+  h.end = () => { if (w) w.terminate(); };
+  h.ask = (m) => { h.start(); return h.dead ? Promise.resolve({ ok: false, why: h.dead }) : new Promise((res) => { h.busy++; wait.set(++n, res); w.postMessage({ ...m, n }); }); };
   return h;
 }
 const says = new Set();
 export const onPlay = (f) => { says.add(f); };
-const table = handle(new URL('./play.js', import.meta.url), (m) => says.forEach((f) => f(m)));
+const table = handle(new URL('./play.js', import.meta.url), (m) => says.forEach((f) => f(m))); table.start();
 export const play = (op, m = {}) => table.ask({ ...m, op });
 /** what this machine gets (src/ladder.mjs): how many hands measure at once, how finely it is drawn, what is fetched ahead */
 export const machine = (webgl) => { const n = navigator, line = n.connection || {}; return rungOf({ webgl, touch: matchMedia('(pointer: coarse)').matches, metered: line.saveData === true || line.type === 'cellular', cores: n.hardwareConcurrency, memory: n.deviceMemory, dots: devicePixelRatio }); };
 const pool = Array.from({ length: machine('WebGL2RenderingContext' in globalThis).hands }, () => handle(new URL('./work.js', import.meta.url)));
 /** one hand only paints, so a face is never kept waiting behind a long measurement */
-const painter = handle(new URL('./work.js', import.meta.url)), PAINTS = new Set(['face', 'back', 'sigil', 'boss']);
+const painter = handle(new URL('./work.js', import.meta.url)), PAINTS = new Set(['face', 'back', 'sigil', 'boss', 'crest']);
+/** Until a match is on the table one hand does all there is to do: every worker loads the kernels for itself, and six of them at once
+ * kept the match's own waiting for seconds on a busy machine. Then the others start, one after another */
+let crew = 1; export function allHands() { if (crew > 1) return; crew = pool.length; pool.forEach((h, k) => setTimeout(h.start, 400 * k)); }
 /** ask the least busy worker; a job on an own table carries the table to a worker once */
 export function work(op, m = {}, on = null) {
-  const wait = (h) => h.busy + (m.set && !h.sets.has(m.set) ? 0.5 : 0), w = on || (PAINTS.has(op) && painter) || pool.reduce((a, b) => (wait(b) < wait(a) ? b : a));   // of two idle workers, the one that already has the records open
+  const wait = (h) => h.busy + (m.set && !h.sets.has(m.set) ? 0.5 : 0), w = on || (PAINTS.has(op) && painter) || pool.slice(0, crew).reduce((a, b) => (wait(b) < wait(a) ? b : a));   // of two idle workers, the one that already has the records open
   let own = m.own; if (m.set) w.sets.add(m.set);
   if (own) { const first = !w.has.has(own.key); w.has.add(own.key); own = first ? { key: own.key, text: own.text, opts: own.opts } : { key: own.key }; }
   return w.ask({ ...m, own, op });
@@ -323,7 +329,7 @@ export async function boot() {
   for (const o of E.owns) play('own', { key: o.key, text: o.text, opts: o.opts, plan: o.plan });
   for (const d of E.tail) await hold(d);
   await heroNow();
-  E.ready = new Promise((go) => { setTimeout(go, 1500); }).then(() => work('drop')).then(async (r) => {   // once the first faces are painted
+  E.ready = new Promise((go) => { setTimeout(go, 4000); }).then(() => { allHands(); return work('drop'); }).then(async (r) => {   // seconds of work for one hand: the first turn comes before it
     if (!r.ok) throw new Error('the drop does not replay here: ' + r.why);
     E.reg = r.reg; E.whole = { ms: r.ms, n: r.n, decoder: r.whole };
     for (const d of E.tail) { const x = await record(E.reg, d, { rerun }); if (x.ok) E.reg = x.reg; }

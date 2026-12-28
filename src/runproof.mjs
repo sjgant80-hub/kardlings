@@ -64,7 +64,7 @@ async function struck(act, strike, book) {
 }
 
 /**
- * Run a run again. book: { boss: the world boss, pool: the cards this run could offer (src/deck.mjs poolOf, without those
+ * Run a run again. book: { boss: src/run.mjs bossOf, pool: the cards this run could offer (src/deck.mjs poolOf, without those
  * in file.out), match(receipt) → { ok, result, top } | why not, strike(strike) → { ok, gate } | why not }.
  * → { ok, run, matches, strikes } | the first step that does not come out
  */

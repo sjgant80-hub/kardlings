@@ -1,15 +1,30 @@
 {
  "kind": "kardlings.papers",
  "v": 1,
- "note": "written by tools/make-docs.mjs: what each PDF was printed from, and the PDF itself (SHA-256)",
+ "note": "written by tools/make-docs.mjs: what each PDF was printed from, the PDF itself (SHA-256), and the page each part starts on",
  "papers": [
   {
    "file": "docs/kardlings-blueprint",
    "name": "Blueprint",
    "pages": 15,
-   "bytes": 1343013,
-   "from": "09e9e5293ed83c3fadac614b1c83a34589814fc27cfc8eea6c536133bdea3daf",
-   "pdf": "a631c071dfc5011371e0b9379a6429989431b3fefa515345aeb008718909f152"
+   "bytes": 1343014,
+   "from": "c4a6f62ae207aa3f2682e7f765bb4adbc75308609ca809dfc830a2d5e340e6ed",
+   "pdf": "3f834e1f45350c66e8b94e6a0ae6a441260262d194138e04a55537bc4af833bc",
+   "starts": {
+    "The shape of it": 2,
+    "Six rules it is built by": 3,
+    "Where each part runs": 4,
+    "One match, organ by organ": 5,
+    "Inside one lane": 6,
+    "The 44 rule files": 7,
+    "What draws it": 9,
+    "What is kept, and where": 10,
+    "Inside a card’s picture": 11,
+    "Reused, not rebuilt": 12,
+    "How it is checked": 13,
+    "Run it, host it, change it": 14,
+    "Credits": 15
+   }
   },
   {
    "file": "docs/kardlings-brochure",
@@ -17,7 +32,22 @@
    "pages": 14,
    "bytes": 1748831,
    "from": "0b88f06391da6da272e8aeb85b85cb202bc230440158b082a47a3450b7f19757",
-   "pdf": "2c834659bec4ecfbe0fb7e4a47ff770b08e1f1d96da192c7700dd76f62fd74b1"
+   "pdf": "b011ded50701cddad017da8f55dc920602b12f7eb7737591c464d7ff67a9045a",
+   "starts": {
+    "What it does": 2,
+    "What you get back": 3,
+    "It is a card, and it plays": 4,
+    "What each person gets": 5,
+    "What it saves": 6,
+    "Against what you pay for now": 7,
+    "Security": 8,
+    "Data protection": 9,
+    "Rolling it out": 10,
+    "Support and ownership": 11,
+    "Risks, answered straight": 12,
+    "The case for the board": 13,
+    "Sources and credits": 14
+   }
   },
   {
    "file": "docs/kardlings-white-paper",
@@ -25,7 +55,27 @@
    "pages": 27,
    "bytes": 2256011,
    "from": "ba8edf154f0cf0394a190cc953f46646b0b5d0bda96d692b8864cf6e01f5ff12",
-   "pdf": "23a22cfc5af9f6322b5ca589964f997b06e458a79b76de27db3242dad1b7f33c"
+   "pdf": "42b717cf0fcbe74ed1f4e61f831425aa68e927c4b14fa880f1f0f0c9d041ca29",
+   "starts": {
+    "What is claimed": 2,
+    "The records": 3,
+    "Three piles of rows": 4,
+    "A mind, in full": 5,
+    "How a mind is found": 6,
+    "Teams": 7,
+    "The board": 8,
+    "One real match, turn by turn": 9,
+    "Is it a fair fight?": 10,
+    "A campaign, start to finish": 11,
+    "Your own sheet": 12,
+    "Every result is a file, and a match is a link": 13,
+    "Speed": 14,
+    "The seven that failed": 15,
+    "What was not blind": 16,
+    "The 109 rulings, word for word": 17,
+    "The gate": 26,
+    "Sources and credits": 27
+   }
   }
  ]
 }

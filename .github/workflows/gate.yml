@@ -40,7 +40,8 @@ jobs:
           exit $fail
   # the whole game, on a machine that has never seen it: real presses, drags and touches in Google Chrome, every way to
   # play, every file saved and opened again on a second machine, four screen sizes, and the network off. The runner has no
-  # graphics card, so the board is the plain-canvas one; the shaders are still compiled and drawn once, in software
+  # graphics card, so the page picks the plain canvas, as it does for a player without one. The shaders are compiled and drawn
+  # in a second Chrome, in software
   played:
     runs-on: ubuntu-latest
     timeout-minutes: 60

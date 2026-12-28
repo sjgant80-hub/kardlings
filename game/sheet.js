@@ -48,7 +48,7 @@ export function sheetViews({ P, art, sound }) {
     if (job) job.live = false; const t = await textOf(file); if (!t.ok) return refused(t.why); const key = 'sheet/' + performance.now(), s = await sheetWork('sheet', { key, text: t.text }); if (!s.ok) return refused(s.why);
     if (!s.questions.length) return refused('No column here has two answers with ' + LEAST + ' rows of each, so there is nothing to predict yet'); job = { key, ...called(file), ...s, at: 0, live: true }; ask(0); return [box];
   }
-  const refused = (why) => [P.head('Not this one'), el('p', { class: 'red' }, why), el('div', { class: 'row' }, btn('Choose another', () => pick((f) => P.show('sheet', { file: f })), { class: 'go' }), btn('Close', P.close))];
+  const refused = (why) => [P.head('Not this one'), el('p', { class: 'red' }, why), el('div', { class: 'row' }, btn('Choose another', () => pick((f) => P.show('sheet', { file: f })), { class: 'go' }), btn('Close', P.leave))];
 
   // ── growing: a few minds side by side, then deeper ones, the best so far always ready to play ────────────────────────
   async function ask(k) {
@@ -73,7 +73,7 @@ export function sheetViews({ P, art, sound }) {
   /** the best mind so far, sealed as a card of yours */
   async function seal(q, playNow) {
     const j = job; if (j.id) return; j.id = 'sealing'; draw(); const p = j.plan, r = await mint(j.name, j.best.fixed); if (!r.ok) { j.id = null; draw(); return P.say(r.why, true); }
-    homeAt(r.id, p.ground); await addSheet({ key: p.ground, name: j.name, title: j.title, ask: j.questions[j.at].say, text: p.text, opts: p.opts, plan: p.plan }); j.live = false; job = null; art.fresh(r.id); await P.inform([r.id]); E.st.play.grew = (E.st.play.grew || 0) + 1; keepState();
+    homeAt(r.id, p.ground); await addSheet({ key: p.ground, name: j.name, title: j.title, ask: j.questions[j.at].say, text: p.text, opts: p.opts, plan: p.plan }); j.live = false; job = null; art.fresh(r.id); await Promise.all([P.inform([r.id]), art.ready([r.id], 900)]); E.st.play.grew = (E.st.play.grew || 0) + 1; keepState();
     P.say(nameOf(r.id) + ' is a card: ' + pts(j.best.gate)); if (playNow) P.playIt(r.id); else { P.show('card', r.id); P.prepare(); }
   }
 
@@ -85,7 +85,7 @@ export function sheetViews({ P, art, sound }) {
       const save = () => download(utf8(r.csv), String(file.name).replace(/\.[^.]*$/, '') + '-scored.csv', 'text/csv'); save(); sound.play('land', 0.8); fill(spot, el('p', { class: 'big' }, num(r.yes), el('small', {}, ' of ' + num(r.n) + ' rows called yes')), el('ul', { class: 'facts' }, el('li', {}, 'Saved: your sheet with a rank, a call and the reasons'), el('li', {}, 'Rank 0 to 100: how many cases it was judged on score lower'), el('li', {}, 'Why: the rules each row met, for and against'), el('li', {}, 'Sort by rank, start at the top')), el('div', { class: 'row' }, btn('Save again', save)));
     };
     P.scoring = run; const cols = [...new Set(note.plan.measures.map((m) => m.from))];
-    return [P.head(name + ' scores a sheet', note.title), drop('Choose the sheet to score', () => pick(run)), el('ul', { class: 'facts' }, el('li', {}, 'It reads ' + cols.slice(0, 6).join(', ') + (cols.length > 6 ? ' and ' + (cols.length - 6) + ' more' : '')), el('li', {}, 'Every row gets a rank, a yes or no, and why'), el('li', {}, 'Done in this page: nothing is uploaded')), out, el('div', { class: 'row' }, own ? btn('Back', () => P.show('card', arg)) : btn('Close', P.close))];
+    return [P.head(name + ' scores a sheet', note.title), drop('Choose the sheet to score', () => pick(run)), el('ul', { class: 'facts' }, el('li', {}, 'It reads ' + cols.slice(0, 6).join(', ') + (cols.length > 6 ? ' and ' + (cols.length - 6) + ' more' : '')), el('li', {}, 'Every row gets a rank, a yes or no, and why'), el('li', {}, 'Done in this page: nothing is uploaded')), out, el('div', { class: 'row' }, own ? btn('Back', () => P.show('card', arg)) : btn('Close', P.leave))];
   };
   return V;
 }

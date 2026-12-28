@@ -1,6 +1,6 @@
 // tools/shell-list.mjs — what the page loads, read from the code itself, so neither list can go stale by hand:
-//   index.html, talk.html   every module their script imports, named up front, so a real network fetches them side by side
-//                           and not one after another
+//   index.html, talk.html   every module their script imports, the match's own worker included, named up front, so a real
+//                           network fetches them side by side and not one after another
 //   sw.js                   every file the game needs to run with the network off, and a version cut from their bytes
 //     node tools/shell-list.mjs            write both
 //     node tools/shell-list.mjs --check    (CI) refuse a list that is not what the code loads
@@ -32,11 +32,11 @@ export const CORE = [...new Set(['index.html', 'talk.html', 'game/game.css', 'ga
 export const LATER = ['data/credit-default.csv', 'data/adult.data', 'data/adult.test', 'data/bank-additional-full.csv'];
 
 const fill = (text, name, put) => { const a = `<!-- ${name}: tools/shell-list.mjs -->`, b = `<!-- /${name} -->`, i = text.indexOf(a), j = text.indexOf(b); if (i < 0 || j < i) throw new Error('no place for the ' + name); return text.slice(0, i + a.length) + '\n' + put + '\n' + text.slice(j); };
-const modules = (entry) => graph(entry).slice(1).map((f) => `<link rel="modulepreload" href="${f}">`);
+const modules = (entry, ...more) => [...new Set([...graph(entry).slice(1), ...more.flatMap(graph)])].map((f) => `<link rel="modulepreload" href="${f}">`);
 const font = (f) => `<link rel="preload" as="font" type="font/woff2" href="${f}" crossorigin>`, fact = (f) => `<link rel="preload" as="fetch" href="${f}" crossorigin="anonymous">`;
 
 export function written() {
-  const index = fill(read('index.html'), 'load', [...FONTS.map(font), ...modules('game/main.js'), ...FACTS.map(fact)].join('\n')), talk = fill(read('talk.html'), 'load', [...FONTS.slice(0, 2).map(font), ...modules('game/talk.js')].join('\n'));
+  const index = fill(read('index.html'), 'load', [...FONTS.map(font), ...modules('game/main.js', 'game/play.js'), ...FACTS.map(fact)].join('\n')), talk = fill(read('talk.html'), 'load', [...FONTS.slice(0, 2).map(font), ...modules('game/talk.js')].join('\n'));
   const h = createHash('sha256'); for (const f of CORE) { h.update(f + '\0'); h.update(f === 'index.html' ? index : f === 'talk.html' ? talk : readFileSync(join(ROOT, f))); }
   const list = (a) => '[\n' + a.map((f) => `  '${f}',`).join('\n') + '\n]';
   const sw = read('sw.js').replace(/const VERSION = '[^']*';/, () => `const VERSION = '${h.digest('hex').slice(0, 12)}';`).replace(/const CORE = \[[^\]]*\];/, () => 'const CORE = ' + list(CORE) + ';').replace(/const LATER = \[[^\]]*\];/, () => 'const LATER = ' + list(LATER) + ';');

@@ -2,9 +2,11 @@
 // or a sheet carries can become part of the page.
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/** a press is answered once: while what it started is still going on, the same button does not start it again */
+export const once = (f) => { let on = false; const free = () => { on = false; }; return (e) => { if (on) return; const r = f(e); if (r && r.then) { on = true; r.then(free, (x) => { free(); throw x; }); } }; };
 export function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v === true ? '' : v); }
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), k === 'onclick' ? once(v) : v); else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v === true ? '' : v); }
   return add(e, ...kids);
 }
 export function add(e, ...kids) { for (const k of kids.flat(3)) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k))); return e; }
@@ -30,6 +32,20 @@ export function sureTaps(ms = 90) {
     setTimeout(() => { b.removeEventListener('click', hear, true); if (came || !b.isConnected || b.disabled) return; given = { x, y, t: performance.now() }; b.click(); }, ms);
   }, true);
   addEventListener('click', (e) => { if (!e.isTrusted || !given) return; const late = performance.now() - given.t < 700 && Math.hypot(e.clientX - given.x, e.clientY - given.y) < 30; given = null; if (late) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+/**
+ * People press things twice. A second press in the same place never lands on something that was not there for the first:
+ * not on a button, not on the board, and not by holding Enter down. → what to call when something new is drawn
+ */
+export function oneAtATime() {
+  let pressed = 0, drawn = 0, x = 0, y = 0, blind = false; const stop = (e) => { e.stopImmediatePropagation(); e.preventDefault(); };
+  addEventListener('pointerdown', (e) => {
+    const t = performance.now(); blind = drawn > pressed && (t - pressed < 500 || t - drawn < 200) && Math.hypot(e.clientX - x, e.clientY - y) < 16;
+    if (blind) stop(e); else [x, y] = [e.clientX, e.clientY];
+  }, true);
+  addEventListener('click', (e) => { if (blind && e.isTrusted && e.detail) stop(e); else pressed = performance.now(); }, true);
+  addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') stop(e); }, true);
+  return () => { drawn = performance.now(); };
 }
 /** something slow, with its seconds counted where the player is looking. → what it came to */
 export async function busy(out, label, job) {

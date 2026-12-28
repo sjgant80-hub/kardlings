@@ -10,13 +10,13 @@
    ".witness/runner.mjs": "e85f13b1b30c40c045bcb7997a5d73808c14684dcd161c4a2ea14caaf47c3a0e"
   }
  },
- "commit": "9225d2bcd3a950f4ce47e6559e4f6982b7376526",
- "run": "43135515749",
+ "commit": "827073616940f7ab12303db8258f6bc2350e5f41",
+ "run": "52289735244",
  "runner": "Linux",
- "finished": "2026-11-12T02:01:53.407Z",
+ "finished": "2026-12-28T12:20:18.071Z",
  "clean": true,
- "killed": 1518,
- "total": 1518,
+ "killed": 1849,
+ "total": 1849,
  "kernels": [
   {
    "src": "src/dossier.mjs",
@@ -29,7 +29,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 26.4
+   "seconds": 21.9
   },
   {
    "src": "src/card.mjs",
@@ -42,7 +42,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 88.8
+   "seconds": 70.5
   },
   {
    "src": "src/registry.mjs",
@@ -55,7 +55,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 8
+   "seconds": 6.5
   },
   {
    "src": "src/data.mjs",
@@ -68,7 +68,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 46.1
+   "seconds": 37.6
   },
   {
    "src": "src/mind.mjs",
@@ -81,7 +81,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 23.7
+   "seconds": 19.5
   },
   {
    "src": "src/breed.mjs",
@@ -94,7 +94,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 139
+   "seconds": 135.5
   },
   {
    "src": "src/mesh.mjs",
@@ -107,7 +107,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 46.5
+   "seconds": 37.5
   },
   {
    "src": "src/claims.mjs",
@@ -120,7 +120,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 2.1
+   "seconds": 1.7
   },
   {
    "src": "src/drop.mjs",
@@ -133,7 +133,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 5.2
+   "seconds": 4.1
   },
   {
    "src": "src/cost.mjs",
@@ -146,7 +146,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 2.4
+   "seconds": 2
   },
   {
    "src": "src/arena.mjs",
@@ -159,7 +159,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 24.3
+   "seconds": 19.5
   },
   {
    "src": "src/raid.mjs",
@@ -172,7 +172,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 224
+   "seconds": 181.6
   },
   {
    "src": "src/kit.mjs",
@@ -185,7 +185,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 146.8
+   "seconds": 112.4
   },
   {
    "src": "src/item.mjs",
@@ -198,7 +198,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 18.4
+   "seconds": 13.9
   },
   {
    "src": "src/earn.mjs",
@@ -211,7 +211,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 12.5
+   "seconds": 10.2
   },
   {
    "src": "src/copy.mjs",
@@ -224,7 +224,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 2
+   "seconds": 1.7
   },
   {
    "src": "src/campaign.mjs",
@@ -237,7 +237,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 38.2
+   "seconds": 31.4
   },
   {
    "src": "src/replay.mjs",
@@ -250,7 +250,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 6.9
+   "seconds": 5.4
   },
   {
    "src": "src/tournament.mjs",
@@ -263,7 +263,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 10.2
+   "seconds": 8.1
   },
   {
    "src": "src/sandbox.mjs",
@@ -276,7 +276,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 3.6
+   "seconds": 2.8
   },
   {
    "src": "src/talker.mjs",
@@ -289,7 +289,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 273.9
+   "seconds": 267.6
   },
   {
    "src": "src/learn.mjs",
@@ -302,7 +302,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 7.9
+   "seconds": 6.5
   },
   {
    "src": "src/guild.mjs",
@@ -315,7 +315,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 27.9
+   "seconds": 20.7
   },
   {
    "src": "src/build.mjs",
@@ -328,7 +328,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 176.7
+   "seconds": 143.7
   },
   {
    "src": "src/shrink.mjs",
@@ -341,20 +341,20 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 189.6
+   "seconds": 151.9
   },
   {
    "src": "src/hero.mjs",
    "tests": [
     "test/hero.test.mjs"
    ],
-   "sha256": "ad385e2076173f6ef90de40d614e9b97ca393c9340584fd1cb9baaf13595cd1c",
+   "sha256": "90a9b9a1ca0260d1c5dda41157fc6c30aed2a7f8929cab4d8ef0c6f3b1feff5c",
    "total": 100,
    "killed": 100,
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 20.8
+   "seconds": 16.8
   },
   {
    "src": "src/gear.mjs",
@@ -367,7 +367,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 9.8
+   "seconds": 7.5
   },
   {
    "src": "src/teamcase.mjs",
@@ -380,7 +380,7 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 3.7
+   "seconds": 2.9
   },
   {
    "src": "src/evidence.mjs",
@@ -393,7 +393,202 @@
    "survived": 0,
    "ignored": 0,
    "clean": true,
-   "seconds": 9
+   "seconds": 7.1
+  },
+  {
+   "src": "src/lane.mjs",
+   "tests": [
+    "test/lane.test.mjs"
+   ],
+   "sha256": "eb47afdb420556bc7f10309b32ecfec03bfd42b7ba9209df5562cf77a77a7f5c",
+   "total": 21,
+   "killed": 21,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 5.1
+  },
+  {
+   "src": "src/match.mjs",
+   "tests": [
+    "test/match.test.mjs"
+   ],
+   "sha256": "beac234ef0c4f148d2ca58c0322ee74eae178dba018fd5e8cff34386b0c2eada",
+   "total": 33,
+   "killed": 33,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 4
+  },
+  {
+   "src": "src/deck.mjs",
+   "tests": [
+    "test/deck.test.mjs"
+   ],
+   "sha256": "1eaa922a98acf654e01a8371e959284fec6a72b7108166f9fb7b607cca1aca09",
+   "total": 14,
+   "killed": 14,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 2
+  },
+  {
+   "src": "src/foe.mjs",
+   "tests": [
+    "test/foe.test.mjs"
+   ],
+   "sha256": "861a428f4a946d5237eda4b4d2c62562395bcfa9d8389ba12c40da18f517ccfd",
+   "total": 7,
+   "killed": 7,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 1.1
+  },
+  {
+   "src": "src/table.mjs",
+   "tests": [
+    "test/table.test.mjs"
+   ],
+   "sha256": "d93798729d0059671b09cffb7a7b64c862d8326449bfef83ef8890e10a324393",
+   "total": 19,
+   "killed": 19,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 6.6
+  },
+  {
+   "src": "src/matchproof.mjs",
+   "tests": [
+    "test/matchproof.test.mjs"
+   ],
+   "sha256": "eb8bea0767bc1d1da47db154497049777e4459ca997cdf073b1511e64931ecb5",
+   "total": 18,
+   "killed": 18,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 4.9
+  },
+  {
+   "src": "src/debrief.mjs",
+   "tests": [
+    "test/debrief.test.mjs"
+   ],
+   "sha256": "db7256ee5b4aae3a64c4fd1a6c9243838e44d8713467752d0e596546c466a795",
+   "total": 8,
+   "killed": 8,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 1.1
+  },
+  {
+   "src": "src/run.mjs",
+   "tests": [
+    "test/run.test.mjs"
+   ],
+   "sha256": "31944d282ba54818b1ba96730fc5060db6bed662d0ab7914f3dd3e8aed78c6b1",
+   "total": 26,
+   "killed": 26,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 17.1
+  },
+  {
+   "src": "src/season.mjs",
+   "tests": [
+    "test/season.test.mjs"
+   ],
+   "sha256": "9f29a69300cc6958fe7d324dcbe58c65e7b148cff43444ad186c4f209b51ca77",
+   "total": 15,
+   "killed": 15,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 2.9
+  },
+  {
+   "src": "src/sheet.mjs",
+   "tests": [
+    "test/sheet.test.mjs"
+   ],
+   "sha256": "a8ab1b343fa87cf446823e1f61fe6a3dfe2fdb7eb2fa7bc9614a28fe828b4434",
+   "total": 48,
+   "killed": 48,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 16
+  },
+  {
+   "src": "src/carry.mjs",
+   "tests": [
+    "test/carry.test.mjs"
+   ],
+   "sha256": "5b35bb5bbccb650330d9670e3fef6d68f6150be30d1b2f372c096e1a39578ff2",
+   "total": 41,
+   "killed": 41,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 32.9
+  },
+  {
+   "src": "src/book.mjs",
+   "tests": [
+    "test/book.test.mjs"
+   ],
+   "sha256": "f30a126b4696c709171c3f962f89e146fc76025121f6c8f4a7e710a873e72309",
+   "total": 17,
+   "killed": 17,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 2.9
+  },
+  {
+   "src": "src/runproof.mjs",
+   "tests": [
+    "test/runproof.test.mjs"
+   ],
+   "sha256": "c9393bcf7cd64a34032c2ed29d723957fced5d62b97a13cd89c30a7710c82180",
+   "total": 26,
+   "killed": 26,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 3.9
+  },
+  {
+   "src": "src/ladder.mjs",
+   "tests": [
+    "test/ladder.test.mjs"
+   ],
+   "sha256": "ac454b10e2c5bda9b84ed32942481fc7652931bd7f2df4d033ee69e6b733628b",
+   "total": 36,
+   "killed": 36,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 5.6
+  },
+  {
+   "src": "src/link.mjs",
+   "tests": [
+    "test/link.test.mjs"
+   ],
+   "sha256": "4dc06c32d01ee51d724b0e8f70ca55428252577a67c77f9fd38b4bd528c82a6b",
+   "total": 2,
+   "killed": 2,
+   "survived": 0,
+   "ignored": 0,
+   "clean": true,
+   "seconds": 3.9
   }
  ]
 }

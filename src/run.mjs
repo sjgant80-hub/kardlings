@@ -1,19 +1,19 @@
-// src/run.mjs — THE RUN: one business of the campaign, played as a map of jobs with its world boss at the end.
+// src/run.mjs — THE RUN: one business of the campaign, played as a map of jobs with a boss at the end.
 //
 // A run is dealt from its seed: seven stops, some with a choice of two. A job is a match on that business's held-out
 // cases. Win it and you choose one of three cards, one from each department, stronger the further you are; a gift is the
-// same choice without the match, and a forge lets you fuse or train a card. The last stop is the boss: the cards you hold
-// strike as one party (src/raid.mjs partyStrike, the real join), and it falls when their joined score beats the best lone
-// mind any search ever found on this business. A party that clears the world boss's own bar as well, a whole point
-// higher, is crowned. What your cards would score together is known before you choose (together), so every choice is made
-// on the number the boss will meet.
+// same choice without the match, and a forge lets you fuse or train a card. The last stop is the boss: the strongest card of
+// the business still in the drop (bossOf), and no stop before it offers that card. The cards you hold strike it as one
+// party (src/raid.mjs partyStrike, the real join), and it falls when their joined score beats its own. A party that clears
+// the bar of the world boss as well, which is higher still, is crowned. What your cards would score together is known
+// before you choose (together), so every choice is made on the number the boss will meet.
 //
 // A lost match, or a strike that falls short, costs a heart; a run has three. A lost match is dealt again with the rival
 // one level easier (levelOf). How often a run is won, by whom, is counted in data/game/balance.json.
 //
 // Stars on a job: one for the win, one for holding all three lanes, one when a lane of yours read at or over the world
 // boss's bar. The score is the points you held over the foe at the end of every match you won, and the points your party
-// beat the best lone mind by, in tenths of a point.
+// beat the boss by, in tenths of a point.
 //
 // Every step is an act, and a run is its seed and its acts: the same acts replay the same run anywhere (replayRun). The
 // matches inside it are proved by their own receipts (src/matchproof.mjs).
@@ -38,8 +38,15 @@ export const mapOf = calm((words) => {
   return [[job('rookie')], ...shuffled(FORKS, r).map((f) => shuffled(f, r)), [job('sharp')], [{ kind: 'boss' }]];
 }, () => []);
 
-/** begin a run. boss: { set, best, bar } from src/raid.mjs worldBossesOf, scores in millionths */
-export const beginRun = calm((words, boss) => ({ words: String(words), set: boss.set, bar: boss.bar, best: boss.best, map: mapOf(words), at: -1, path: [], phase: 'map', hearts: HEARTS, tries: 0, score: 0, stars: [], cards: [], offer: null, crowned: false }), () => null);
+/**
+ * The boss of a run: the strongest card of the business still in the drop, so the number to beat is the one on its face.
+ * world: the world boss of the business (src/raid.mjs worldBossesOf), whose bar crowns; pool: the cards this run could
+ * offer, the strongest last (src/deck.mjs poolOf, without those already out). → { set, card, best, bar } in millionths
+ */
+export const bossOf = calm((world, pool) => { const { id, gate } = pool.at(-1); return { set: world.set, card: id, best: gate, bar: world.bar }; }, () => null);
+
+/** begin a run. boss: bossOf */
+export const beginRun = calm((words, boss) => ({ words: String(words), set: boss.set, boss: boss.card, best: boss.best, bar: boss.bar, map: mapOf(words), at: -1, path: [], phase: 'map', hearts: HEARTS, tries: 0, score: 0, stars: [], cards: [], offer: null, crowned: false }), () => null);
 
 /** where the run stands: the place you are at, or null before the first */
 export const placeOf = calm((run) => (run.at < 0 ? null : run.map[run.at][run.path[run.at]]), () => null);
@@ -65,11 +72,12 @@ export const together = calm((cards, ground) => {
 }, () => 0);
 
 /**
- * The cards offered at a stop: one from each of three departments, none you already hold. pool: src/deck.mjs poolOf.
+ * The cards offered at a stop: one from each of three departments, none you already hold and never the boss, which is
+ * beaten first. pool: src/deck.mjs poolOf.
  * Each is the best of two cards at the first stop, and of one more at every stop after it.
  */
 function offers(run, pool) {
-  const r = dice('kardlings/offer/' + dealOf(run)), held = new Set(run.cards), open = pool.filter((c) => !held.has(c.id));
+  const r = dice('kardlings/offer/' + dealOf(run)), held = new Set([...run.cards, run.boss]), open = pool.filter((c) => !held.has(c.id));
   const depts = shuffled([...new Set(open.map((c) => c.domain))].sort(), r).slice(0, OFFER), draws = 2 + run.at;
   return depts.map((d) => shuffled(open.filter((c) => c.domain === d), r).slice(0, draws).reduce((a, b) => (b.gate > a.gate ? b : a)).id);
 }
@@ -123,4 +131,4 @@ export const replayRun = calm((words, boss, list, pool) => {
   return { ok: true, run };
 }, () => no('that is not a run'));
 
-export default { HEARTS, OFFER, mapOf, beginRun, placeOf, dealOf, levelOf, together, offerOf, starsOf, advance, replayRun };
+export default { HEARTS, OFFER, mapOf, bossOf, beginRun, placeOf, dealOf, levelOf, together, offerOf, starsOf, advance, replayRun };

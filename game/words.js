@@ -26,8 +26,10 @@ export const setOfDomain = (domain) => { const k = String(domain).split('-')[0];
 
 /** a score in points, one decimal: 813000 millionths is 81.3 */
 export const pts = (m) => (m / 10000).toFixed(1);
-/** a change in points, signed */
-export const diff = (m) => (m < 0 ? '−' : '+') + (Math.abs(m) / 10000).toFixed(1);
+/** a change in points, signed; one too small to show is +0.0, whichever way it went */
+export const diff = (m) => (m <= -500 ? '−' : '+') + (Math.abs(m) / 10000).toFixed(1);
+/** from one score to another, as both are shown: what a reader gets by taking the first from the second */
+export const step = (from, to) => diff(Math.round((pts(to) - pts(from)) * 10) * 1000);
 export const num = (n) => Number(n).toLocaleString('en-GB');
 export const serialOf = (n) => '#' + String(n).padStart(4, '0');
 

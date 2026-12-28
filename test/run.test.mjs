@@ -2,15 +2,17 @@
 // falls to the real joined score; the same acts replay the same run, and an act that cannot be made changes nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HEARTS, OFFER, mapOf, beginRun, placeOf, dealOf, levelOf, together, offerOf, starsOf, advance, replayRun } from '../src/run.mjs';
+import { readFileSync } from 'node:fs';
+import { HEARTS, OFFER, mapOf, bossOf, beginRun, placeOf, dealOf, levelOf, together, offerOf, starsOf, advance, replayRun } from '../src/run.mjs';
 import { dice, shuffled } from '../src/lane.mjs';
 import { organOf, searchOf, mindOf } from '../src/mind.mjs';
 import { viewOf } from '../src/data.mjs';
 import { consent } from '../src/mesh.mjs';
-import { partyStrike, partyOf } from '../src/raid.mjs';
+import { partyStrike, partyOf, worldBossesOf } from '../src/raid.mjs';
+import { poolOf } from '../src/deck.mjs';
 import { key, toy, SMALL, cardOn } from './helpers.mjs';
 
-const BOSS = { set: 'toy', best: 800000, bar: 810000 }, pool = Array.from({ length: 60 }, (_, k) => ({ id: 'c' + k, domain: 'toy-' + 'abcd'[k % 4], gate: 600000 + k * 1000, cost: 1 + Math.floor(k / 10) }));
+const BOSS = { set: 'toy', card: 'c59', best: 800000, bar: 810000 }, pool = Array.from({ length: 60 }, (_, k) => ({ id: 'c' + k, domain: 'toy-' + 'abcd'[k % 4], gate: 600000 + k * 1000, cost: 1 + Math.floor(k / 10) }));
 const win = { do: 'match', won: true, lanes: 2, margin: 52400, top: 700000 }, loss = { do: 'match', won: false, lanes: 1, margin: -9000, top: 0 };
 const go = (run, ...acts) => acts.reduce((r, a) => { const x = advance(r, a, pool); assert.equal(x.ok, true, x.why); return x.run; }, run), why = (run, act) => { const r = advance(run, act, pool); assert.equal(r.ok, false); return r.why; };
 /** play on to a phase, always the first way, winning every match and taking the first card */
@@ -24,8 +26,17 @@ test('the map: seven stops, a rookie first, a sharp before the boss, and four fo
   assert.deepEqual(mapOf('a'), mapOf('a')); assert.ok(new Set(Array.from({ length: 12 }, (_, s) => JSON.stringify(mapOf('z' + s)))).size > 6);
 });
 
+test('the boss is the strongest card still in the drop, and no stop before it offers that card', () => {
+  const world = { set: 'toy', best: 650000, bar: 670000, departments: 4 }; assert.deepEqual(bossOf(world, pool), { set: 'toy', card: 'c59', best: 659000, bar: 670000 }); assert.deepEqual(bossOf(world, pool.slice(0, 40)), { set: 'toy', card: 'c39', best: 639000, bar: 670000 }, 'the strongest gone, the next takes its place');
+  for (const junk of [[null, pool], [world, null], [world], [world, []], []]) assert.equal(bossOf(...junk), null);
+  const two = [{ id: 'x', domain: 'toy-a', gate: 5 }, { id: 'y', domain: 'toy-a', gate: 6 }], stop = { words: 'b', at: 0, tries: 0, cards: [] }; assert.deepEqual(offerOf(stop, two), ['y']); assert.deepEqual(offerOf({ ...stop, boss: 'y' }, two), ['x']); assert.deepEqual(offerOf({ ...stop, boss: 'y', cards: ['x'] }, two), []);
+  // on the drop that ships: the number to beat is the one on the card, no search that opened a business did better, and the crown stands above both
+  const read = (f) => JSON.parse(readFileSync(new URL('../drop/' + f, import.meta.url), 'utf8')), { first, cards } = read('manifest.json'), decks = worldBossesOf(read('admission.json')).map((w) => [w, poolOf([first, ...cards], w.set)]).filter(([, p]) => p.length);
+  assert.equal(decks.length, 5); for (const [w, p] of decks) { const b = bossOf(w, p); assert.equal(b.best, Math.max(...p.map((c) => c.gate)), w.set); assert.ok(b.best >= w.best && b.bar > b.best, w.set); }
+});
+
 test('a run begins before its first stop with three hearts and nothing held', () => {
-  const r = beginRun(7, BOSS); assert.deepEqual([r.words, r.set, r.bar, r.best, r.at, r.path, r.phase, r.hearts, r.tries, r.score, r.stars, r.cards, r.offer, r.crowned], ['7', 'toy', 810000, 800000, -1, [], 'map', 3, 0, 0, [], [], null, false]);
+  const r = beginRun(7, BOSS); assert.equal(r.boss, 'c59'); assert.deepEqual([r.words, r.set, r.bar, r.best, r.at, r.path, r.phase, r.hearts, r.tries, r.score, r.stars, r.cards, r.offer, r.crowned], ['7', 'toy', 810000, 800000, -1, [], 'map', 3, 0, 0, [], [], null, false]);
   assert.equal(HEARTS, 3); assert.equal(placeOf(r), null); const one = go(r, { do: 'go', to: 0 }); assert.deepEqual(placeOf(one), { kind: 'job', level: 'rookie' }); assert.deepEqual([one.at, one.path, one.phase], [0, [0], 'job']);
   assert.equal(why(r, { do: 'go', to: 1 }), 'there is no such stop'); assert.equal(why(r, { do: 'go' }), 'there is no such stop'); assert.equal(why(one, { do: 'go', to: 0 }), 'finish this stop first'); assert.equal(why(r, win), 'there is no match to play here');
 });
@@ -82,7 +93,7 @@ test('a gift offers a card with no match; a forge is left when you are done', ()
   assert.ok(gift > 5 && forge > 5); assert.equal(why(beginRun('f', BOSS), { do: 'forge' }), 'there is no forge here');
 });
 
-test('the boss falls to a party that beats the best lone mind; clearing the world bar crowns it; falling short costs a heart', () => {
+test('the boss falls to a party that beats it; clearing the world bar crowns it; falling short costs a heart', () => {
   const b = until(beginRun('b', BOSS), 'boss'); assert.equal(why(beginRun('b', BOSS), { do: 'strike', gate: 1e6 }), 'the boss is not here yet');
   const won = go(b, { do: 'strike', gate: 807000 }); assert.deepEqual([won.phase, won.crowned, won.score - b.score, won.hearts], ['won', false, 7, 3]); assert.equal(go(b, { do: 'strike', gate: 810000 }).crowned, true); assert.equal(go(b, { do: 'strike', gate: 809999 }).crowned, false);
   const short = go(b, { do: 'strike', gate: 800000 }); assert.deepEqual([short.phase, short.hearts], ['boss', 2], 'level with it is not past it'); assert.equal(go(short, { do: 'strike', gate: 1 }, { do: 'strike', gate: 1 }).phase, 'lost');

@@ -292,43 +292,43 @@
     "won": 46,
     "crowned": 45,
     "reached": 46,
-    "matches": 304
+    "matches": 305
    },
    {
     "set": "telco",
     "player": "dearest",
     "n": 60,
     "won": 24,
-    "crowned": 24,
+    "crowned": 23,
     "reached": 24,
-    "matches": 315
+    "matches": 317
    },
    {
     "set": "shop",
     "player": "hint",
     "n": 60,
-    "won": 43,
-    "crowned": 2,
-    "reached": 43,
-    "matches": 305
+    "won": 41,
+    "crowned": 1,
+    "reached": 42,
+    "matches": 307
    },
    {
     "set": "shop",
     "player": "dearest",
     "n": 60,
-    "won": 43,
-    "crowned": 0,
-    "reached": 43,
-    "matches": 314
+    "won": 41,
+    "crowned": 1,
+    "reached": 42,
+    "matches": 313
    },
    {
     "set": "credit",
     "player": "hint",
     "n": 60,
-    "won": 51,
-    "crowned": 51,
-    "reached": 51,
-    "matches": 300
+    "won": 48,
+    "crowned": 48,
+    "reached": 48,
+    "matches": 308
    },
    {
     "set": "credit",
@@ -343,37 +343,37 @@
     "set": "adult",
     "player": "hint",
     "n": 60,
-    "won": 38,
-    "crowned": 38,
-    "reached": 38,
-    "matches": 299
+    "won": 40,
+    "crowned": 40,
+    "reached": 40,
+    "matches": 300
    },
    {
     "set": "adult",
     "player": "dearest",
     "n": 60,
-    "won": 35,
-    "crowned": 35,
-    "reached": 35,
-    "matches": 306
+    "won": 34,
+    "crowned": 34,
+    "reached": 34,
+    "matches": 313
    },
    {
     "set": "bank",
     "player": "hint",
     "n": 60,
-    "won": 42,
+    "won": 37,
     "crowned": 0,
-    "reached": 45,
-    "matches": 328
+    "reached": 47,
+    "matches": 317
    },
    {
     "set": "bank",
     "player": "dearest",
     "n": 60,
-    "won": 30,
-    "crowned": 0,
-    "reached": 33,
-    "matches": 324
+    "won": 25,
+    "crowned": 1,
+    "reached": 30,
+    "matches": 325
    }
   ]
  }

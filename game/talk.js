@@ -149,7 +149,7 @@ function show(tab, told) {
 /** who it is and how far it has come, read again after anything that can move it */
 async function head() {
   H.now = await heroNow(); if (!H.now) return; H.spent = Number((await load('hero-spent:' + E.hero.hash)) || 0); const l = H.now.level;
-  fill($('#who'), nameOf(H.now.card), el('small', {}, H.now.cls.title + (H.ctx && Number.isInteger(H.ctx.gate) ? ' · ' + pts(H.ctx.gate) : ''))); fill($('#steps'), STEPS.map((s, k) => el('li', { class: l.lit[k] ? 'on' : '' }, s.title))); $('#next').textContent = 'Next: ' + l.next;
+  fill($('#who'), nameOf(H.now.card), el('small', {}, H.now.cls.title + (H.ctx && Number.isInteger(H.ctx.gate) ? ' · ' + pts(H.ctx.gate) + (((E.st.loadouts[H.now.card] || {}).nodes || []).length ? ' without its kit' : '') : ''))); fill($('#steps'), STEPS.map((s, k) => el('li', { class: l.lit[k] ? 'on' : '' }, s.title))); $('#next').textContent = 'Next: ' + l.next;
 }
 
 try {

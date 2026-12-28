@@ -1,8 +1,8 @@
 // game/match.js — ONE MATCH ON THE BOARD: deals, drags, previews, the foe's turn, the clash, the combo reveal, the end.
 // The worker holds the table and every number; this file plays them out. A press is answered on the very next frame: the
 // card moves at once, on what the worker measured ahead, and the worker's reply confirms it.
-import { E, play, work, onPlay, lifeOf, lineOf, fielded, sealed } from './engine.js';
-import { nameOf, deptOf, setOfDomain, askOf, pts, diff, ruleOf } from './words.js';
+import { E, play, work, onPlay, allHands, lifeOf, lineOf, fielded, sealed } from './engine.js';
+import { nameOf, deptOf, setOfDomain, askOf, pts, diff, step, ruleOf } from './words.js';
 import { COLOURS } from './scene.js';
 import { $, el, fill } from './dom.js';
 import { vocabOf } from '../src/talker.mjs';
@@ -13,7 +13,7 @@ export const infos = new Map();
 export function createMatch({ scene, sound, art, over }) {
   const M = { live: false, attract: false, hands: false, watch: null, lent: new Map(), board: null, cards: {}, setup: null, acts: [], peeks: {}, set: 'telco', opts: null, combos: new Map(), told: new Set(), best: null, n: 0, busy: false, ends: 0, first: 0 };
   const L = () => scene.L, say = (s, bad) => { const p = $('#say'); p.textContent = s; p.classList.toggle('bad', Boolean(bad)); p.style.setProperty('--for', Math.max(2.8, 1.3 + String(s).split(' ').length * 0.27).toFixed(1) + 's'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); };   // up for as long as it takes to read
-  M.say = say;
+  M.say = say; M.hush = () => $('#say').classList.remove('show');
   onPlay((m) => { if (m.on === 'peeks') { M.peeks = m.peeks; M.hintAt = performance.now(); if (scene.target !== null && scene.drag) hover(scene.target); } });
 
   /** what a card's face says in this match */
@@ -35,7 +35,7 @@ export function createMatch({ scene, sound, art, over }) {
     stopRope(); scene.fast(1); scene.clear(); scene.phase = M.attract ? 'title' : 'keep'; scene.attract = M.attract; scene.busy = true;
     // four backs leave the deck on the press; they turn over when the table has been laid and their faces are painted
     if (!M.attract) for (let k = 0; k < 4; k++) setTimeout(() => { if (n !== M.n || M.dealt === n) return; const id = 'wait/' + n + '/' + k, c = scene.card(id, { side: 0, zone: 'hand', cost: 99, foil: 0 }); scene.put(c, fromDeck()); scene.hand.push(id); sound.play('draw'); }, k * 90);
-    const r = await play('deal', opts); if (n !== M.n) return false; M.dealt = n;
+    const r = await play('deal', opts); allHands(); if (n !== M.n) return false; M.dealt = n;
     if (!r.ok) { M.live = false; say(r.why, true); return r; }
     Object.assign(M, { board: r.board, cards: r.cards, setup: r.setup, set: r.set });
     for (const c of Object.values(r.cards)) { inform(c, r.set); if (M.lent.has(c.id)) E.lent.set(c.id, c.depts[0]); }
@@ -75,7 +75,7 @@ export function createMatch({ scene, sound, art, over }) {
     const id = scene.drag; scene.target = lane; scene.refuse = lane !== null && Boolean(M.why(id, lane));
     const p = lane !== null && !scene.refuse && M.peeks[id] ? M.peeks[id][lane] : null; scene.preview(p ? lane : -1, p);
     const g = $('#ghost'); if (!p) { g.classList.remove('show'); return; }
-    const was = M.board.lanes[lane].power[0], b = scene.laneBox(lane); g.textContent = pts(was) + ' → ' + pts(p.power) + '  ' + diff(p.power - was); g.classList.toggle('down', p.power < was); g.style.left = b.x + b.w / 2 + 'px'; g.style.top = b.y + b.h * (scene.L.tall ? 1.0 : 0.985) + 'px'; g.classList.add('show');
+    const was = M.board.lanes[lane].power[0], b = scene.laneBox(lane); g.textContent = pts(was) + ' → ' + pts(p.power) + '  ' + step(was, p.power); g.classList.toggle('down', p.power < was); g.style.left = b.x + b.w / 2 + 'px'; g.style.top = b.y + b.h * (scene.L.tall ? 1.0 : 0.985) + 'px'; g.classList.add('show');
   }
   M.over = hover;
   M.lift = (id) => { if (!free() || scene.phase !== 'play' || !scene.hand.includes(id)) return false; scene.drag = id; scene.hover = null; scene.cards.get(id).zone = 'drag'; unhint(); sound.play('lift'); probe(id); return true; };

@@ -4,7 +4,7 @@
 // Part of the I/O shell. Every number is a kernel's: a level (src/mind.mjs), a kit (src/campaign.mjs, src/kit.mjs), a
 // fusion (src/breed.mjs), a saved card (src/card.mjs, src/carry.mjs). Every refusal shows the reason the kernel gave.
 import { E, work, play, each, seeds, mine, isMine, homeOf, lifeOf, lineOf, keep, grown, grownFrom, dropSheet, sheetOf, skin, hand, picture, unpack, nextSerial, keepState, homeAt, wear, fielded, mint } from './engine.js';
-import { nameOf, askOf, setOfDomain, serialOf, pts, num, protectedOf, ruleOwn, linesOf, ASKS } from './words.js';
+import { nameOf, askOf, setOfDomain, deptOf, serialOf, pts, num, protectedOf, ruleOwn, linesOf, ASKS } from './words.js';
 import { infos } from './match.js';
 import { el, fill, btn, download, busy, legend } from './dom.js';
 import { verify, facts } from '../src/dossier.mjs';
@@ -56,9 +56,12 @@ export function cardViews({ P, art, sound, match }) {
   V.card.wide = true;
   /** a match with this card in your opening hand */
   const playIt = (P.playIt = async (id) => { const { v } = E.cards.get(id), h = homeOf(v), set = h && h.set; return P.play({ open: id, ...(set ? { set, words: 'open/' + E.me.pub.slice(0, 8) + '/' + E.st.play.played } : {}) }); });
-  const changed = async (id) => { art.fresh(id); await P.inform([id]); };
+  /** a card was made or changed: measured, and its face painted, before a word is said about it */
+  const changed = async (id) => { art.fresh(id); await Promise.all([P.inform([id]), art.ready([id], 900)]); };
 
   // ── the forge ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** is the player still on this card's page? What was started there may end after they have left it */
+  const still = (id, view = 'card') => P.open === view && P.arg === id;
   const failed = (out, ...kids) => { sound.play('no'); fill(out, el('p', { class: 'red' }, ...kids)); };
   /** searches from new seeds, four at a time, until one beats the mind it would replace by 0.2, or that many waves are done */
   async function seek(id, waves, hear = () => {}) {
@@ -68,10 +71,10 @@ export function cardViews({ P, art, sound, match }) {
     return s;
   }
   async function levelUp(id, out) {
-    const was = gate(id), note = el('p', { class: 'wait' }, 'Searching for a better mind'); fill(out, note);
-    const { best, top, need, done, why, domain } = await seek(id, WAVES, (s) => fill(note, 'Search ' + s.done + ' of ' + HANDS * WAVES + (s.need ? ' · best ' + pts(s.best ? s.best.after : s.top) + ' · a level needs ' + pts(s.need) : '')));
-    if (!best) { if (why) return failed(out, why); const kin = [...E.lines.values()].filter((l) => l.domain === domain), there = kin.filter((l) => l.gate >= need).length; return failed(out, 'Best of ' + done + ': ' + pts(top) + '. A level needs ' + pts(need) + (kin.length && !there ? ', and none of the drop’s ' + kin.length + ' cards in this department has it. Kit it or fuse it instead' : (kin.length ? ', and ' + there + ' of the drop’s ' + kin.length + ' cards in this department have it' : '') + '. Press again: the next search starts somewhere else')); }
-    const r = await grown(id, best.receipt); if (!r.ok) return failed(out, r.why); await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled: ' + pts(was) + ' → ' + pts(gate(id)) + ', on search ' + done + later(id)); P.prepare(); if (P.open === 'card') P.again(id);
+    const was = gate(id), many = recipesOf(E.cards.get(id).v).length > 1, its = (d) => (many ? deptOf(d).toLowerCase() + ' ' : ''), note = el('p', { class: 'wait' }, 'Searching for a better mind'); fill(out, note);   // a fused card levels one department at a time
+    const { best, top, need, done, why, domain } = await seek(id, WAVES, (s) => fill(note, 'Search ' + s.done + ' of ' + HANDS * WAVES + (s.need ? ' · best ' + its(s.domain) + pts(s.best ? s.best.after : s.top) + ' · a level needs ' + pts(s.need) : '')));
+    if (!best) { if (why) return failed(out, why); const kin = [...E.lines.values()].filter((l) => l.domain === domain), there = kin.filter((l) => l.gate >= need).length; return failed(out, 'Best ' + (many ? its(domain) + 'mind ' : '') + 'of ' + done + ': ' + pts(top) + '. A level needs ' + pts(need) + (kin.length && !there ? ', and none of the drop’s ' + kin.length + ' cards in this department has it. Kit it or fuse it instead' : (kin.length ? ', and ' + there + ' of the drop’s ' + kin.length + ' cards in this department have it' : '') + '. Press again: the next search starts somewhere else')); }
+    const r = await grown(id, best.receipt); if (!r.ok) return failed(out, r.why); await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled: ' + pts(was) + ' → ' + pts(gate(id)) + ', on search ' + done + later(id)); P.prepare(); if (still(id)) P.again(id);
   }
   /** training: every card you hold searches for a level, one after another, for as long as you leave it on. It stands still while you play */
   const T = { on: false, done: 0, levels: 0, at: '', line: null, say: () => (T.on ? 'Training ' + T.at + ' · ' : 'Trained · ') + num(T.done) + ' searches · ' + T.levels + (T.levels === 1 ? ' level' : ' levels') + ' gained' + (T.on ? (playing() ? ' · waits while you play' : ' · leave this open, all night if you like') : '') };
@@ -82,7 +85,7 @@ export function cardViews({ P, art, sound, match }) {
       let ran = 0;
       for (const { id } of mine().filter((v) => homeOf(v))) {
         while (T.on && playing()) await new Promise((go) => { setTimeout(go, 600); }); if (!T.on) break; if (!isMine(id)) continue; T.at = nameOf(id); told();
-        const s = await seek(id, 1); T.done += s.done; if (s.why) { told(); continue; } ran++; if (s.best && isMine(id)) { const r = await grown(id, s.best.receipt); if (r.ok) { T.levels++; await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled in training: ' + pts(s.best.before) + ' → ' + pts(s.best.after) + later(id)); if (!playing()) P.prepare(); if (P.open === 'cards') P.again(); } } told();
+        const s = await seek(id, 1); T.done += s.done; if (s.why) { told(); continue; } ran++; if (s.best && isMine(id)) { const was = gate(id), r = await grown(id, s.best.receipt); if (r.ok) { T.levels++; await changed(id); sound.play('combo', 30000); P.say(nameOf(id) + ' levelled in training: ' + pts(was) + ' → ' + pts(gate(id)) + later(id)); if (!playing()) P.prepare(); if (P.open === 'cards') P.again(); } } told();
       }
       if (!ran && T.on && !playing()) { T.on = false; P.say('Nothing here can train: no card of yours has its records in this browser', true); if (P.open === 'cards') P.again(); }
     }
@@ -92,23 +95,23 @@ export function cardViews({ P, art, sound, match }) {
   async function shrinkKit(id, out) {
     const home = homeOf(E.cards.get(id).v), team = [id, ...wearing(id)], t = (E.st.tries ||= {}), key = 'shrink/' + [...team].sort().join('/'), k = t[key] || 0, r = await busy(out, 'The kit teaches, a search learns: try ' + (k + 1), work('shrink', { ...on(home), cards: team.map(lifeOf), keys: E.me, k })); if (!r.ok) return failed(out, r.why); t[key] = k + 1; keepState(); const s = r.shrink;
     if (!r.genome) return failed(out, 'Not kept: the small card scores ' + pts(s.gate) + '. The best card in the kit scores ' + pts(s.best) + ', and it must beat that by 0.2. Press again for another search');
-    const c = await mint(r.genome.name, r.genome.organs[0]); if (!c.ok) return failed(out, c.why); if (home.own) homeAt(c.id, home.own.key); await changed(c.id); sound.play('combo', 40000); P.say(nameOf(c.id) + ' learned from the kit: ' + pts(s.gate) + ', over the ' + pts(s.best) + ' of its best teacher'); P.prepare(); return P.show('card', c.id);
+    const c = await mint(r.genome.name, r.genome.organs[0]); if (!c.ok) return failed(out, c.why); if (home.own) homeAt(c.id, home.own.key); await changed(c.id); sound.play('combo', 40000); P.say(nameOf(c.id) + ' learned from the kit: ' + pts(s.gate) + ', over the ' + pts(s.best) + ' of its best teacher'); P.prepare(); return still(id) ? P.show('card', c.id) : null;
   }
   /** your cards that lift this one most, each tried and measured, then signed on */
   async function kitUp(id, out) {
     const { v } = E.cards.get(id), others = beside(v).filter((x) => x.genome.organs.length === 1).sort((a, b) => gate(b.id) - gate(a.id)).slice(0, 12), was = gate(id); if (!others.length) return failed(out, 'A kit is your other cards of the same records. You hold none yet');
     const home = on(homeOf(v)), k = await busy(out, 'Trying ' + others.length + ' of your cards with it', work('kitFor', { ...home, cards: [lifeOf(id), ...others.map((x) => lifeOf(x.id))] })); if (!k.ok) return failed(out, k.why); if (!k.steps.length) return failed(out, 'None of your ' + others.length + ' other cards here makes it stronger');
-    const s = await wear(id, k.nodes, (E.st.loadouts[id] || {}).tools); if (!s.ok) return failed(out, s.why); await changed(id); sound.play('combo', k.gate - k.alone); P.say('Kitted with ' + k.nodes.map(nameOf).join(' and ') + ': ' + pts(was) + ' → ' + pts(gate(id)) + later(id)); P.prepare(); if (P.open === 'card') P.again(id);
+    const s = await wear(id, k.nodes, (E.st.loadouts[id] || {}).tools); if (!s.ok) return failed(out, s.why); await changed(id); sound.play('combo', k.gate - k.alone); P.say('Kitted with ' + k.nodes.map(nameOf).join(' and ') + ': ' + pts(was) + ' → ' + pts(gate(id)) + later(id)); P.prepare(); if (still(id)) P.again(id);
   }
-  async function unkit(id) { await wear(id, [], E.st.loadouts[id].tools); await changed(id); P.prepare(); P.again(id); }
+  async function unkit(id) { await wear(id, [], E.st.loadouts[id].tools); await changed(id); P.prepare(); if (still(id)) P.again(id); }
   async function reskin(id) { const { v } = E.cards.get(id), r = await skin(id, THEMES[(THEMES.indexOf(v.theme) + 1) % THEMES.length]); if (!r.ok) return P.say(r.why, true); art.fresh(id); sound.play('over'); P.again(id); }
   V.fuse = async (id) => {
     if (!E.cards.has(id)) return V.cards(); const { v } = E.cards.get(id), others = beside(v); await P.soon(others.map((x) => x.id)); const here = recipesOf(v).map((r) => r.domain), far = (x) => Number(recipesOf(x).some((r) => !here.includes(r.domain))); others.sort((a, b) => far(b) - far(a) || gate(b.id) - gate(a.id)); const i = infos.get(id) || P.infoOf(id), out = el('div', { class: 'out', role: 'status' });
     if (!others.length) return [P.head('Fuse ' + i.name), el('p', {}, 'Fusing takes two cards of the same records. You hold one here'), el('div', { class: 'row' }, btn('Win another', () => playIt(id), { class: 'go' }), btn('Back', () => P.show('card', id)))];
     const go = async (other) => {
-      const name = ('fused-' + nameOf(id) + '-' + nameOf(other)).toLowerCase().slice(0, 32), r = await busy(out, 'Crossing ' + i.name + ' with ' + nameOf(other) + ', up to 12 tries', work('fuse', { ...on(homeOf(v)), cards: [lifeOf(id), lifeOf(other)], keys: E.me, serial: nextSerial(), name }));
-      if (!r.ok) return failed(out, r.why); E.st.births[r.born ? 'kept' : 'refused']++; keepState(); if (!r.born) return failed(out, 'No card: after ' + (r.tries || 12) + ' tries none beat both parents (' + r.parents.map(pts).join(' and ') + ')');
-      const k = await keep(r.dossier); if (!k.ok) return failed(out, k.why); const h = homeOf(v); if (h.own) homeAt(k.id, h.own.key); await changed(k.id); sound.play('combo', 40000); P.say(nameOf(k.id) + ' beats both parents: ' + pts(r.gate) + ' over ' + r.parents.map(pts).join(' and ')); P.prepare(); P.show('card', k.id);
+      const both = () => [id, other].map((x) => pts(gate(x))).join(' and '), name = ('fused-' + nameOf(id) + '-' + nameOf(other)).toLowerCase().slice(0, 32), r = await busy(out, 'Crossing ' + i.name + ' with ' + nameOf(other) + ', up to 12 tries', work('fuse', { ...on(homeOf(v)), cards: [lifeOf(id), lifeOf(other)], keys: E.me, serial: nextSerial(), name }));
+      if (!r.ok) return failed(out, r.why); E.st.births[r.born ? 'kept' : 'refused']++; keepState(); if (!r.born) return failed(out, 'No card: after ' + (r.tries || 12) + ' tries none beat both parents (' + both() + ')');
+      const k = await keep(r.dossier); if (!k.ok) return failed(out, k.why); const h = homeOf(v); if (h.own) homeAt(k.id, h.own.key); await changed(k.id); sound.play('combo', 40000); P.say(nameOf(k.id) + ' beats both parents: ' + pts(gate(k.id)) + ' over ' + both()); P.prepare(); if (still(id, 'fuse')) P.show('card', k.id);
     };
     return [P.head('Fuse ' + i.name + ' with', 'kept only if it beats both'), el('div', { class: 'tiles' }, others.slice(0, tall() ? 6 : 12).map((x) => P.tile(x.id, infos.get(x.id).dept + ' ' + pts(gate(x.id)), () => go(x.id)))), homeOf(v).set ? el('p', { class: 'note' }, 'On sealed rows, fused with another department 40 of 40 beat both parents. With its own, 12 of 26') : null, out, el('div', { class: 'row' }, btn('Back', () => P.show('card', id)))];
   };

@@ -111,6 +111,8 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="modulepreload" href="vendor/pixelwhisperer/kards/estate.mjs">
 <link rel="modulepreload" href="vendor/pixelwhisperer/kards/kardart.mjs">
 <link rel="modulepreload" href="vendor/pixelwhisperer/kards/ui.mjs">
+<link rel="modulepreload" href="game/play.js">
+<link rel="modulepreload" href="src/debrief.mjs">
 <link rel="preload" as="fetch" href="drop/manifest.json" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/vocab.json" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="drop/admission.json" crossorigin="anonymous">
@@ -152,31 +154,31 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 </ol><div id="trace"></div></div>
 <div class="row"><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
-<section class="panel wide" id="p-proof" aria-label="Proof"><button class="x" type="button" aria-label="Close">✕</button><h2>Proof<small>every number here can be run again</small></h2>
+<section class="panel wide" id="p-proof" aria-label="Proof"><button class="x" type="button" aria-label="Close">✕</button><h2>Proof<small>press an underlined number for its record</small></h2>
 <ul class="facts">
 <li id="proof-here">Replaying the drop…</li>
 <li id="proof-gate">Reading the gate’s receipt…</li>
-<li><b>109</b> predictions sealed before they were measured: <b>102</b> held, <b>7</b> failed</li>
-<li><b>8 of 18</b> sets of tests were blind: nothing tried first. The white paper says what was seen before the other ten</li>
-<li>Kitted cards won <b>244 of 298</b> duels (81.9%), alone <b>133 of 272</b> (48.9%) (not fully blind: dry-run before the seal; see Proof)</li>
-<li>Combos found on one set of rows held on sealed rows <b>61 of 68</b> times</li>
-<li>All <b>1,000</b> cards beat a coin on sealed rows; the middle card lost 0.2 points</li>
+<li class="stat"><a class="src" href="docs/kardlings-white-paper.pdf#page=17" title="The 109 rulings, word for word" target="_blank" rel="noopener"><b>109</b></a> predictions sealed before they were measured: <b>102</b> held, <b>7</b> failed</li>
+<li class="stat"><a class="src" href="docs/kardlings-white-paper.pdf#page=16" title="What was not blind" target="_blank" rel="noopener"><b>8 of 18</b></a> sets of tests were blind: nothing tried first</li>
+<li class="stat">Kitted cards won <a class="src" href="data/organ-10/verdict.json" target="_blank" rel="noopener"><b>244 of 298</b></a> duels (81.9%), alone <b>133 of 272</b> (48.9%) (not fully blind: dry-run before the seal; see Proof)</li>
+<li class="stat">Combos found on one set of rows held on sealed rows <a class="src" href="data/organ-16/verdict.json" target="_blank" rel="noopener"><b>61 of 68</b></a> times</li>
+<li class="stat">All <a class="src" href="data/organ-2/verdict.json" target="_blank" rel="noopener"><b>1,000</b></a> cards beat a coin on sealed rows; the middle card lost 0.2 points</li>
 <li>A match plays again on any machine, move for move, from its file or a link. A campaign run, from its file</li>
 </ul>
-<div class="row"><a class="b go" href="docs/kardlings-white-paper.pdf" download>White paper (PDF)</a><a class="b" href="docs/kardlings-white-paper.md" download>Markdown</a></div>
+<div class="row"><a class="b go" href="docs/kardlings-white-paper.pdf" download="kardlings-white-paper.pdf">White paper (PDF)</a><a class="b" href="docs/kardlings-white-paper.md" download="kardlings-white-paper.md">Markdown</a></div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
-<section class="panel wide" id="p-reds" aria-label="What failed"><button class="x" type="button" aria-label="Close">✕</button><h2>What failed<small>sealed first, measured, kept</small></h2>
-<ul class="facts fails">
-<li><b>2 of 20</b> shrunk cards matched the same search on true answers. Shrinking is no better way to grow a card (organ 16)</li>
-<li><b>+0.0010</b> is what a level adds on sealed rows, low bound −0.0018. Not shown to carry (organ 3)</li>
-<li><b>0.567</b> is the shop-context middle score on sealed rows: they are the holiday months (organ 2)</li>
-<li><b>12 of 26</b> fusions inside one department beat both parents. Across departments: 40 of 40 (organ 4)</li>
-<li><b>277.7 ms</b> for a middle duel, over the 250 we set (organ 9)</li>
-<li><b>3 of 5</b> cups named a winner, and the higher score won 58.6% against the 60% we set. Organ 13 fixed the tie (organ 12)</li>
-<li><b>Not blind:</b> organ 6’s test had a dry run on an early drop, with its sealed rows in view, before its predictions were sealed</li>
-<li><b>8 of 23</b> departments never reached 60. They are the raid bosses</li>
-</ul>
+<section class="panel wide" id="p-reds" aria-label="What failed"><button class="x" type="button" aria-label="Close">✕</button><h2>What failed<small>sealed first, measured, kept. Press a line for the rest</small></h2>
+<div class="fails">
+<details class="honest fail" name="red"><summary><b>2 of 20</b> shrunk cards matched the same search on true answers</summary><p>We sealed at least half. A team’s yes or no misleads the search that learns from it: shrinking is no better way to grow a card. The forge keeps one only if it beats its best part. Organ 16: <a class="src" href="data/organ-16/verdict.json" target="_blank" rel="noopener">its record</a></p></details>
+<details class="honest fail" name="red"><summary><b>+0.1</b> points is all a level adds on sealed rows</summary><p>We sealed a low bound above zero. 42 of 69 levels rose; the average is not shown to carry. Organ 3: <a class="src" href="data/organ-3/verdict.json" target="_blank" rel="noopener">its record</a> (+0.0010, low bound −0.0018)</p></details>
+<details class="honest fail" name="red"><summary><b>56.7</b> is the shop-context middle score on sealed rows</summary><p>We sealed 60 for every department. The other 14 made it. The shop’s sealed rows are its holiday months, November and December. Organ 2: <a class="src" href="data/organ-2/verdict.json" target="_blank" rel="noopener">its record</a> (0.567)</p></details>
+<details class="honest fail" name="red"><summary><b>12 of 26</b> fusions inside one department beat both parents</summary><p>We sealed at least half. Two cards of one department read the same columns. Across departments, 40 of 40 beat both. Organ 4: <a class="src" href="data/organ-4/verdict.json" target="_blank" rel="noopener">its record</a></p></details>
+<details class="honest fail" name="red"><summary><b>277.7 ms</b> for a middle duel, slower than we sealed</summary><p>We sealed at most 250 ms, signatures included. All 1,000 duels ran again to the same receipt. Organ 9: <a class="src" href="data/organ-9/verdict.json" target="_blank" rel="noopener">its record</a></p></details>
+<details class="honest fail" name="red"><summary><b>3 of 5</b> cups named a winner</summary><p>The other two drew without end, and the higher score won 58.6% of matches against the 60% we sealed. A tie rule fixed it: 5 of 5 cups finished, and the higher score won 71.4%. Organ 12: <a class="src" href="data/organ-12/verdict.json" target="_blank" rel="noopener">its record</a>, organ 13: <a class="src" href="data/organ-13/verdict.json" target="_blank" rel="noopener">its record</a></p></details>
+<details class="honest fail" name="red"><summary><b>Not blind:</b> organ 6’s test had a dry run</summary><p>It ran on an early drop, with its sealed rows in view, before its predictions were sealed. All 5 then held. <a class="src" href="data/organ-6/prereg.json" target="_blank" rel="noopener">What was said when it was sealed</a></p></details>
+<details class="honest fail" name="red"><summary><b>8 of 23</b> departments never reached 60</summary><p>Eight searches each, and not one scored 60. No card was issued from them: they are the raid bosses. <a class="src" href="drop/admission.json" target="_blank" rel="noopener">All 23, with every score</a></p></details>
+</div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-brochure" aria-label="For your business"><button class="x" type="button" aria-label="Close">✕</button><h2>For your business<small>a yes-or-no answer from a sheet you already have</small></h2>
@@ -190,7 +192,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li><b>Roll-out</b> One team, one sheet, this week. The card is a picture: send it round</li>
 <li><b>Ownership</b> MIT licence: yours for ever. Help from <a href="https://www.ai-nativesolutions.com" target="_blank" rel="noopener">AI-Native Solutions</a></li>
 </ul><div><div class="sliders"><label><span id="c-cases-n"></span><input id="c-cases" type="range" min="3" max="6" step="0.05" value="5" aria-label="Cases a year"></label><label><span id="c-minutes-n"></span><input id="c-minutes" type="range" min="1" max="15" step="1" value="2" aria-label="Minutes each by hand"></label><label><span id="c-seats-n"></span><input id="c-seats" type="range" min="1" max="100" step="1" value="10" aria-label="Seats of rented AI"></label></div><div id="c-out"></div></div></div>
-<div class="row"><a class="b go" href="docs/kardlings-brochure.pdf" download>Brochure (PDF)</a><a class="b" href="docs/kardlings-brochure.md" download>Markdown</a></div>
+<div class="row"><a class="b go" href="docs/kardlings-brochure.pdf" download="kardlings-brochure.pdf">Brochure (PDF)</a><a class="b" href="docs/kardlings-brochure.md" download="kardlings-brochure.md">Markdown</a></div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-security" aria-label="Security"><button class="x" type="button" aria-label="Close">✕</button><h2>Security<small>the questions a CISO asks</small></h2>
@@ -207,7 +209,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="blueprint">Blueprint</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-blueprint" aria-label="Blueprint"><button class="x" type="button" aria-label="Close">✕</button><h2>Blueprint<small>how it is built</small></h2>
-<ul class="flow" aria-label="From records to a match"><li><b>Records</b><span>your sheet, or the drop</span></li><li><b>A mind</b><span>3 to 6 plain rules</span></li><li><b>A card</b><span>sealed, signed, a PNG</span></li><li class="on"><b>A lane</b><span>96 cases it never saw</span></li><li><b>A match</b><span>a link that replays</span></li></ul>
+<ul class="flow" aria-label="From records to a match"><li class="srow"><b>Records</b><span>your sheet, or the drop</span></li><li class="srow"><b>A mind</b><span>3 to 6 plain rules</span></li><li class="srow"><b>A card</b><span>sealed, signed, a PNG</span></li><li class="srow on"><b>A lane</b><span>96 cases it never saw</span></li><li class="srow"><b>A match</b><span>a link that replays</span></li></ul>
 <ul class="facts">
 <li><b>44 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
 <li>Each has tests, and a gate that breaks it on purpose and demands the tests notice</li>
@@ -218,7 +220,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li>Every face is painted from the card’s own id by PixelWhisperer</li>
 </ul>
 <p class="credit">Powered by the Konomi architecture, created by Thomas Frumkin.<br>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</p>
-<div class="row"><a class="b go" href="docs/kardlings-blueprint.pdf" download>Blueprint (PDF)</a><a class="b" href="docs/kardlings-blueprint.md" download>Markdown</a></div>
+<div class="row"><a class="b go" href="docs/kardlings-blueprint.pdf" download="kardlings-blueprint.pdf">Blueprint (PDF)</a><a class="b" href="docs/kardlings-blueprint.md" download="kardlings-blueprint.md">Markdown</a></div>
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="credits">Credits</button></div>
 </section>
 <section class="panel wide" id="p-credits" aria-label="Credits"><button class="x" type="button" aria-label="Close">✕</button><h2>Credits</h2>

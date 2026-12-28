@@ -4,9 +4,9 @@
 //
 // Part of the I/O shell (it draws and it listens), so not mutation-gated; tools/play-check.mjs opens every panel.
 import { E, work, play, faceFacts, keepState, numbers, bring, freeOf, take, mine, isMine, lineOf, homeOf, lifeOf, keyFile, openKeyFile, keep } from './engine.js';
-import { nameOf, deptOf, askOf, setOfDomain, serialOf, pts, diff, num, linesOf, ASKS } from './words.js';
+import { nameOf, deptOf, askOf, setOfDomain, serialOf, pts, diff, step, num, linesOf, ASKS } from './words.js';
 import { infos } from './match.js';
-import { $, $$, el, fill, btn, download, legend } from './dom.js';
+import { $, $$, el, fill, btn, download, legend, once, oneAtATime } from './dom.js';
 import { offerOf } from '../src/run.mjs';
 import { better } from '../src/match.mjs';
 import { addressOf, handOver, inside } from './link.js';
@@ -19,7 +19,7 @@ import { heroViews } from './hero.js';
 import { codexViews } from './codex.js';
 
 export function createPanels(ctx) {
-  const { scene, sound, art, match, start, home } = ctx, P = { open: null }, box = $('#panel'), body = $('#panel .body'), views = {};
+  const { scene, sound, art, match, start, home } = ctx, fresh = oneAtATime(), P = { open: null }, box = $('#panel'), body = $('#panel .body'), views = {};
   let turn = 0, back = null, touched = false, held = false, owed = []; const lift = () => setTimeout(() => { held = false; const all = owed; owed = []; for (const f of all) f(); }, 0), lifted = () => (held ? new Promise((go) => { owed.push(go); }) : null);
   body.addEventListener('click', (e) => { if (e.target.closest('button, a, input, textarea, label')) touched = true; }, true);   // a panel you have pressed something in is not drawn again under your hand,
   body.addEventListener('pointerdown', () => { held = true; }, true); addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);   // nor in the middle of a press: that would lose it
@@ -28,13 +28,15 @@ export function createPanels(ctx) {
   // again: the panel that is open, drawn anew. What is on it stays, and stays pressable, until the new one can take its place
   P.show = async (name, arg, again = false) => {
     const n = ++turn, fixed = $('#p-' + name), stay = again && !fixed; if (!P.open) back = document.activeElement; if (!stay) $$('.panel.show').forEach((p) => p.classList.remove('show'));
-    P.open = name; P.arg = arg; touched = false; document.body.classList.add('paneled'); scene.paused = true; sound.start(); if (!stay) sound.play('over'); scene.dofTo = 1;
+    P.open = name; P.arg = arg; touched = false; if (!again) fresh(); document.body.classList.add('paneled'); scene.paused = true; sound.start(); if (!stay) sound.play('over'); scene.dofTo = 1;
     if (fixed) { fixed.classList.add('show'); if (views[name]) views[name](arg, fixed); const b = $('button, a', fixed); if (b) b.focus({ preventScroll: true }); return; }
     if (!views[name]) return P.close(); const w = views[name].wide; box.className = 'panel show ' + ((typeof w === 'function' ? w(arg) : w) ? 'wide' : ''); if (!stay) fill(body, el('p', { class: 'wait' }, '…'));
     const slow = stay ? setTimeout(() => { if (n === turn) body.classList.add('dim'); }, 180) : 0; let kids = null; try { kids = await views[name](arg); await lifted(); } finally { clearTimeout(slow); if (n === turn) body.classList.remove('dim'); } if (n !== turn) return;
-    const at = document.activeElement, was = stay && body.contains(at) ? at.innerText : null; if (kids) fill(body, kids); const b = (was && $$('button, a', body).find((x) => x.innerText === was)) || $('.b.go', body) || $('.b, button', body); if (b) b.focus({ preventScroll: true });
+    const at = document.activeElement, was = stay && body.contains(at) ? at.innerText : null; if (kids) { fill(body, kids); if (!again) fresh(); } const b = (was && $$('button, a', body).find((x) => x.innerText === was)) || $('.b.go', body) || $('.b, button', body); if (b) b.focus({ preventScroll: true });
   };
-  P.close = () => { if (!P.open) return; turn++; P.open = null; if (match.live && !match.attract) match.recall(); document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
+  P.close = () => { if (!P.open) return; turn++; P.open = null; fresh(); if (match.live && !match.attract) match.recall(); document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
+  /** the player closes it. With no match on the table there would be nothing left to press: the title comes back */
+  P.leave = () => { P.close(); if (!match.live) home(); };
   /** the panel that is open, drawn again with what has changed */
   P.again = (arg = P.arg) => P.show(P.open, arg, true);
   /** the phone was turned, or the window became one: what is laid out for its shape is laid out again */
@@ -95,7 +97,7 @@ export function createPanels(ctx) {
     const p = E.st.play, won = r.result.won === 0, mode = r.opts.mode || 'quick'; p.played++; if (won) p.won++;
     p.last = { set: r.set, won: r.result.won, margin: r.result.margin }; if (r.receipt) p.receipts = [...p.receipts, r.receipt].slice(-20);
     if (P.after[mode]) await P.after[mode](r, won); keepState();
-    const take = won && mode !== 'campaign' ? offerOf({ words: r.setup ? r.setup.words : r.opts.words, at: { rookie: 0, regular: 2, sharp: 4 }[r.opts.level] || 0, tries: 0, cards: [] }, freeOf(r.set)) : [];
+    const take = won && mode !== 'campaign' ? offerOf({ words: r.setup ? r.setup.words : r.opts.words, at: { rookie: 0, regular: 2, sharp: 4 }[r.opts.level] || 0, tries: 0, cards: [], boss: P.bossOn(r.set) }, freeOf(r.set)) : [];
     if (take.length) await P.inform(take); await P.show('over', { ...r, mode, take }); P.prepare();
   };
   P.after = {};
@@ -112,8 +114,8 @@ export function createPanels(ctx) {
       r.receipt ? btn('Save match', () => { download(utf8(JSON.stringify(r.receipt)), 'kardlings-match-' + r.receipt.sig.slice(0, 8) + '.json', 'application/json'); P.say(r.receipt.setup.data.some((id) => String(id).startsWith('own:')) ? 'Saved. It plays again wherever the card of that sheet is open, saved with its rows' : 'Saved. Drop the file on the board and it plays again, move for move'); }) : null, r.receipt && r.mode !== 'daily' ? P.challenge(r, P.boast(r)) : null, btn('Menu', () => P.show('menu')));
     const dare = r.opts.receipt ? against(r.result, r.opts.receipt) : null;
     const lanes = el('div', { class: 'lanes3' }, r.result.lanes.map((w, k) => { const l = match.board.lanes[k].power; return el('span', { class: w === 0 ? 'me' : w === 1 ? 'foe' : '' }, el('b', {}, pts(l[0])), ' v ', pts(l[1])); }));
-    const fall = worst ? el('p', { class: 'fall' }, el('b', {}, infos.get(worst.id).name), ' fell ', el('b', { class: 'red' }, pts(worst.short)), ' short of its ' + pts(worst.printed) + ': ' + REASON(worst, r.set)) : null;
-    const table = el('ul', { class: 'rows' }, el('li', { class: 'cap' }, el('b', {}, r.debrief.rows.length > rows.length ? rows.length + ' of your ' + r.debrief.rows.length + ' cards' : 'Your cards'), el('span', { class: 'n' }, 'on the card → here')), rows.map((x) => { const i = infos.get(x.id), up = x.ended - x.printed; return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: up < 0 ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (up < 0 ? 'red' : 'teal') }, diff(up))); }));
+    const fall = worst ? el('p', { class: 'fall' }, el('b', {}, infos.get(worst.id).name), ' fell ', el('b', { class: 'red' }, step(worst.ended, worst.printed).slice(1)), ' short of its ' + pts(worst.printed) + ': ' + REASON(worst, r.set)) : null;
+    const table = el('ul', { class: 'rows' }, el('li', { class: 'cap' }, el('b', {}, r.debrief.rows.length > rows.length ? rows.length + ' of your ' + r.debrief.rows.length + ' cards' : 'Your cards'), el('span', { class: 'n' }, 'on the card → here')), rows.map((x) => { const i = infos.get(x.id), up = step(x.printed, x.ended), less = up.startsWith('−'); return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: less ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (less ? 'red' : 'teal') }, up)); }));
     const pick = r.take.length ? el('div', {}, el('h3', {}, 'Take one'), el('div', { class: 'tiles three' }, r.take.map((id) => P.tile(id, null, async (e) => { const t = e.currentTarget; if (t.parentNode.classList.contains('done')) return; t.parentNode.classList.add('done'); t.classList.add('on'); sound.play('land', 0.9); const g = await take(id); if (!g.ok) { P.say(g.why, true); return; } P.say(infos.get(id).name + ' is yours, signed over by the drop'); P.prepare(); })))) : null;
     const held = r.result.lanes.filter((w) => w === 0).length; return [P.head(word, (r.result.won === null ? diff(r.result.margin) + ' points' : held + ' of 3 lanes') + (r.combo ? ' · best combo ' + diff(r.combo.receipt.lift) : '')), lanes, dare, el('div', { class: pick ? 'two' : '' }, el('div', {}, fall, table), pick), again];
   };
@@ -135,16 +137,16 @@ export function createPanels(ctx) {
   // ── anything dropped on the board: a sheet, a card, a match, a key ──────────────────────────────────────────────────
   P.pickFile = () => $('#file').click();
   P.take = async (file) => {
-    if (!file || P.catch(file)) return; const name = file.name || 'file';
+    if (!file || P.catch(file)) return; const name = file.name || 'file', then = async (view, x) => { await P.show(view, x); match.hush(); };   // what it said it was doing is done
     if (/\.png$/i.test(name) || file.type === 'image/png') {
       P.say('Reading the card…'); const r = await work('readPng', { bytes: new Uint8Array(await file.arrayBuffer()) }); if (!r.ok) return P.say(/PNG|chunk/.test(r.why) ? 'Refused: this picture was damaged or changed on its way here' : r.why, true);
-      return P.show('found', r);
+      return then('found', r);
     }
     if (/\.json$/i.test(name)) {
       let j; try { j = JSON.parse(await file.text()); } catch { return P.say('This file is not one the game wrote', true); }
       if (j.kind === 'digi-card.wallet') { P.say('Opening your key file…'); const r = await openKeyFile(j); P.say(r.ok ? r.cards + ' card' + (r.cards === 1 ? '' : 's') + ' and your key are back' + (r.refused.length ? ' · refused: ' + r.refused[0] : '') : r.why, !r.ok); return P.show('cards'); }
-      if (j.kind === 'kardlings.match.v1') { P.say('Playing that match again…'); return P.show('rerun', j); }
-      if (j.kind === 'kardlings.run.v1' || j.kind === 'kardlings.duel.v1') { P.say('Playing it again…'); return P.show('replay', j); }
+      if (j.kind === 'kardlings.match.v1') { P.say('Playing that match again…'); return then('rerun', j); }
+      if (j.kind === 'kardlings.run.v1' || j.kind === 'kardlings.duel.v1') { P.say('Playing it again…'); return then('replay', j); }
       return P.say('This file is not one the game wrote', true);
     }
     if (P.open === 'score' && P.scoring) return P.scoring(file);
@@ -166,8 +168,8 @@ export function createPanels(ctx) {
 
   // ── the page's own controls ─────────────────────────────────────────────────────────────────────────────────────────
   P.ready = () => {
-    $('#play').onclick = () => P.play(); $('#menu').onclick = () => (P.open === 'menu' ? P.close() : P.show('menu')); $('#sound').onclick = P.sound; $('#sound').classList.toggle('off', !E.st.play.sound);
-    $$('[data-open]').forEach((b) => { b.onclick = () => P.show(b.dataset.open); }); $$('.panel .x').forEach((b) => { b.onclick = P.close; });
+    $('#play').onclick = once(() => P.play()); $('#menu').onclick = () => (P.open === 'menu' ? P.leave() : P.show('menu')); $('#sound').onclick = P.sound; $('#sound').classList.toggle('off', !E.st.play.sound);
+    $$('[data-open]').forEach((b) => { b.onclick = () => P.show(b.dataset.open); }); $$('.panel .x').forEach((b) => { b.onclick = P.leave; });
     const f = $('#file'); f.onchange = () => { P.take(f.files[0]); f.value = ''; };
     const over = (on) => document.body.classList.toggle('drop', on); addEventListener('dragover', (e) => { e.preventDefault(); over(true); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) over(false); }); addEventListener('drop', (e) => { e.preventDefault(); over(false); P.take(e.dataTransfer.files[0]); });
     addEventListener('hashchange', () => P.link(location.hash));

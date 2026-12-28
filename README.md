@@ -37,8 +37,9 @@ Each is written from the records by `node tools/make-docs.mjs`; CI refuses a num
 Every other page of this house opens on one shared layout. This one does not, on Simon Gant’s word of 28 December 2026:
 *“ignore standard, needs to work as easy as Hearthstone.”* So the board is the first screen and the only screen. Its colours
 and its three typefaces still dress the panels that open over it. Every other rule of the house applies and is checked by
-`tools/page-check.mjs`: both credits word for word, nothing to pay on the page, no hedging, no wall of words, a stranger’s own data in and
-their own file out.
+`tools/page-check.mjs`: both credits word for word, nothing to pay on the page, no hedging, no wall of words, a stranger’s
+own data in and their own file out. The standard’s seven measured rules hold as well, in the panels: a number on *Proof* opens
+its record, and each line of *What failed* opens on what was sealed and what came of it.
 
 ## What was proven
 
@@ -83,7 +84,7 @@ node tools/drop-check.mjs             # all 1,000 cards of the drop grow again t
 node tools/contract.mjs --check       # the shared build records, made again byte for byte
 node tools/order.mjs --organ 1        # an organ was sealed before it was measured (1 to 18)
 node tools/judge-1.mjs --check        # and its verdict is what the sealed rules give
-node tools/fps.mjs                    # frames a second on this machine, at eight board sizes
+node tools/fps.mjs                    # frames a second on this machine: six board sizes with its graphics card, four with none
 ```
 
 ## Give a card from the drop

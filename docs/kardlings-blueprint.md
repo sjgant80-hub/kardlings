@@ -194,7 +194,7 @@
 | `game/talk.js` | Talking to your hero with your own AI key: talk.html alone | 22 |
 | `game/words.js` | How a rule, a name and a score are said | 8 |
 | `game/dom.js` | Text is set as text, never as code | 4 |
-| `game/game.css` | The panels and the instruments | 28 |
+| `game/game.css` | The panels and the instruments | 29 |
 | `sw.js` | Keeps the files, so it runs with the network off | 7 |
 
 ## What is kept, and where

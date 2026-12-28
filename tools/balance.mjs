@@ -19,7 +19,7 @@ import { viewOf as seat } from '../src/match.mjs';
 import { poolOf, OWN } from '../src/deck.mjs';
 import { dice } from '../src/lane.mjs';
 import { worldBossesOf } from '../src/raid.mjs';
-import { beginRun, advance, placeOf, dealOf, levelOf, together } from '../src/run.mjs';
+import { bossOf, beginRun, advance, placeOf, dealOf, levelOf, together } from '../src/run.mjs';
 import { matchAct } from '../src/runproof.mjs';
 
 const at = (p) => new URL('../' + p, import.meta.url), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : Number(process.argv[i + 1]); };
@@ -36,7 +36,7 @@ async function one({ set, n, runs }) {
     while (T.state.phase === 'play') { const v = seat(T.state, 0), look = (lane, units, card) => T.judge.power(lane, [...units, { id: card, kept: 0 }].map((u) => ({ id: u.id, kept: Math.min(T.cards[u.id].hearts, u.kept || Infinity) }))); for (const m of plan(v, rule, words + '/you', look)) go({ do: 'play', ...m }); go({ do: 'end' }); }
     return T.state.result;
   };
-  const rows = [], through = [], strongest = (ids) => [...ids].sort((a, b) => line.get(b).gate - line.get(a).gate), pool = poolOf(drop, set), boss = worldBossesOf(json('drop/admission.json')).find((b) => b.set === set);
+  const rows = [], through = [], strongest = (ids) => [...ids].sort((a, b) => line.get(b).gate - line.get(a).gate), pool = poolOf(drop, set), boss = bossOf(worldBossesOf(json('drop/admission.json')).find((b) => b.set === set), pool);
   const party = (ids) => together(ids.map((id) => { const c = line.get(id), o = grow(c.recipe, viewOf(ground, c.domain), bar / 1e6); return { id, mind: { gate: o.gate, coupling: null, organs: [o] } }; }), ground);
   for (const [player, rule] of Object.entries(PLAYERS)) {
     for (const level of LEVELS) { const t = { won: 0, lost: 0, even: 0 }; for (let k = 0; k < n; k++) { const r = match('balance/' + set + '/' + k, level, rule); if (r.won === 0) t.won++; else if (r.won === 1) t.lost++; else t.even++; } rows.push({ set, player, level, n, ...t }); }

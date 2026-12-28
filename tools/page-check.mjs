@@ -9,35 +9,41 @@
 //   closed     the game may talk to its own address only; the one page that may reach an AI provider reaches four
 //   said well  no price, nothing marked coming, none of the words src/copy.mjs keeps out, and never the word below
 //
-// The house standard's shape checks are off for the game, on Simon Gant's word of that day: "ignore standard, needs to work
-// as easy as Hearthstone". Its colours and faces still dress the panels, and nothing else in the page law is switched off.
+// The house look is off the board, on Simon Gant's word of that day: "ignore standard, needs to work as easy as
+// Hearthstone". No header, no column of prose, no house chrome. The standard's seven measured rules hold all the same, and are
+// asked here: receipts with their record one press away, a wall of failures, the stack, the colours, the credit.
 //   → PAGE OK | PAGE BROKEN (exit 1)
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { copyHits, organ10Bare, pageText } from '../src/copy.mjs';
 import { SANDBOX } from '../src/sandbox.mjs';
+import STANDARD from '../vendor/house/standard.mjs';
 import { PAIRS } from '../witness-all.mjs';
 import { CREDITS, LIVE, PAPERS_OF_HIS } from './papers/facts.mjs';
 
 const url = (p) => new URL('../' + p, import.meta.url), at = (p) => readFileSync(url(p), 'utf8'), json = (p) => JSON.parse(at(p)), there = (p) => existsSync(url(p)), problems = [], bad = (...x) => problems.push(x.join(' ')), all = (text, re) => [...text.matchAll(re)], words = (t) => t.split(/\s+/).filter(Boolean).length;
 const PAGES = ['index.html', 'talk.html', 'house.html'], html = Object.fromEntries(PAGES.map((p) => [p, at(p)])), index = html['index.html'], files = readdirSync(url('game')).filter((f) => f.endsWith('.js')), game = Object.fromEntries(files.map((f) => [f, at('game/' + f)])), scripts = Object.values(game).join('\n');
-const inside = (page, open, close) => { const a = page.indexOf(open), b = a < 0 ? -1 : page.indexOf(close, a); return b < 0 ? '' : page.slice(a, b); }, panel = (id) => inside(index, `id="p-${id}"`, '</section>'), body = (page) => page.slice(page.indexOf('<body')), prose = (md) => md.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]*`/g, ' ').replace(/\]\([^)\s]*\)/g, ']');   // neither code nor the address behind a link is something the page says
+const inside = (page, open, close) => { const a = page.indexOf(open), b = a < 0 ? -1 : page.indexOf(close, a); return b < 0 ? '' : page.slice(a, b); }, panel = (id) => inside(index, `id="p-${id}"`, '</section>').replace(/<\/?a\b[^>]*>/g, ''), body = (page) => page.slice(page.indexOf('<body')), prose = (md) => md.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]*`/g, ' ').replace(/\]\([^)\s]*\)/g, ']');   // neither code nor the address behind a link is something the page says
 const strings = (x) => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(strings) : []);
 
 // ── short ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const count = words(pageText(body(index))); if (count > 1250) bad('the game’s page holds', count, 'words before a click: the limit is 1,250');
+const count = words(pageText(body(index))); if (count > 1250) bad('the game’s page holds', count, 'words, every panel counted: the limit is 1,250');
 for (const p of ['index.html', 'talk.html']) for (const [, t] of all(html[p], /<p\b[^>]*>([\s\S]*?)<\/p>/g)) if (words(pageText(t)) > 45) bad(p, 'has a paragraph of', words(pageText(t)), 'words:', pageText(t).slice(0, 60));
-for (const [, id, t] of all(index, /<section class="panel[^"]*" id="p-([a-z]+)"[^>]*>([\s\S]*?)<\/section>/g)) { const li = all(t.replace(/<ul class="flow"[\s\S]*?<\/ul>/, ''), /<li\b[^>]*>([\s\S]*?)<\/li>/g).map((x) => pageText(x[1])); if (li.length > 8) bad('the', id, 'panel has', li.length, 'bullets: the limit is 8'); for (const l of li) if (words(l) > 30) bad('a bullet in', id, 'runs to', words(l), 'words:', l.slice(0, 60)); }
+for (const [, id, t] of all(index, /<section class="panel[^"]*" id="p-([a-z]+)"[^>]*>([\s\S]*?)<\/section>/g)) { const li = all(t.replace(/<ul class="flow"[\s\S]*?<\/ul>/, ''), /<(?:li|summary)\b[^>]*>([\s\S]*?)<\/(?:li|summary)>/g).map((x) => pageText(x[1])); if (li.length > 8) bad('the', id, 'panel has', li.length, 'bullets: the limit is 8'); for (const l of li) if (words(l) > 30) bad('a bullet in', id, 'runs to', words(l), 'words:', l.slice(0, 60)); }
 
 // ── true: the page's numbers, from the records ──────────────────────────────────────────────────────────────────────────
 const verdicts = Array.from({ length: 18 }, (_, k) => json(`data/organ-${k + 1}/verdict.json`).verdicts), rulings = verdicts.flat(), saw = (k, id) => verdicts[k - 1].find((v) => v.id === id).saw, minus = (s) => s.replace(/-(?=\d)/g, '−'), kit = saw(10, 'Q3').match(/\d+ of \d+/g), admission = json('drop/admission.json').departments, man = json('drop/manifest.json');
 const SAYS = {
   title: [kit[0], kit[1]],
   proof: [rulings.length + '</b> predictions', `<b>${rulings.filter((v) => v.pass).length}</b> held`, `<b>${rulings.filter((v) => !v.pass).length}</b> failed`, kit[0], kit[1], ...saw(10, 'Q3').match(/[\d.]+%/g), saw(16, 'Q1').match(/^\d+ of \d+/)[0], (1 + man.cards.length).toLocaleString('en-GB') + '</b> cards'],
-  reds: [saw(16, 'Q4').match(/^\d+ of \d+/)[0], '+' + saw(3, 'Q2').match(/gain ([\d.]+)/)[1], minus(saw(3, 'Q2').match(/bound (-?[\d.]+)/)[1]), saw(2, 'Q3').match(/shop-context ([\d.]+)/)[1], saw(4, 'Q1').match(/^\d+ of \d+/)[0], saw(4, 'Q2').match(/^\d+ of \d+/)[0], saw(9, 'Q3').match(/[\d.]+ ms/)[0], saw(12, 'P3').match(/(\d+ of \d+) real brackets/)[1], saw(12, 'Q2').match(/[\d.]+%/)[0], `${admission.filter((d) => !d.admitted).length} of ${admission.length}`, 'organ 6’s test had a dry run'],
+  reds: [saw(16, 'Q4').match(/^\d+ of \d+/)[0], '+' + saw(3, 'Q2').match(/gain ([\d.]+)/)[1], minus(saw(3, 'Q2').match(/bound (-?[\d.]+)/)[1]), saw(2, 'Q3').match(/shop-context ([\d.]+)/)[1], (100 * saw(2, 'Q3').match(/shop-context ([\d.]+)/)[1]).toFixed(1) + '</b> is the shop-context', '+' + (100 * saw(3, 'Q2').match(/gain ([\d.]+)/)[1]).toFixed(1) + '</b> points', saw(4, 'Q1').match(/^\d+ of \d+/)[0], saw(4, 'Q2').match(/^\d+ of \d+/)[0], saw(9, 'Q3').match(/[\d.]+ ms/)[0], saw(12, 'P3').match(/(\d+ of \d+) real brackets/)[1], saw(12, 'Q2').match(/[\d.]+%/)[0], saw(3, 'Q1').match(/^\d+ of \d+/)[0], saw(13, 'P2').match(/^\d+ of \d+/)[0], saw(13, 'Q2').match(/[\d.]+%/)[0], 'The other ' + (saw(2, 'Q3').match(/0\.\d+/g).filter((x) => Number(x) >= 0.6).length) + ' made it', `${admission.filter((d) => !d.admitted).length} of ${admission.length}`, 'organ 6’s test had a dry run'],
   blueprint: [new Set(PAIRS.map(([src]) => src)).size + ' rule files'],
 };
 for (const [id, want] of Object.entries(SAYS)) { const t = id === 'title' ? inside(index, '<section class="title"', '</section>') : panel(id); for (const w of want) if (!t.includes(w)) bad('the', id, 'panel does not say “' + w.replace(/<\/?b>/g, '') + '”, which is what the record holds'); }
-for (const k of new Set(verdicts.flatMap((vs, i) => (vs.some((v) => !v.pass) ? [i + 1] : [])))) if (!new RegExp('organ ' + k + '\\b').test(panel('reds'))) bad('organ', k, 'failed a prediction and the page does not say so');
+for (const k of new Set(verdicts.flatMap((vs, i) => (vs.some((v) => !v.pass) ? [i + 1] : [])))) if (!new RegExp('organ ' + k + '\\b', 'i').test(panel('reds'))) bad('organ', k, 'failed a prediction and the page does not say so');
+
+const papers = there('docs/papers.json') ? json('docs/papers.json').papers : [];
+for (const [, f, n, title] of all(index, /href="(docs\/kardlings-[a-z-]+)\.pdf#page=(\d+)" title="([^"]+)"/g)) { const p = papers.find((x) => x.file === f); if (!p || !p.starts || p.starts[title] !== Number(n)) bad('a link opens', f + '.pdf at page', n, 'for “' + title + '”, which starts on page', p && p.starts ? p.starts[title] : 'unknown'); }
+for (const x of STANDARD.check(index).rules) if (!x.pass) bad('the house standard,', x.id, x.name + ':', x.why);
 
 // ── credited ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const foot = (p) => inside(html[p], '<footer', '</footer>');

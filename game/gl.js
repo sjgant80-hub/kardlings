@@ -97,9 +97,11 @@ void main() {
   vec2 e = v - .5; c *= 1. - dot(e, e) * .62; c *= 1. - hush; o = vec4(c, 1.);
 }`;
 
-/** cutter: cuts a sheet of letters somewhere else (game/letters.js in a worker) → a promise of it */
-export function createGL(canvas, cutter = null) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+/** cutter: cuts a sheet of letters somewhere else (game/letters.js in a worker) → a promise of it. any: true takes a graphics
+ * card that is not one too. Where a machine has none, Chrome on Windows offers the processor dressed as one; it drew this
+ * board 8 to 20 times a second. It is refused, and the plain canvas (game/c2d.js) takes over */
+export function createGL(canvas, cutter = null, any = false) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !any });
   if (!gl) return null;
   const half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const slant = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;   // asked once: the answer stops the page until everything already sent is drawn
@@ -231,6 +233,7 @@ export function createGL(canvas, cutter = null) {
       }
     },
   };
+  draw.dust = draw.dots;
 
   function pass(x, from, to, extra) { gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : canvas.width, to ? to.h : canvas.height); const u = use(x); bind(0, from.t, u.s); if (u.px) gl.uniform2f(u.px, 0.5 / from.w, 0.5 / from.h); if (extra) extra(u); strip(); }
 

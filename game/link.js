@@ -3,7 +3,7 @@
 //
 // Part of the I/O shell (it asks a worker, copies and shares), so not mutation-gated. The code itself is src/link.mjs.
 import { work } from './engine.js';
-import { el } from './dom.js';
+import { el, wait } from './dom.js';
 
 /** what the game signed, as an address that opens it → { ok, url } | why not */
 export async function addressOf(kind, value) { const r = await work('code', { value }); return r.ok ? { ok: true, url: location.origin + location.pathname + '#' + kind + '=' + r.code } : r; }
@@ -16,6 +16,6 @@ export const inside = (text) => work('uncode', { code: text });
  */
 export async function handOver(button, words, url) {
   const line = (words + ' ' + url).trim();
-  if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { await navigator.share({ text: words, url }); return 'sent'; } catch (e) { if (e.name === 'AbortError') return 'kept'; } }
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) { try { return await Promise.race([navigator.share({ text: words, url }).then(() => 'sent'), wait(60000).then(() => 'kept')]); } catch (e) { if (e.name === 'AbortError') return 'kept'; } }   // some phones never say that the sheet was put away
   try { await navigator.clipboard.writeText(line); return 'copied'; } catch { const box = el('input', { type: 'text', class: 'in', readonly: true, value: line, 'aria-label': 'Copy this line' }); button.replaceWith(box); box.focus({ preventScroll: true }); box.select(); return 'shown'; }
 }

@@ -36,7 +36,7 @@ import { toCode, fromCode } from '../src/link.mjs';
 import { paintArt, spriteOf, checkFacts, THEMES, RAR, PIXEL } from '../vendor/pixelwhisperer/kards/kardart.mjs';
 import { paintBack } from '../vendor/pixelwhisperer/kards/back.mjs';
 import { buildSigil, comboName } from '../vendor/pixelwhisperer/kards/build.mjs';
-import { bossSprite } from '../vendor/pixelwhisperer/kards/raid.mjs';
+import { bossSprite, paintChapter } from '../vendor/pixelwhisperer/kards/raid.mjs';
 import { generate } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
 import { sha256Hex } from '../vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs';
 import { json, bytesOf } from './files.js';
@@ -106,7 +106,7 @@ const ops = {
   /** a card's own note, written from the sheet it grew on: its mind, how a sheet is read for it, the scale it ranks on */
   async note(m) {
     const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), live = x.organs.filter((o) => o.state === 'live'); if (!live.length) return no('no mind of this card is live on this sheet');
-    return { it: { card: v.id, data: g.id, gate: x.gate, name: g.ds.name, note: { title: m.title, plan: m.plan, mind: { organs: live.map((o) => ({ domain: o.domain, state: o.state, body: o.body })), coupling: x.coupling, threshold: x.threshold }, scale: scaleOf(g.ds.gateRows.map((i) => scoreRow(x, g, i))) } } };
+    return { it: { card: v.id, data: g.id, gate: numberOf(live, g), name: g.ds.name, note: { title: m.title, plan: m.plan, mind: { organs: live.map((o) => ({ domain: o.domain, state: o.state, body: o.body })), coupling: x.coupling, threshold: x.threshold }, scale: scaleOf(g.ds.gateRows.map((i) => scoreRow(x, g, i))) } } };
   },
   /** what the table will print on a card: its measured number, a heart for every rule, and the rules in words */
   async number(m) {
@@ -117,7 +117,7 @@ const ops = {
   async kitFor(m) { const g = await groundOf(m), [v, ...others] = await dossiers(m), r = autoKit(v, others, g); return r.ok ? { nodes: r.nodes, alone: r.alone, gate: r.gate, steps: r.steps } : r; },
   async equip(m) { const [v, ...nodes] = await dossiers(m); return equip(m.keys, v, nodes, await itemsOf(m.items)); },
   /** what a talk with a card reads: its mind, its business's own words, and the records its rules may name */
-  async talk(m) { const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), voc = vocabOf(await once('vocab', () => json('data/vocab.json')), m.set); return x.gate === null ? no('no mind of this card is live here') : { ctx: { mind: x, voc, features: g.ds.features, gate: x.gate, rows: g.ds.gateRows.length } }; },
+  async talk(m) { const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), voc = vocabOf(await once('vocab', () => json('data/vocab.json')), m.set); return x.gate === null ? no('no mind of this card is live here') : { ctx: { mind: x, voc, features: g.ds.features, gate: numberOf(x.organs.filter((o) => o.state === 'live'), g), rows: g.ds.gateRows.length } }; },
   /** one held-out case read by one card, rule by rule: what counted, the score, the call it makes, and what happened */
   async trace(m) {
     const g = await groundOf(m), [v] = await dossiers(m), x = mindOf(v, g), i = g.ds.gateRows[m.n % g.ds.gateRows.length], voc = vocabOf(await once('vocab', () => json('data/vocab.json')), m.set), a = answer(x, caseAt(g, i)), same = (r) => a.fired.some((f) => f.feat === r.feat && f.op === r.op && f.v === r.v), all = g.ds.gateRows.map((k) => scoreRow(x, g, k));
@@ -153,6 +153,12 @@ const ops = {
   letters: cutHere,
   back({ maker, theme }) { const p = paintBack({ serial: null, maker }, theme, LW, LH); return p.ok ? { px: rgba(p.px, LW * LH), w: LW, h: LH } : p; },
   boss({ key, scale }) { return bossSprite(key, scale); },
+  /** a world boss: the crest of its business, cut from the painter's own chapter, where it stands alone under its sky */
+  crest({ set, fallen }) {
+    const K = 3, S = 78 * K, p = paintChapter({ n: 1, set, raids: [], world: { best: 0, bar: 1, fallen } }, 'synthwave-v1', 240 * K, 160 * K); if (!p.ok) return p;
+    const px = new Uint8ClampedArray(S * S * 4).fill(255); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 3; c++) px[(y * S + x) * 4 + c] = p.px[((y + 33 * K) * 240 * K + x + 81 * K) * 3 + c];
+    return { ok: true, w: S, h: S, px };
+  },
   sigil({ kind, set, parts }) {
     const x = { job: { set, bar: 0 }, kind, parts: parts.map((id, k) => ({ id, role: kind === 'kit' ? (k ? 'node' : 'lead') : kind === 'fusion' ? 'parent' : 'member' })) }, s = buildSigil(x), n = comboName({ ...x });
     return s.ok ? { cells: s.cells, colors: s.colors, name: n.ok ? n.name : '' } : s;
@@ -256,10 +262,10 @@ const ops = {
     const g = await groundOf({ set: m.set }), of = async (cards) => (await dossiers({ cards })).map((v) => ({ id: v.id, mind: mindOf(v, g) })), held = await of(m.cards), more = await of(m.offer);
     return { now: together(held, g), with: more.map((x) => together([...held, x], g)) };
   },
-  /** a card as a picture; it: the note to sign into it, sent: a note that came with it, passed on as it was signed */
   /** what the game signed, as a code short enough for an address, and back */
   code(m) { return toCode(m.value); },
   uncode(m) { return fromCode(m.code); },
+  /** a card as a picture; it: the note to sign into it, sent: a note that came with it, passed on as it was signed */
   async png(m) { const r = await cardOf(m.card, paintArt); if (!r.ok) return r; if (m.sent) return { png: embed(r.png, m.sent.payloadB64, m.sent.manifest) }; return m.it ? withNote(r.png, m.keys, m.it) : { png: r.png }; },
   async readPng(m) {
     const r = await readCard(m.bytes, paintArt); if (!r.ok) return r;

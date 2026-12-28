@@ -111,8 +111,16 @@ body.early #play:before{animation:none}
 .facts li b{color:var(--ink)}
 .facts.big li{font-size:16px;padding:6px 0 6px 20px}
 .facts.big li b{font:700 20px/1 var(--mono);color:var(--teal)}
-.fails li::before{background:var(--red)}
-.fails li b{color:var(--red);font:700 14px/1.4 var(--mono)}
+.facts a.src{color:inherit;text-decoration:underline dotted var(--teal);text-underline-offset:3px}.facts a.src:hover b{color:var(--teal)}
+/* what failed: eight lines, one open at a time */
+.fails{margin:8px 0}
+.fails summary{position:relative;display:block;padding:6px 30px 6px 18px;font:500 14px/1.45 var(--sans);color:var(--soft);cursor:pointer;border-top:1px solid var(--line)}
+.fails summary::-webkit-details-marker{display:none}
+.fails summary::before{content:"";position:absolute;left:2px;top:calc(.72em + 3px);width:7px;height:7px;border-radius:50%;background:var(--red)}
+.fails summary::after{content:"+";position:absolute;right:8px;top:50%;transform:translateY(-50%);font:500 17px/1 var(--mono);color:var(--muted)}
+.fails [open]>summary::after{content:"−";color:var(--teal)}.fails summary:hover,.fails [open]>summary{color:var(--ink)}.fails summary:hover::after{color:var(--teal)}
+.fails b{color:var(--red);font:700 14px/1.4 var(--mono)}
+.panel .fails p{margin:0 30px 9px 18px;color:var(--soft)}
 .panel ol{counter-reset:s}
 .panel ol li{counter-increment:s;position:relative;padding:5px 0 5px 34px;font:500 14px/1.45 var(--sans);color:var(--soft)}
 .panel ol li::before{content:counter(s);position:absolute;left:0;top:4px;width:23px;height:23px;border-radius:50%;background:var(--gold);color:#1a0e02;font:700 13px/23px var(--mono);text-align:center}
@@ -223,8 +231,8 @@ body.tall #doors{max-width:330px}
 body.tall footer{left:0;right:0;bottom:0;width:auto;padding:44px 4vw max(10px,env(safe-area-inset-bottom));text-align:center;font-size:clamp(8.5px,1.5vw,11px);gap:2px;color:var(--soft);background:linear-gradient(rgba(2,7,12,0),rgba(2,7,12,.93) 40px)}
 body.tall.playing footer{opacity:0;visibility:hidden}
 @media (max-width:700px){
-.panel{padding:15px 14px 14px}.panel h2{font-size:20px;margin-bottom:8px}.panel h2 small{display:block;margin:4px 0 0}
-.panel p{font-size:13px;margin:6px 0}#trace p.big{font-size:21px}.facts li,.panel ol li,.rules li{font-size:13px}.panel p.big{font-size:27px}
+.panel{padding:15px 14px 14px}.panel h2{font-size:20px;margin-bottom:8px;min-height:32px}.panel h2 small{display:block;margin:4px 0 0}
+.panel p{font-size:13px;margin:6px 0}#trace p.big{font-size:21px}.facts li,.panel ol li,.rules li,.fails summary{font-size:13px}.panel p.big{font-size:27px}
 .doors{grid-template-columns:repeat(2,1fr);gap:7px}.door{padding:10px 11px}.door span{font-size:10.5px}.doors.four{grid-template-columns:repeat(2,1fr)}
 .two{grid-template-columns:1fr;gap:10px}.two.card,.two.boss{display:block}
 .two.card>canvas,.two.card>.face,.two.boss>div:first-child{float:left;margin:0 12px 6px 0}.two.card>canvas,.two.card>.face canvas,.two.boss>div:first-child canvas{height:158px}canvas.sprite{height:120px!important}
@@ -239,7 +247,7 @@ body.tall.playing footer{opacity:0;visibility:hidden}
 /* a phone with its browser's bars showing: the same words, closer together, so a panel still never scrolls */
 @media (max-width:700px) and (max-height:760px){
 .panel{padding:12px 13px 11px}.panel h2{font-size:18px;margin-bottom:5px}.panel h2 small{margin-top:3px;font-size:10.5px}.panel p{font-size:12.5px;margin:4px 0}
-.panel .facts li,.panel ol li,.panel .rules li{font-size:12px;line-height:1.32;margin:0;padding-top:2.5px;padding-bottom:2.5px}.panel ol li{min-height:0;padding-left:25px}.panel ol li::before{width:16px;height:16px;top:3px;font:700 10px/16px var(--mono)}
+.panel .facts li,.panel ol li,.panel .rules li{font-size:12px;line-height:1.32;margin:0;padding-top:2.5px;padding-bottom:2.5px}.fails summary{font-size:12.5px;line-height:1.35;padding-top:5px;padding-bottom:5px}.panel .fails p{margin-bottom:7px}.panel ol li{min-height:0;padding-left:25px}.panel ol li::before{width:16px;height:16px;top:3px;font:700 10px/16px var(--mono)}
 .panel .row{margin-top:7px;gap:5px}.panel .row .b{padding:7px 9px;font-size:11px}.panel .credit{font-size:11px;line-height:1.4;margin:5px 0}
 #p-how .rules .off{display:none}.panel .rows li{padding-top:4px;padding-bottom:4px}.door{padding:7px 10px;gap:2px}.doors{gap:5px}.panel h3{margin:7px 0 4px}
 body.tall .cost li{padding:3.5px 0}.tiles.three .tile canvas{max-width:103px}

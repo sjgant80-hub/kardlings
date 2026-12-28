@@ -10,7 +10,7 @@ checked from the repository itself.
 | step | command | what it proves |
 |---|---|---|
 | tests | `node --test test/*.test.mjs` | every rule file, fuzzed; the words gate and the vocabulary run inside it |
-| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 19 acts, every way to play, every file saved and opened again on a second machine, four screen sizes, a phone, the network off |
+| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 20 acts, every way to play, every file saved and opened again on a second machine, four screen sizes, a phone, the network off. `--url https://sjgant80-hub.github.io/kardlings/` plays the live page instead |
 | the pages | `node tools/page-check.mjs` | words, credits, wiring, links, outside addresses, and every number against its record |
 | the papers | `node tools/make-docs.mjs --check` | the Markdown is what the records say, each PDF was printed from it |
 | offline | `node tools/shell-list.mjs --check` | the list of files the game keeps is the list it loads |
@@ -27,8 +27,8 @@ Traps:
 - **The witness rewrites the file it gates, in place** (it leaves `src/x.mjs.witnessbak` while it runs). Never run tests,
   seal, measure or `git add` that file while a witness of it runs. Node processes that already loaded a module are safe.
 - **The gate’s receipt comes from CI.** `tools/page-check.mjs` wants `data/witness/receipt.json` to judge every rule file.
-  After adding one: push a branch, take that run’s `witness-receipt` artifact, commit it as it came, print the papers again
-  (they quote it), then move `main`.
+  After adding one: push a branch, take that run’s `witness-receipt` artifact, commit it as it came, print the papers
+  (`node tools/make-docs.mjs`) and build `house.html` (`node tools/build-house.mjs`) again, for they quote it, then move `main`.
 - **After any change to a file the page loads** run `node tools/shell-list.mjs`: it renews the offline list in `sw.js` and
   the preloads in the two pages. A file missing from it makes the offline install fail whole.
 - **The play check serves the working tree.** Do not edit the game while it runs.
@@ -55,18 +55,45 @@ Traps:
 ## The game — how the page is put together
 
 - **Rules decide, the page shows.** `src/` holds the 44 rule files: facts in, numbers out. `game/` holds no rule.
-- **Three workers.** `game/play.js` holds the table and its judge; `game/work.js` does the slow work (two to four of them,
-  and one of its own for a raid search); a painter makes faces. `game/engine.js` owns them, the key and what is kept.
+- **Three kinds of worker.** `game/play.js` holds the table and its judge; `game/work.js` does the slow work (two to four of
+  them, and one of its own for a raid search); a painter makes faces. `game/engine.js` owns them, the key and what is kept.
+- **The first turn comes first.** A worker starts with its first job, and until a match is on the table one hand does all there is
+  to do (`allHands`): each loads the rules for itself, and six at once kept the first deal waiting for seconds on a busy machine.
+  Your match is made ready before the one that plays itself behind the title, and the 1,000 cards are checked after that.
+- **A boss has one number.** The campaign’s boss is the strongest card you do not hold (`bossOf` in `src/run.mjs`): what must be
+  beaten is the number on its face, and nothing offers that card before it falls. A world boss is a whole business. Its bar was
+  set by the searches that opened it (`worldBossesOf` in `src/raid.mjs`), and it wears PixelWhisperer’s crest, never a card.
+- **A card has one number too: the one on its face** (`numberOf` in `src/table.mjs`). A fused card is born by a stricter, sealed
+  join (`mindOf` in `src/mind.mjs`), which can land a tenth or two away. That one decides births and is never shown.
+- **A press is answered once.** `once()` in `game/dom.js` wraps every `onclick`: return the promise of what a press starts, and the
+  button waits for it. `oneAtATime()` stops a second press in the same place from landing on what has just been drawn.
+- **Two ways to close a panel.** `P.leave` is the player’s: with no match on the table it brings the title back. `P.close` is the
+  game’s own, for a match about to start.
 - **Ahead of the hand.** The next match is laid out before PLAY is pressed, and what each lane would hold is worked out when
   a card is lifted, so a drag never waits.
 - **One picture, two painters.** `game/scene.js` makes a display list each frame; `game/gl.js` (WebGL2) or `game/c2d.js`
   (plain canvas) draws it. `src/ladder.mjs` lowers the sharpness only while that makes frames arrive sooner.
+- **The card is asked, not guessed at.** `toll()` in `game/main.js` draws a picture and waits for it. Once, a second and a half in: a
+  slow card gets a softer board at once, one that crawls gives way to the plain canvas. Then before each step down: pictures come
+  late when the machine is busy with other work too, and a softer board does not help that.
+- **No graphics card.** Chrome on Windows offers a pretend one there, worked by the processor, at 8 to 20 pictures a second.
+  `game/gl.js` refuses it (`failIfMajorPerformanceCaveat`); `?gl` takes it all the same, which the shader check needs. The plain
+  canvas paints only what has changed: what goes by one `id` in the list (a card with its shadow and light, a lane) is kept as it
+  was drawn, the floor and its dust are one sheet, every sheet is in ordinary memory, and a picture like the one already there is
+  not drawn. `fresh()` forgets it all. The camera and the dust hang still (`scene.still`).
+- **Dot for dot.** The board takes its size from its box on the screen, never from `innerWidth`: at 125% a window is rarely a
+  whole number of points. A browser without a graphics card stretches a board that is one dot out, or drawn less finely, and
+  that costs it nearly three times what leaving it alone does. So there the sharpness is never lowered (`even` in `game/main.js`).
+- **A graphics card can be taken away**: a driver starts again, a machine sleeps. `again()` in `game/main.js` asks for it twice more
+  on a new canvas, then plays on with the plain one.
 - **Panels** are views in `game/panels.js`, `cards.js`, `sheet.js`, `modes.js`, `hero.js`, `codex.js`: a function that gives
   back elements. A new one needs a name, a button that opens it, a line in the play check’s `panels` act, and to fit without
   scrolling at 1280 × 720, 390 × 844, 390 × 664 and 360 × 640.
-- **For checks and curiosity:** `window.kardlings`; `?canvas` (no graphics card), `?calm` (no motion), `?nosw` (keep nothing).
+- **For checks and curiosity:** `window.kardlings`; `?canvas` (the plain canvas, drawn with whatever
+  the machine has; for a machine without a graphics card start Chrome with `--disable-gpu`), `?calm` (no motion), `?nosw` (keep nothing).
 - **Old links still land:** `P.link` in `game/panels.js` sends each section name of the old page to its panel now.
-- **The house standard is off for the board**, on Simon Gant’s word (README). Its colours and faces dress the panels.
+- **The house look is off the board**, on Simon Gant’s word (README). Its colours and faces dress the panels, and its seven
+  measured rules still hold there: `tools/page-check.mjs` asks them (`.stat` with an `a.src`, `details.honest`, `.srow`).
 
 ## The page this replaced
 

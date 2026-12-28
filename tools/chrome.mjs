@@ -3,7 +3,9 @@
 // only; nothing downloaded. Adapted from the estate's own drivers (live-weights scripts/browser.mjs and konomi-colony
 // scripts/chrome.mjs).   openChrome({ headless, args, width, height }) → { page(url, { width, height, scale, mobile, touch, fresh }), saves(folder), close() }
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createServer, get } from 'node:http';
+import { connect } from 'node:net';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, normalize } from 'node:path';
@@ -13,17 +15,33 @@ export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CANDIDATES = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 export const browserPath = () => CANDIDATES.find((p) => existsSync(p) && /chrome/i.test(p) && !/edge/i.test(p)) || null;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.csv': 'text/csv', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.xml': 'application/xml', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8' };
+/** three kinds of machine: with a graphics card, with none, and with none but the processor dressed as one (slow, and enough to
+ * see whether every shader links and draws). The page is asked for with ?gl there, or it would refuse it */
+export const SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], NONE = ['--disable-gpu'], CARD = process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] : null;
 export const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-/** the repository on 127.0.0.1, as GitHub Pages serves it → { url, close } */
+/** the repository on 127.0.0.1, as GitHub Pages serves it: a browser may keep a file for ten minutes, so the game's workers read
+ * the page's own modules from it and do not fetch each one again → { url, close } */
 export function serve(root = ROOT, port = 0) {
   const srv = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname); let f = normalize(join(root, path));
     if (!f.startsWith(normalize(root)) || !existsSync(f)) { res.writeHead(404).end('not found'); return; }
     if (statSync(f).isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) { res.writeHead(404).end('not found'); return; }
-    res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(f));
+    const bytes = readFileSync(f), kept = { etag: '"' + createHash('sha1').update(bytes).digest('hex') + '"', 'cache-control': 'max-age=600' }; if (req.headers['if-none-match'] === kept.etag) { res.writeHead(304, kept).end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', ...kept }).end(bytes);
   });
   return new Promise((ok) => { srv.listen(port, '127.0.0.1', () => ok({ url: 'http://127.0.0.1:' + srv.address().port + '/', close: () => { srv.closeAllConnections?.(); srv.close(); } })); });
+}
+
+/** a live https address, reached through a small door on this machine. Shut it and nothing gets out, the page's service worker
+ * included, which the browser's own "offline" does not promise → { url, args, close } */
+export function door(url) {
+  const held = new Set(), srv = createServer((req, res) => res.writeHead(403).end());
+  srv.on('connect', (req, inside, head) => {
+    const at = req.url.lastIndexOf(':'), out = connect(Number(req.url.slice(at + 1)), req.url.slice(0, at), () => { inside.write('HTTP/1.1 200 Connection established\r\n\r\n'); out.write(head); inside.pipe(out).pipe(inside); });
+    const both = [inside, out], end = () => { for (const s of both) { held.delete(s); s.destroy(); } }; for (const s of both) { held.add(s); s.on('error', end); s.on('close', end); }
+  });
+  return new Promise((ok) => { srv.listen(0, '127.0.0.1', () => ok({ url, args: ['--proxy-server=http://127.0.0.1:' + srv.address().port], close: () => { for (const s of held) s.destroy(); srv.closeAllConnections?.(); srv.close(); } })); });
 }
 
 export async function openChrome(opt = {}) { for (let i = 0; ; i++) { try { return await openOnce(opt); } catch (e) { if (i >= 2) throw e; } } }
