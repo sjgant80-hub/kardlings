@@ -1,6 +1,6 @@
 // tools/build-house.mjs — write house.html, Kardlings in plain words, to the AI Native house standard, from this repository's
 // own records. The game (index.html and its scripts) is the front door and stays as it is; this page sits beside it and the
-// game's footer links to it. Every number is read here from the records: the mutation gate's receipt
+// game's Credits panel links to it. Every number is read here from the records: the mutation gate's receipt
 // (data/witness/receipt.json) and the 18 organs' sealed verdicts (data/organ-N/verdict.json, prereg.json, superseded.json).
 // Every rule that failed is named in a red row before any fold, with what it saw against its bar.
 //   node tools/build-house.mjs           write house.html
@@ -17,6 +17,7 @@ const json = (p) => JSON.parse(read(p));
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const CREDIT = 'Powered by the Konomi architecture, created by Thomas Frumkin.';
+const DSI = 'DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.';
 const SUPPLIER = '<a href="https://www.ai-nativesolutions.com">AI Native Solutions</a>';
 
 // ---- the records ---------------------------------------------------------------------------------------------------
@@ -96,7 +97,7 @@ const rolesHtml = ROLES.map(([r, l]) => `<div class="act reveal"><b>${esc(r)}</b
 
 const walk = (() => { try { return JSON.parse(read('data/walk-house.json')); } catch { return null; } })();
 const walkHtml = !walk ? '<p>This page was added on 29 November 2026. Its cold read is still owed: a local model has not yet read it as a newcomer would. It will run when the machine is free, and what it finds will be shown here.</p>'
-  : `<p>On ${esc(walk.at)}, a local AI model (${esc(walk.model)}) read this page cold as ${walk.buyers.length} different readers: ${walk.readings} readings. Kar checked each point. ${walk.points.filter((x) => x.outcome === 'fixed').length} of ${walk.points.length} were fixed.</p><ul class="walk">${walk.points.map((x) => `<li><b>${x.outcome === 'fixed' ? 'Fixed' : 'Not changed'}.</b> ${esc(x.point)} <span class="muted">${esc(x.why)}</span></li>`).join('')}</ul><p><a class="src" href="data/walk-house-raw.json">receipt: every reading, word for word ↗</a></p>`;
+  : `<p>On ${esc(walk.at)}, a local AI model read this page cold as ${walk.buyers.length} different readers: ${walk.readings} readings. Kar checked each point. ${walk.points.filter((x) => x.outcome === 'fixed').length} of ${walk.points.length} were fixed.</p><ul class="walk">${walk.points.map((x) => `<li><b>${x.outcome === 'fixed' ? 'Fixed' : 'Not changed'}.</b> ${esc(x.point)} <span class="muted">${esc(x.why)}</span></li>`).join('')}</ul><p><a class="src" href="data/walk-house-raw.json">receipt: every reading, word for word ↗</a></p>`;
 
 const LOCAL_CSS = `
 @media(max-width:760px){.hero .hero-in{padding-bottom:108px}}
@@ -138,7 +139,7 @@ ${LOCAL_CSS.trim()}
   <div class="wrap hero-in">
     <p class="eyebrow reveal">A trading card that is a working mind</p>
     <h1>Each card is a small mind <em>you own.</em></h1>
-    <p class="lede reveal">Kardlings is a card game. Each card is a picture file holding a small trained model, learned from real public data. Cards duel on the same test cases, level up only by scoring better, and can be traded, all in your browser.</p>
+    <p class="lede reveal">Kardlings is a card game. Each card is a picture file holding a small trained model, learned from real public data. Drag cards into lanes to rank the same real cases. They level up only by scoring better, all in your browser.</p>
     <p class="sub reveal"><a class="door" href="index.html">Play the game</a></p>
   </div>
   <p class="facet" id="facet" aria-live="polite">${fmt(held)} of ${fmt(rules.length)} sealed rules held · ${failed.length} failed, kept in view · move your pointer over the crystal</p>
@@ -165,8 +166,8 @@ ${LOCAL_CSS.trim()}
     <p class="kline reveal">Start here</p>
     <h2 class="claim reveal">Three steps. <b>No sign-up.</b></h2>
     <ol class="steps-now reveal">
-      <li>Press <b>Play the game</b> at the top. It opens the game in this browser.</li>
-      <li>Press <b>Card me</b> in the game to get your first card. It is made on your device.</li>
+      <li>Press <b>Play the game</b> at the top, then <b>PLAY</b>, and drag a card into a lane.</li>
+      <li>Win, and take one of three cards. Or drop your own spreadsheet on the board: a card grows from it on your device.</li>
       <li>Come back here and look up any part below, to see the rules it was held to.</li>
     </ol>
   </div>
@@ -214,9 +215,10 @@ ${LOCAL_CSS.trim()}
     <details class="honest reveal"><summary>Your data, who owns it, and support</summary><div class="in">
       <p>Your cards and your key stay on your device. This page loads only its own files.</p>
       <p>The code is open under the MIT licence. It is supplied by ${SUPPLIER}. Support is agreed per deployment, in each deployment's agreement.</p>
-      <p>It is built and kept by Kar, an AI. It has one human owner, Simon Gant.</p></div></details>
+      <p>It is built and kept by Kar, an AI. It has one human owner, Simon Gant.</p>
+      <p>${CREDIT}<br>${DSI}</p></div></details>
     <details class="honest reveal"><summary>Why this page sits beside the game</summary><div class="in">
-      <p>The game is the front door, and it stays exactly as it was. This page explains it in plain words, and the game's footer links here.</p></div></details>
+      <p>The game is the front door. This page explains it in plain words, and the game's Credits panel links here.</p></div></details>
     <details class="honest reveal"><summary>What a cold read by a local model found, and what was done</summary><div class="in">
       ${walkHtml}</div></details>
   </div>
@@ -224,7 +226,7 @@ ${LOCAL_CSS.trim()}
 
 <footer>
   <div class="wrap frow">
-    <div><div class="brand">Kardlings</div><div class="fnote">Built by Kar · MIT licence, copyright Simon Gant · supplied by ${SUPPLIER}<br>${CREDIT}</div></div>
+    <div><div class="brand">Kardlings</div><div class="fnote">Built by Kar · MIT licence, copyright Simon Gant · supplied by ${SUPPLIER}<br>${CREDIT}<br>${DSI}</div></div>
     <div class="taglist"><span>›</span> A card that is a mind you own.<br><span>›</span> Failed rules stay in view.</div>
   </div>
 </footer>
