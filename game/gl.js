@@ -257,6 +257,6 @@ export function createGL(canvas, cutter = null, any = false) {
       gl.enable(gl.BLEND); over();
       for (const [what, o] of v.over) draw[what](v.cam, o);
     },
-    finish() { const b = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; },
+    finish() { const b = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; },
   };
 }

@@ -43,8 +43,8 @@ let tempo = PACE, rung = null, lit = 0, asked = false, dotted = 0, even = false;
  *  nearly three times as much. So there it is drawn even with the screen, and stays so: fewer dots would only be slower */
 function size() {
   const { width: w, height: h } = $('#crystal').getBoundingClientRect(), bare = Boolean(glass) && glass.kind === 'canvas'; dotted = devicePixelRatio; rung = machine(!bare); const dots = bare ? Math.min(rung.dots, dotted) : rung.dots; even = bare && dots === dotted;
-  if (even) tempo = PACE; if (glass) glass.resize(w, h, dots, tempo.sharp); scene.resize(w, h);
-  root.style.setProperty('--u', scene.L.u.toFixed(4)); const turned = body.classList.contains('tall') !== scene.L.tall; body.classList.toggle('tall', scene.L.tall); match.hud(); match.sized(); if (turned) panels.turned();
+  if (even) tempo = PACE; if (glass) glass.resize(w, h, dots, tempo.sharp); scene.resize(w, h, parseFloat(getComputedStyle($('.side')).right));
+  root.style.setProperty('--u', scene.L.u.toFixed(4)); root.style.setProperty('--wide', scene.L.lane.w * 3 + scene.L.lane.gap * 2 + 'px'); const turned = body.classList.contains('tall') !== scene.L.tall; body.classList.toggle('tall', scene.L.tall); body.classList.toggle('low', scene.L.low); match.hud(); match.sized(); if (turned) panels.turned();
 }
 addEventListener('resize', size);
 /** what one whole picture takes the graphics card, in milliseconds: drawn and waited for, twice, and the quicker of the two */
@@ -65,11 +65,16 @@ function govern(dt) {
   tempo = next.sharp < was.sharp && glass.kind === 'webgl2' && toll() < FITS ? { ...was, seen: 0, late: 0, spent: 0 } : next; if (tempo.sharp !== was.sharp) size();
 }
 let last = 0;
+/** on an upright phone a card held large lies over the energy, or over End turn: what it covers steps aside while it is read. End turn is back the moment the card is let go or picked */
+function aside() {
+  const b = scene.L.tall && match.live && scene.phase === 'play' && !scene.drag && scene.hand.includes(scene.hover) ? scene.screenOf(scene.hover) : null, big = b && b.w > scene.L.card.w * 1.4;
+  body.classList.toggle('over-power', Boolean(big && b.x < 100 * scene.L.u)); body.classList.toggle('over-end', Boolean(big && !match.held && b.x + b.w > innerWidth - 126));
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (document.hidden) { last = now; return; } if (dotted !== devicePixelRatio) size();                                      // moved to another screen
   const dt = last ? (now - last) / 1000 : 1 / 60; last = now;
-  scene.step(dt); match.tick(); govern(dt);
+  scene.step(dt); match.tick(); govern(dt); aside();
   if (glass.lost) again();
   try { glass.frame(scene.list()); } catch (e) { if (glass.kind !== 'webgl2' || glass.live) throw e; game.why = String(e.message || e); plain(); hands(); }
   if (glass.live !== false) { game.frames = (game.frames || 0) + 1; if (!game.times.glass) { game.times.glass = performance.now(); body.classList.add('lit'); } }
@@ -78,11 +83,11 @@ function frame(now) {
 // ── the board behind the title: a real match, both sides played by the same rules ────────────────────────────────────
 let rounds = 0;
 function attract() { body.classList.remove('playing'); return match.deal({ set: 'telco', words: 'title/' + (Date.now() >> 14) + '/' + rounds++, level: 'sharp', edge: false, mine: [], guest: null, attract: true }); }
-function home() { match.quit(); panels.close(); attract(); }
+function home() { match.quit(); panels.close(); attract(); panels.guard(); }
 /** open a match: { set, words, level, edge, mine, guest, rival, teach, mode } */
 async function start(opts) {
   sound.start(); panels.close(); body.classList.add('playing'); game.times.press = performance.now();
-  const r = await match.deal(opts); if (r !== true) { body.classList.remove('playing'); attract(); } else game.times.dealt = performance.now(); return r;
+  const r = await match.deal(opts); if (r !== true) { body.classList.remove('playing'); attract(); } else { game.times.dealt = performance.now(); panels.guard(); } return r;
 }
 
 // ── one hand on the board: press, drag, let go ───────────────────────────────────────────────────────────────────────
@@ -106,7 +111,10 @@ stage.addEventListener('pointerdown', (e) => {
 stage.addEventListener('pointermove', (e) => {
   const [x, y] = where(e); if (!mine()) { stage.style.cursor = ''; return; }
   if (down) {
-    if (!down.lifted && scene.touch) { const h = scene.handAt(x, y); if (down.y - y > 26 && Math.abs(down.y - y) > Math.abs(down.x - x) * 0.7) down.lifted = match.lift(scene.hover || down.id); else if (h) { scene.hover = h; down.id = h; } }
+    if (!down.lifted && scene.touch) {                            // along the hand a finger looks through it; up from it, or out of it, it takes the card. On its side a phone has the lanes close by, so there a shallow pull is a pull
+      const h = scene.under(x, y), up = down.y - y, pull = up > Math.abs(down.x - x) * (scene.L.low ? 0.3 : 0.7);
+      if (up > (scene.L.low && pull ? 16 : 26) && (pull || !h)) down.lifted = match.lift(scene.hover || down.id); else if (!pull && h && h !== down.id) { scene.hover = down.id = h; Object.assign(down, { x, y, moved: true }); }
+    }
     if (down.lifted) match.over(scene.laneAt(x, y)); return;
   }
   const h = scene.busy ? null : scene.handAt(x, y), t = h ? null : scene.tokenAt(x, y);
@@ -114,7 +122,7 @@ stage.addEventListener('pointermove', (e) => {
 });
 const release = (e) => {
   scene.fast(1); if (!down) return; const [x, y] = where(e), d = down; down = null;
-  const still = Math.hypot(x - d.x, y - d.y) < 9 && performance.now() - d.at < 420;
+  const still = !d.moved && Math.hypot(x - d.x, y - d.y) < 9 && performance.now() - d.at < 420;
   if (d.lifted) { if (still) { match.letGo(null); match.choose(d.id); } else match.letGo(scene.laneAt(x, y)); } else if (still) match.choose(d.id);
 };
 stage.addEventListener('pointerup', release);
@@ -125,7 +133,7 @@ stage.addEventListener('contextmenu', (e) => { e.preventDefault(); if (down && d
 
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
-  if (k === 'escape') { if (panels.open) panels.leave(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
+  if (k === 'escape') { e.preventDefault(); if (panels.open) panels.leave(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
   if (k === 'm') { panels.sound(); return; }
   if (!mine()) { if ((k === 'enter' || k === ' ') && !panels.open && !watching() && e.target === body) $('#play').click(); return; }
   if (scene.phase === 'keep') { if (/^[1-9]$/.test(k) && scene.hand[k - 1]) match.choose(scene.hand[k - 1]); else if (k === 'e') $('#keep').click(); return; }

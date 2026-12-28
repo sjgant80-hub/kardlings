@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { createServer, get } from 'node:http';
 import { connect } from 'node:net';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, cpus } from 'node:os';
 import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,7 +18,10 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.woff2
 /** three kinds of machine: with a graphics card, with none, and with none but the processor dressed as one (slow, and enough to
  * see whether every shader links and draws). The page is asked for with ?gl there, or it would refuse it */
 export const SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], NONE = ['--disable-gpu'], CARD = process.platform === 'win32' ? ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] : null;
-export const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+export const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); }), QUIET = 40;
+/** how much of the processor other work was using, over a second and a half; and a wait, ten minutes at most, for a burst of it to pass */
+export async function load() { const at = () => cpus().reduce((t, c) => [t[0] + c.times.idle, t[1] + Object.values(c.times).reduce((a, b) => a + b, 0)], [0, 0]), a = at(); await sleep(1500); const b = at(); return Math.round(100 - (100 * (b[0] - a[0])) / (b[1] - a[1])); }
+export async function quiet() { let busy = await load(); for (let k = 0; busy > QUIET && k < 120; k++) { await sleep(3500); busy = await load(); } return busy; }
 
 /** the repository on 127.0.0.1, as GitHub Pages serves it: a browser may keep a file for ten minutes, so the game's workers read
  * the page's own modules from it and do not fetch each one again → { url, close } */

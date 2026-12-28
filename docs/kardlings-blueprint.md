@@ -5,7 +5,7 @@
 **Live: [sjgant80-hub.github.io/kardlings/](https://sjgant80-hub.github.io/kardlings/)** · 28 December 2026
 
 - **44** rule files decide everything. Facts in, numbers out
-- **1,518 of 1,518** planted faults caught by their tests
+- **1,849 of 1,849** planted faults caught by their tests
 - **0** servers, accounts, build steps and outside scripts
 - **144** files is all a browser ever loads: 39 MB, the hospital’s records included
 
@@ -90,7 +90,7 @@
 | Turn 6 | A combo: Fendric, account, joins Yarla, services | `lane` | 69.3 → 81.5 |
 | The end | 2 lanes to 1 | `match` | +12.2 over the three |
 | The debrief | Zanna fell furthest short of its own number: 66.7 printed, 50.0 at the end | `debrief` | lost in trades |
-| The file, and the link | The deal, the moves, the end and a signature | `matchproof` · `link` | 850 bytes, or 330 letters |
+| The file, and the link | The deal, the moves, the end and a signature | `matchproof` · `link` | 848 bytes, or 332 letters |
 
 ## Inside one lane
 
@@ -106,25 +106,25 @@
 
 ## The 44 rule files
 
-*Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 43135515749](https://github.com/sjgant80-hub/kardlings/actions/runs/43135515749).*
+*Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 52331129657](https://github.com/sjgant80-hub/kardlings/actions/runs/52331129657).*
 
 | File | What it decides | Faults planted | Caught |
 | --- | --- | ---: | ---: |
 | **The match** | | | |
 | `data` | The records: checked to the byte, cut into FIT, GATE and TEST | 30 | 30 |
 | `mind` | A card’s rules: grown, measured, asked about one case | 45 | 45 |
-| `lane` | What a team of cards scores on 96 cases, and who wins a trade | in the next run |  |
-| `deck` | What a card costs, and the twelve each side brings | in the next run |  |
-| `match` | The turn machine: two sides, three lanes, six turns | in the next run |  |
-| `table` | A match laid out from a short setup, one move at a time | in the next run |  |
-| `foe` | The rival: three levels, seeing only its own hand | in the next run |  |
-| `debrief` | Which card fell short of its own number, and why | in the next run |  |
-| `matchproof` | A match as a signed file that plays again | in the next run |  |
-| `link` | The same file as a code short enough to be a link | in the next run |  |
+| `lane` | What a team of cards scores on 96 cases, and who wins a trade | 21 | 21 |
+| `deck` | What a card costs, and the twelve each side brings | 14 | 14 |
+| `match` | The turn machine: two sides, three lanes, six turns | 33 | 33 |
+| `table` | A match laid out from a short setup, one move at a time | 19 | 19 |
+| `foe` | The rival: three levels, seeing only its own hand | 7 | 7 |
+| `debrief` | Which card fell short of its own number, and why | 8 | 8 |
+| `matchproof` | A match as a signed file that plays again | 18 | 18 |
+| `link` | The same file as a code short enough to be a link | 2 | 2 |
 | **Your own sheet** | | | |
-| `book` | The table inside an Excel file, as text | in the next run |  |
-| `sheet` | Any sheet read as measurements; which question, which columns, every new row scored | in the next run |  |
-| `carry` | The signed note a saved card carries, so it can score without your rows | in the next run |  |
+| `book` | The table inside an Excel file, as text | 17 | 17 |
+| `sheet` | Any sheet read as measurements; which question, which columns, every new row scored | 48 | 48 |
+| `carry` | The signed note a saved card carries, so it can score without your rows | 41 | 41 |
 | **Cards** | | | |
 | `card` | The picture that holds a whole card, and the refusal of one changed pixel | 41 | 41 |
 | `dossier` | A card’s life: a chain of signed events | 77 | 77 |
@@ -136,10 +136,10 @@
 | `mesh` | Cards answering as one, and what each adds | 53 | 53 |
 | `shrink` | A team pressed into one small card | 52 | 52 |
 | **Ways to play** | | | |
-| `run` | A campaign run: seven stops, the last a boss | in the next run |  |
-| `runproof` | A whole run as one signed file | in the next run |  |
+| `run` | A campaign run: seven stops, the last a boss | 26 | 26 |
+| `runproof` | A whole run as one signed file | 26 | 26 |
 | `campaign` | The chapters, and a kit chosen by measurement | 25 | 25 |
-| `season` | The monthly ladder, its fifteen rivals, the daily deal | in the next run |  |
+| `season` | The monthly ladder, its fifteen rivals, the daily deal | 15 | 15 |
 | `arena` | A duel on 64 cases that neither side picks | 61 | 61 |
 | `replay` | A duel watched case by case | 19 | 19 |
 | `tournament` | A bracket where every match is a duel | 64 | 64 |
@@ -159,7 +159,7 @@
 | `claims` | What may be said about a card, and nothing more | 14 | 14 |
 | `copy` | The words the page may never use | 12 | 12 |
 | `evidence` | How old a check is, and how much it would have caught | 60 | 60 |
-| `ladder` | What each device gets: workers, sharpness, what is fetched ahead | in the next run |  |
+| `ladder` | What each device gets: workers, sharpness, what is fetched ahead | 36 | 36 |
 
 ## What draws it
 
@@ -167,11 +167,11 @@
 
 | File | What it does | KB |
 | --- | --- | ---: |
-| `game/main.js` | The one entry: the clock, the mouse, the finger, the keys | 11 |
+| `game/main.js` | The one entry: the clock, the mouse, the finger, the keys | 15 |
 | `game/first.js` | Keeps a press on PLAY made before the game has loaded | 1 |
-| `game/scene.js` | Where every card, dot and spark is, frame by frame | 28 |
-| `game/gl.js` | Draws that list on the graphics card (WebGL2) | 25 |
-| `game/c2d.js` | Draws the same list on a plain canvas | 7 |
+| `game/scene.js` | Where every card, dot and spark is, frame by frame | 30 |
+| `game/gl.js` | Draws that list on the graphics card (WebGL2) | 26 |
+| `game/c2d.js` | The same board without a graphics card: paints only what has changed | 16 |
 | `game/cam.js` | One camera, for the picture and for the pointer | 3 |
 | `game/art.js` | Card faces, painted ahead and kept | 8 |
 | `game/letters.js` | Cuts the typefaces into glyphs, in a worker | 2 |
@@ -179,22 +179,22 @@
 | `game/match.js` | Plays out what the match worker decided | 25 |
 | `game/play.js` | The match worker: holds the table and its judge | 11 |
 | `game/work.js` | The slow work: growing, fusing, raids, duels | 26 |
-| `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 29 |
+| `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 30 |
 
 | File | What it does | KB |
 | --- | --- | ---: |
 | `game/files.js` | Reads the game’s own files, and refuses a wrong one | 1 |
 | `game/link.js` | Makes a link, opens one, hands it over | 2 |
-| `game/panels.js` | What opens over the board | 25 |
-| `game/modes.js` | Campaign, arena, raids, guild | 38 |
-| `game/cards.js` | Your cards, the forge, saving and giving | 26 |
+| `game/panels.js` | What opens over the board | 27 |
+| `game/modes.js` | Campaign, arena, raids, guild | 39 |
+| `game/cards.js` | Your cards, the forge, saving and giving | 27 |
 | `game/sheet.js` | Your spreadsheet becomes a card | 11 |
 | `game/hero.js` | Your hero, its apps, your record | 13 |
 | `game/codex.js` | The numbers inside the explaining panels | 7 |
 | `game/talk.js` | Talking to your hero with your own AI key: talk.html alone | 22 |
 | `game/words.js` | How a rule, a name and a score are said | 8 |
-| `game/dom.js` | Text is set as text, never as code | 4 |
-| `game/game.css` | The panels and the instruments | 29 |
+| `game/dom.js` | Text is set as text, never as code | 5 |
+| `game/game.css` | The panels and the instruments | 35 |
 | `sw.js` | Keeps the files, so it runs with the network off | 7 |
 
 ## What is kept, and where

@@ -12,7 +12,7 @@ export const infos = new Map();
 
 export function createMatch({ scene, sound, art, over }) {
   const M = { live: false, attract: false, hands: false, watch: null, lent: new Map(), board: null, cards: {}, setup: null, acts: [], peeks: {}, set: 'telco', opts: null, combos: new Map(), told: new Set(), best: null, n: 0, busy: false, ends: 0, first: 0 };
-  const L = () => scene.L, say = (s, bad) => { const p = $('#say'); p.textContent = s; p.classList.toggle('bad', Boolean(bad)); p.style.setProperty('--for', Math.max(2.8, 1.3 + String(s).split(' ').length * 0.27).toFixed(1) + 's'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); };   // up for as long as it takes to read
+  const L = () => scene.L, say = (s, bad, up) => { const p = $('#say'); p.textContent = s; p.classList.toggle('bad', Boolean(bad)); p.classList.toggle('up', Boolean(up)); if (up) p.style.setProperty('--top', Math.round(scene.laneBox(1).y) + 'px'); p.style.setProperty('--for', Math.max(2.8, 1.3 + String(s).split(' ').length * 0.27).toFixed(1) + 's'); p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); };   // up for as long as it takes to read
   M.say = say; M.hush = () => $('#say').classList.remove('show');
   onPlay((m) => { if (m.on === 'peeks') { M.peeks = m.peeks; M.hintAt = performance.now(); if (scene.target !== null && scene.drag) hover(scene.target); } });
 
@@ -77,7 +77,7 @@ export function createMatch({ scene, sound, art, over }) {
     const g = $('#ghost'); if (!p) { g.classList.remove('show'); return; }
     const was = M.board.lanes[lane].power[0], b = scene.laneBox(lane); g.textContent = pts(was) + ' → ' + pts(p.power) + '  ' + step(was, p.power); g.classList.toggle('down', p.power < was); g.style.left = b.x + b.w / 2 + 'px'; g.style.top = b.y + b.h * (scene.L.tall ? 1.0 : 0.985) + 'px'; g.classList.add('show');
   }
-  M.over = hover;
+  M.over = hover; scene.picked = () => M.held;
   M.lift = (id) => { if (!free() || scene.phase !== 'play' || !scene.hand.includes(id)) return false; scene.drag = id; scene.hover = null; scene.cards.get(id).zone = 'drag'; unhint(); sound.play('lift'); probe(id); return true; };
   M.letGo = (lane) => {
     const id = scene.drag; if (!id) return; scene.drag = null; scene.target = null; scene.refuse = false; scene.preview(-1, null); $('#ghost').classList.remove('show'); const c = scene.cards.get(id); if (!c) return;
@@ -203,7 +203,7 @@ export function createMatch({ scene, sound, art, over }) {
   }
   M.mirror = mirror;
   /** a card chosen by tap or key waits for its lane */
-  M.choose = (id) => { if (scene.phase === 'keep') { if (scene.busy) return; if (scene.swap.has(id)) scene.swap.delete(id); else scene.swap.add(id); sound.play('over'); $('#keep').firstChild.textContent = scene.swap.size ? 'Swap ' + scene.swap.size : 'Keep hand'; return; } if (scene.phase !== 'play') return; const why = M.why(id, null); if (why) { sound.play('no'); say(why, true); return; } M.held = M.held === id ? null : id; scene.hover = M.held; if (M.held) { unhint(); sound.play('lift'); probe(id); say(nameOf(id) + ': now choose a lane'); } };
+  M.choose = (id) => { if (scene.phase === 'keep') { if (scene.busy) return; if (scene.swap.has(id)) scene.swap.delete(id); else scene.swap.add(id); sound.play('over'); $('#keep').firstChild.textContent = scene.swap.size ? 'Swap ' + scene.swap.size : 'Keep hand'; return; } if (scene.phase !== 'play') return; const why = M.why(id, null); if (why) { sound.play('no'); say(why, true); return; } M.held = M.held === id ? null : id; scene.hover = M.held; if (M.held) { unhint(); sound.play('lift'); probe(id); say(nameOf(id) + ': now choose a lane', false, true); } };
   M.toLane = (k) => { if (!M.held) return; const id = M.held; M.held = null; scene.hover = null; M.put(id, k); };
   /** back from a panel: a card levelled or kitted there plays so from the next match, and this one shows the card it was dealt */
   M.recall = () => { for (const c of Object.values(M.cards)) { const i = infos.get(c.id), was = i && i.gate + '/' + i.cost + '/' + i.hearts; inform(c, M.set); if (was !== c.gate + '/' + c.cost + '/' + c.hearts) art.fresh(c.id); } };

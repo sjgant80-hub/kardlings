@@ -24,17 +24,23 @@ export function createPanels(ctx) {
   body.addEventListener('click', (e) => { if (e.target.closest('button, a, input, textarea, label')) touched = true; }, true);   // a panel you have pressed something in is not drawn again under your hand,
   body.addEventListener('pointerdown', () => { held = true; }, true); addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);   // nor in the middle of a press: that would lose it
 
+  // Back on a phone is a request to close: it closes the panel that is open, or opens the menu over a match. One for every
+  // press: a second Back with nothing pressed between them goes back, so nobody is ever held here. Esc is a key: game/main.js
+  let guard = null, due = true;
+  P.guard = () => { const on = due && Boolean(P.open || (match.live && !match.attract)); if (guard && !on) { guard.destroy(); guard = null; } if (on && !guard && globalThis.CloseWatcher) { guard = new CloseWatcher(); guard.onclose = () => { guard = null; due = false; if (P.open) P.leave(); else P.show('menu'); }; } };
+  for (const press of ['click', 'keydown']) addEventListener(press, () => { due = true; setTimeout(P.guard, 0); }, true);
+
   // ── opening and closing ─────────────────────────────────────────────────────────────────────────────────────────────
   // again: the panel that is open, drawn anew. What is on it stays, and stays pressable, until the new one can take its place
   P.show = async (name, arg, again = false) => {
     const n = ++turn, fixed = $('#p-' + name), stay = again && !fixed; if (!P.open) back = document.activeElement; if (!stay) $$('.panel.show').forEach((p) => p.classList.remove('show'));
-    P.open = name; P.arg = arg; touched = false; if (!again) fresh(); document.body.classList.add('paneled'); scene.paused = true; sound.start(); if (!stay) sound.play('over'); scene.dofTo = 1;
+    P.open = name; P.arg = arg; touched = false; P.guard(); if (!again) fresh(); document.body.classList.add('paneled'); scene.paused = true; sound.start(); if (!stay) sound.play('over'); scene.dofTo = 1;
     if (fixed) { fixed.classList.add('show'); if (views[name]) views[name](arg, fixed); const b = $('button, a', fixed); if (b) b.focus({ preventScroll: true }); return; }
     if (!views[name]) return P.close(); const w = views[name].wide; box.className = 'panel show ' + ((typeof w === 'function' ? w(arg) : w) ? 'wide' : ''); if (!stay) fill(body, el('p', { class: 'wait' }, '…'));
     const slow = stay ? setTimeout(() => { if (n === turn) body.classList.add('dim'); }, 180) : 0; let kids = null; try { kids = await views[name](arg); await lifted(); } finally { clearTimeout(slow); if (n === turn) body.classList.remove('dim'); } if (n !== turn) return;
     const at = document.activeElement, was = stay && body.contains(at) ? at.innerText : null; if (kids) { fill(body, kids); if (!again) fresh(); } const b = (was && $$('button, a', body).find((x) => x.innerText === was)) || $('.b.go', body) || $('.b, button', body); if (b) b.focus({ preventScroll: true });
   };
-  P.close = () => { if (!P.open) return; turn++; P.open = null; fresh(); if (match.live && !match.attract) match.recall(); document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
+  P.close = () => { if (!P.open) return; turn++; P.open = null; P.guard(); fresh(); if (match.live && !match.attract) match.recall(); document.body.classList.remove('paneled'); scene.paused = false; scene.dofTo = 0; $$('.panel.show').forEach((p) => p.classList.remove('show')); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
   /** the player closes it. With no match on the table there would be nothing left to press: the title comes back */
   P.leave = () => { P.close(); if (!match.live) home(); };
   /** the panel that is open, drawn again with what has changed */
@@ -43,6 +49,14 @@ export function createPanels(ctx) {
   P.turned = () => { if (['cards', 'card', 'fuse'].includes(P.open)) P.again(); };
   P.head = (title, note) => el('h2', {}, title, note ? el('small', {}, note) : null);
   P.say = (s, bad) => match.say(s, bad);
+  /** a card on offer is pressed: it is signed over to your key, once → true when it is yours. In the first seconds of a visit the drop is still
+   * being checked behind the game, and it says so; what cannot be had leaves the others to choose from */
+  P.claim = async (id, tile) => {
+    const all = tile.parentNode; if (all.classList.contains('done')) return false; all.classList.add('done'); tile.classList.add('on'); sound.play('land', 0.9);
+    let got = { ok: false, why: 'That card could not be signed over: press it again' }; const late = setTimeout(() => P.say('Checking the seals of ' + num(E.lines.size) + ' cards first'), 600);
+    try { got = E.cards.has(id) ? { ok: true } : await take(id); } finally { clearTimeout(late); if (!got.ok) { all.classList.remove('done'); tile.classList.remove('on'); P.say(got.why, true); } }
+    return got.ok;
+  };
 
   // ── a card's face, wherever it is shown ─────────────────────────────────────────────────────────────────────────────
   P.factsOf = faceFacts;
@@ -60,7 +74,7 @@ export function createPanels(ctx) {
   /** the same, but a panel never waits for it: what is not here at once is set when it comes, and the panel drawn again */
   P.soon = async (ids) => { const at = turn; let come = false; const all = P.inform(ids).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) { all.then(lifted).then(() => { if (at === turn && P.open && !touched) P.again(); }); } };
   /** a card as a button: its painted face, and a line under it */
-  P.tile = (id, label, on, more = {}) => { const i = infos.get(id) || P.infoOf(id); return el('button', { type: 'button', class: 'tile' + (more.class ? ' ' + more.class : ''), 'data-card': id, 'aria-label': (label || i.name) + (i.gate ? ', power ' + pts(i.gate) : ''), onclick: on }, art.onto(el('canvas', { width: 384, height: 560 }), id), label ? el('span', {}, label) : null); };
+  P.tile = (id, label, on, more = {}) => { const i = infos.get(id) || P.infoOf(id), n = i.gate ? pts(i.gate) : '', under = String(label || '').replace(n, '').replace('★', 'pinned').trim(); return el('button', { type: 'button', class: 'tile' + (more.class ? ' ' + more.class : ''), 'data-card': id, 'aria-label': [i.name, under === i.name ? '' : under, n && 'power ' + n].filter(Boolean).join(', '), onclick: on }, art.onto(el('canvas', { width: 384, height: 560 }), id), label ? el('span', {}, label) : null); };
 
   // ── the menu, and the doors under the title ─────────────────────────────────────────────────────────────────────────
   const DOORS = [['campaign', 'Campaign'], ['arena', 'Arena'], ['raids', 'Raids'], ['cards', 'Cards'], ['sheet', 'Your sheet'], ['hero', 'Hero'], ['how', 'How it works']];
@@ -116,7 +130,7 @@ export function createPanels(ctx) {
     const lanes = el('div', { class: 'lanes3' }, r.result.lanes.map((w, k) => { const l = match.board.lanes[k].power; return el('span', { class: w === 0 ? 'me' : w === 1 ? 'foe' : '' }, el('b', {}, pts(l[0])), ' v ', pts(l[1])); }));
     const fall = worst ? el('p', { class: 'fall' }, el('b', {}, infos.get(worst.id).name), ' fell ', el('b', { class: 'red' }, step(worst.ended, worst.printed).slice(1)), ' short of its ' + pts(worst.printed) + ': ' + REASON(worst, r.set)) : null;
     const table = el('ul', { class: 'rows' }, el('li', { class: 'cap' }, el('b', {}, r.debrief.rows.length > rows.length ? rows.length + ' of your ' + r.debrief.rows.length + ' cards' : 'Your cards'), el('span', { class: 'n' }, 'on the card → here')), rows.map((x) => { const i = infos.get(x.id), up = step(x.printed, x.ended), less = up.startsWith('−'); return el('li', {}, el('b', {}, i.name), el('span', { class: 'track' }, el('i', { style: 'left:' + place(x.printed) }), el('u', { style: 'left:' + place(x.ended), class: less ? 'foe' : 'me' })), el('span', { class: 'n' }, pts(x.printed) + ' → ' + pts(x.ended)), el('span', { class: 'n ' + (less ? 'red' : 'teal') }, up)); }));
-    const pick = r.take.length ? el('div', {}, el('h3', {}, 'Take one'), el('div', { class: 'tiles three' }, r.take.map((id) => P.tile(id, null, async (e) => { const t = e.currentTarget; if (t.parentNode.classList.contains('done')) return; t.parentNode.classList.add('done'); t.classList.add('on'); sound.play('land', 0.9); const g = await take(id); if (!g.ok) { P.say(g.why, true); return; } P.say(infos.get(id).name + ' is yours, signed over by the drop'); P.prepare(); })))) : null;
+    const pick = r.take.length ? el('div', {}, el('h3', {}, 'Take one'), el('div', { class: 'tiles three' }, r.take.map((id) => P.tile(id, null, async (e) => { if (!(await P.claim(id, e.currentTarget))) return; P.say(infos.get(id).name + ' is yours, signed over by the drop'); P.prepare(); })))) : null;
     const held = r.result.lanes.filter((w) => w === 0).length; return [P.head(word, (r.result.won === null ? diff(r.result.margin) + ' points' : held + ' of 3 lanes') + (r.combo ? ' · best combo ' + diff(r.combo.receipt.lift) : '')), lanes, dare, el('div', { class: pick ? 'two' : '' }, el('div', {}, fall, table), pick), again];
   };
   views.over.wide = true;

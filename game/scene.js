@@ -14,19 +14,21 @@ const WIN = [16 / 384, 48 / 560, 352 / 384, 304 / 560], TOKEN = [67 / 384, 48 / 
 function spring(x, v, to, w, z, dt) { const f = 1 + 2 * dt * w * z, h = dt * w * w, d = 1 / (f + dt * h); return [(f * x + dt * v + dt * h * to) * d, (v + h * (to - x)) * d]; }
 const AXES = ['x', 'y', 'z', 'rx', 'ry', 'rz', 's', 'f'];
 
-export function layout(W, H) {
-  const tall = H > W * 1.02, u = tall ? Math.min(W / 390, H / 720) : Math.min(W / 1600, H / 900);
+/** tall: a phone held upright. low: a phone on its side, wider than it is high: its lanes grow into the width, up to the turn
+ *  button that stands `room` in from the edge, a notch included. u: the unit the hand is measured in, v: the lanes and what is in them */
+export function layout(W, H, room = 12) {
+  const tall = H > W * 1.02, low = !tall && H < 480, u = tall ? Math.min(W / 390, H / 720) : Math.min(W / (low ? 1800 : 1600), H / 900);
   if (tall) {
     // a taller phone gives the lanes the room: a wider crowd between bigger cards
     const more = Math.max(0, Math.min(540, H / u - 300) - 372), lane = { w: 122 * u, h: (372 + more) * u, gap: 5 * u, band: (92 + more * 0.42) * u }, y = -H / 2 + 54 * u + lane.h / 2, th = 65 + more * 0.05, near = th / 2 + 4.5;
-    return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 55 * u, h: th * u },
-      slot: (k, me) => [[-29, 29, 0][k] * u, (me ? 1 : -1) * (lane.band / 2 + [near, near, near + th + 3][k] * u)], card: { w: 104 * u, h: 151.7 * u }, handY: H / 2 - 92 * u, spread: Math.min(56 * u, W / 7.4), lift: 1.9, foe: { w: 20 * u, h: 29.2 * u },
+    return { tall, low, u, v: u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 55 * u, h: th * u },
+      slot: (k, me) => [[-29, 29, 0][k] * u, (me ? 1 : -1) * (lane.band / 2 + [near, near, near + th + 3][k] * u)], card: { w: 104 * u, h: 151.7 * u }, handY: H / 2 - 92 * u, spread: Math.min(56 * u, W / 7.4), lift: 1.9, pick: 1.9, foe: { w: 20 * u, h: 29.2 * u },
       deck: [W / 2 + 60 * u, H / 2 - 120 * u], foeDeck: [W / 2 + 60 * u, -H / 2 + 20 * u], strip: { x: 0, w: lane.w * 0.88, dy: (13 + more * 0.066) * u }, big: (25 + more * 0.03) * u, numX: 0, numY: (33 + more * 0.17) * u, numAlign: 'center', dot: (1.9 + more * 0.003) * u };
   }
-  const lane = { w: 400 * u, h: 476 * u, gap: 26 * u, band: 96 * u }, y = -50 * u;
-  return { tall, u, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 112 * u, h: 137 * u },
-    slot: (k, me) => [(k - 1) * 123 * u, (me ? 1 : -1) * (lane.band / 2 + 82 * u)], card: { w: 160 * u, h: 233.3 * u }, handY: H / 2 - 96 * u, spread: 148 * u, lift: 1.72, foe: { w: 78 * u, h: 113.7 * u },
-    deck: [W / 2 - 74 * u, H / 2 - 40 * u], foeDeck: [W / 2 - 74 * u, -H / 2 + 34 * u], strip: { x: 58 * u, w: 262 * u, dy: 23 * u }, big: 46 * u, numX: -186 * u, numY: 24 * u, numAlign: 'left', dot: 3.7 * u };
+  const v = low ? u * clamp((W - 2 * (room + 88)) / (1252 * u), 1, 1.17) : u, lane = { w: 400 * v, h: 476 * v, gap: 26 * v, band: 96 * v }, y = -50 * u;
+  return { tall, low, u, v, W, H, lane, laneY: y, laneX: (i) => (i - 1) * (lane.w + lane.gap), token: { w: 112 * v, h: 137 * v },
+    slot: (k, me) => [(k - 1) * 123 * v, (me ? 1 : -1) * (lane.band / 2 + 82 * v)], card: { w: 160 * u, h: 233.3 * u }, handY: H / 2 - 96 * u, spread: 148 * u, lift: low ? 2.4 : 1.72, pick: low ? 1.45 : 1.4, foe: { w: 78 * u, h: 113.7 * u },
+    deck: [W / 2 - 74 * u, H / 2 - 40 * u], foeDeck: [W / 2 - 74 * u, -H / 2 + 34 * u], strip: { x: 58 * v, w: 262 * v, dy: 23 * v }, big: 46 * v, numX: -186 * v, numY: 24 * v, numAlign: 'left', dot: 3.7 * v };
 }
 
 export function createScene({ art, sound, calm = false }) {
@@ -41,7 +43,7 @@ export function createScene({ art, sound, calm = false }) {
   const tween = (ms, step, done) => { const a = t, b = ms / 1000; const run = { live: true, tick() { const k = clamp((t - a) / b, 0, 1); step(k); if (k >= 1) { run.live = false; if (done) done(); } } }; tweens.push(run); return run; };
   const tweens = [];
 
-  S.resize = (w, h) => { const same = w === W && h === H; W = w; H = h; L = layout(w, h); const { rx, ry } = cam; cam = camera(w, h); cam.rx = rx; cam.ry = ry; S.L = L; for (const l of lanes) sort(l, 0, true), sort(l, 1, true); if (S.dust && !same) { S.dust.fit(); S.dust.look = ''; } };
+  S.resize = (w, h, room) => { const same = w === W && h === H; W = w; H = h; L = layout(w, h, room); const { rx, ry } = cam; cam = camera(w, h); cam.rx = rx; cam.ry = ry; S.L = L; for (const l of lanes) sort(l, 0, true), sort(l, 1, true); if (S.dust && !same) { S.dust.fit(); S.dust.look = ''; } };
   S.L = L; S.cam = () => cam; S.at = (x, y, z) => project(cam, x, y, z);
 
   // ── the cards ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -62,8 +64,11 @@ export function createScene({ art, sound, calm = false }) {
     if (c.zone === 'hand') {
       const m = (n - 1) / 2, spread = Math.min(L.spread, (W * (L.tall ? 0.8 : 0.62)) / Math.max(1, n)), snug = L.tall ? 1 : Math.min(1, spread / (L.card.w * 0.9)), over = S.hover === c.id && !S.drag, h = S.hand.indexOf(S.hover), push = over || h < 0 || S.drag ? 0 : clamp(1 - (Math.abs(k - h) - 1) * 0.45, 0, 1) * Math.sign(k - h) * L.card.w * (L.tall ? 0.34 : 0.3), a = (k - m) * (L.tall ? 0.055 : 0.045);
       const down = art.on(c.id) ? 0 : Math.PI;                       // a face still being painted lies face down, then turns over
-      if (S.phase === 'keep') { const gap = Math.min(L.card.w * 1.75, (W * 0.94) / n); return { x: (k - m) * gap, y: L.tall ? 10 * L.u : -12 * L.u, z: 60, rx: -cam.rx, ry: down, rz: 0, s: Math.min(L.tall ? 0.86 : 1.5, (gap * 0.93) / L.card.w), f: 0 }; }
-      if (over) return { x: (k - m) * spread, y: H / 2 - (L.card.h * L.lift) / 2 - (L.tall ? 40 : 14) * L.u, z: 90, rx: -cam.rx, ry: (S.pointer[0] - W / 2 - c.x) / W * 0.9, rz: 0, s: L.lift, f: 0 };
+      if (S.phase === 'keep') { const gap = Math.min(L.card.w * (L.low ? 2.2 : 1.75), (W * 0.94) / n); return { x: (k - m) * gap, y: (L.tall ? 10 : L.low ? -46 : -12) * L.u, z: 60, rx: -cam.rx, ry: down, rz: 0, s: Math.min(L.tall ? 0.86 : L.low ? 2 : 1.5, (gap * 0.93) / L.card.w), f: 0 }; }
+      if (over && !down) {                                           // read large, and whole: it stands on the foot of the screen, inside both edges. Once picked, no larger than leaves the lanes in sight, and on an upright phone clear of End turn
+        const held = S.picked && S.picked() === c.id, s = held ? L.pick : L.lift, near = project(cam, 0, H / 4, 90)[2], w = (L.card.w * s) / 2, h = (L.card.h * s * near) / 2, side = (W / 2 - 8) / near - w;
+        return { x: clamp((k - m) * spread, -side, held && L.tall ? (W / 2 - 132) / near - w : side), y: pick(cam, W / 2, H - (L.tall ? 14 : 5) - h, 90)[1], z: 90, rx: -cam.rx, ry: (S.pointer[0] - W / 2 - c.x) / W * 0.9, rz: 0, s, f: 0 };
+      }
       return { x: (k - m) * spread + push, y: L.handY + (k - m) ** 2 * 3.4 * L.u, z: 24 + k * 0.6, rx: -cam.rx, ry: down, rz: a, s: snug, f: 0 };
     }
     if (c.zone === 'drag') {
@@ -166,7 +171,7 @@ export function createScene({ art, sound, calm = false }) {
   /** a card on the board: its measured number and its rules still standing, on two plates along its foot */
   function plates(list, boxes, words) {
     for (const c of list) {
-      if (c.f < 0.75 || c.burn > 0.2) continue; const { w, h } = dims(c), k = clamp((c.f - 0.75) * 4, 0, 1) * c.alpha, y = c.y + (h * c.s) / 2 - (L.tall ? 7 : 15) * L.u, size = (L.tall ? 11.5 : 21) * L.u * c.s, hurt = c.kept < c.hearts;
+      if (c.f < 0.75 || c.burn > 0.2) continue; const { w, h } = dims(c), k = clamp((c.f - 0.75) * 4, 0, 1) * c.alpha, y = c.y + (h * c.s) / 2 - (L.tall ? 7 : 15) * L.v, size = (L.tall ? 11.5 : 21) * L.v * c.s, hurt = c.kept < c.hearts;
       boxes.push(['soft', { x: c.x, y, z: c.z + 1, rx: 0, ry: 0, rz: 0, s: 1, w: w * c.s - 6 * L.u, h: size * 1.32, radius: 5 * L.u, blur: 2, col: [...DARK, 0.86 * k], add: false }]);
       words.push({ s: pts(c.gate), x: c.x - (w * c.s) / 2 + 7 * L.u, y, z: c.z + 2, size, col: c.side ? CORAL : TEAL, align: 'left', alpha: k }, { s: '\u2665' + c.kept, x: c.x + (w * c.s) / 2 - 7 * L.u, y, z: c.z + 2, size: size * (1 + c.flash * 0.5), col: hurt ? [1, 0.62, 0.5] : INK, align: 'right', alpha: k });
     }
@@ -209,7 +214,10 @@ export function createScene({ art, sound, calm = false }) {
 
   // ── what is under the pointer ───────────────────────────────────────────────────────────────────────────────────────
   const boxOf = (c) => { const { w, h } = dims(c); return corners(cam, { x: c.x, y: c.y, z: c.z, rx: c.rx, ry: 0, rz: c.rz, s: c.s, w, h }); };
-  S.handAt = (x, y) => { const list = S.hand.map((id) => cards.get(id)).filter(Boolean).reverse(), h = list.find((c) => c.id === S.hover); if (h && inside(boxOf(h), x, y)) return h.id; const c = list.find((q) => q.zone === 'hand' && inside(boxOf(q), x, y)); return c ? c.id : null; };
+  /** the card of the hand at a place on the screen. A picked card is where it is going, not where it still is: a quick second press on a lane must not land on a card on its way back from being read */
+  S.handAt = (x, y) => { const list = S.hand.map((id) => cards.get(id)).filter(Boolean).reverse(), h = list.find((c) => c.id === S.hover), at = h && S.picked && S.picked() === h.id ? { ...h, ...aim(h, S.hand.indexOf(h.id), S.hand.length) } : h; if (h && inside(boxOf(at), x, y)) return h.id; const c = list.find((q) => q.zone === 'hand' && inside(boxOf(q), x, y)); return c ? c.id : null; };
+  /** the card a sliding finger stands over, by where the cards rest and not by the one held up large; null once it has left the hand */
+  S.under = (x, y) => { const n = S.hand.length, m = (n - 1) / 2, spread = Math.min(L.spread, (W * (L.tall ? 0.8 : 0.62)) / Math.max(1, n)); if (!n || y < project(cam, 0, L.handY - L.card.h / 2, 24)[1]) return null; const far = (k) => Math.abs(project(cam, (k - m) * spread, L.handY, 24)[0] - x); return S.hand[S.hand.reduce((a, _, k) => (far(k) < far(a) ? k : a), 0)]; };
   S.tokenAt = (x, y) => { const c = [...cards.values()].find((q) => q.zone === 'board' && !q.path && inside(boxOf(q), x, y)); return c ? c.id : null; };
   S.laneAt = (x, y) => { const [wx, wy] = pick(cam, x, y, 0), k = [0, 1, 2].find((i) => Math.abs(wx - L.laneX(i)) < (L.lane.w + L.lane.gap) / 2); return k !== undefined && wy > L.laneY - L.lane.h / 2 - 10 && wy < L.laneY + L.lane.h / 2 + (L.tall ? 10 : 34) * L.u ? k : null; };
   S.screenOf = (id) => { const c = cards.get(id); if (!c) return null; const q = boxOf(c), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; };

@@ -19,7 +19,7 @@
 
 1. **Drop a sheet.** CSV or Excel, as you saved it
 2. **It asks the likeliest question** and offers the others: churned, won, paid late, returned, renewed
-3. **It grows a mind**: up to six plain rules, in your columns’ own words. The first is scored in 0.2 s, the best of eight in 1 s
+3. **It grows a mind**: up to six plain rules, in your columns’ own words. The first is scored in 0.2 s, the best of eight in 0.9 s
 4. **Its number is measured** on rows it never saw. 50 is a coin toss, 100 is never wrong
 5. **Score the next sheet.** Every row gets a rank, a yes or no, and why
 
@@ -194,7 +194,7 @@
 | Week 1 | Score this month’s open list. Work it from the top. Change nothing else | Every row has a rank and a reason the team can say out loud |
 | Month 1 | When the results are in, set them against the ranks | **The top fifth holds twice its share** or more: 40% of what happened |
 | After that | A card for each team’s question. Fuse two that see different columns | The new card beats both it came from, or it is not made |
-| Every quarter | Grow again on fresh rows. It takes 1 s for 900 rows | The new number is no lower than the old |
+| Every quarter | Grow again on fresh rows. It takes 0.9 s for 900 rows | The new number is no lower than the old |
 
 ### What you need
 
@@ -234,7 +234,7 @@
 
 ### Built to be checked
 
-- **29 rule files** decide every number, each tested by breaking it on purpose: 1,518 of 1,518 planted faults caught
+- **44 rule files** decide every number, each tested by breaking it on purpose: 1,849 of 1,849 planted faults caught
 - **102 of 109** predictions held, each written down and sealed before it was measured. 7 failed, and are published
 - **Teams win.** In a duel two cards rank the same 64 cases and the better order wins. With a kit: 244 of 298. Alone: 133 of 272 (not fully blind: dry-run before the seal; see Proof)
 - **1,000 of 1,000** drop cards beat a coin toss on rows sealed away from all of this

@@ -15,17 +15,14 @@
 //   node tools/fps.mjs --only 1600x900 --dry
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { openChrome, serve, ROOT, sleep, CARD, NONE } from './chrome.mjs';
+import { openChrome, serve, ROOT, sleep, quiet, QUIET, CARD, NONE } from './chrome.mjs';
 
 const arg = (k) => { const i = process.argv.indexOf('--' + k); return i < 0 ? null : process.argv[i + 1] || ''; }, only = arg('only'), phone = { w: 390, h: 844, scale: 3, touch: true };
 const SIZES = [
   { name: '1280 × 720', w: 1280, h: 720 }, { name: '1366 × 768', w: 1366, h: 768 }, { name: '1600 × 900', w: 1600, h: 900 }, { name: '1920 × 1080', w: 1920, h: 1080 }, { name: '2560 × 1440', w: 2560, h: 1440 }, { name: '390 × 844, a phone', ...phone },
   { name: '1366 × 768, no graphics card', w: 1366, h: 768, none: true }, { name: '1600 × 900, no graphics card', w: 1600, h: 900, none: true }, { name: '1920 × 1080, no graphics card', w: 1920, h: 1080, none: true }, { name: '390 × 844, a phone, no graphics card', ...phone, none: true },
 ].filter((s) => !only || only === s.w + 'x' + s.h);
-const FILE = ROOT + 'data/game/fps.json', QUIET = 40, had = process.argv.includes('--busy') ? JSON.parse(readFileSync(FILE, 'utf8')).sizes : [], keep = (s) => had.find((x) => x.name === s.name && x.busy <= QUIET);
-/** how much of the processor other work was using, over a second and a half; and a wait, ten minutes at most, for a burst of it to pass */
-async function load() { const at = () => cpus().reduce((t, c) => [t[0] + c.times.idle, t[1] + Object.values(c.times).reduce((a, b) => a + b, 0)], [0, 0]), a = at(); await sleep(1500); const b = at(); return Math.round(100 - (100 * (b[0] - a[0])) / (b[1] - a[1])); }
-async function quiet() { let busy = await load(); for (let k = 0; busy > QUIET && k < 120; k++) { await sleep(3500); busy = await load(); } return busy; }
+const FILE = ROOT + 'data/game/fps.json', had = process.argv.includes('--busy') ? JSON.parse(readFileSync(FILE, 'utf8')).sizes : [], keep = (s) => had.find((x) => x.name === s.name && x.busy <= QUIET);
 
 const INSIDE = `window.fps = {
   wait: (ms) => new Promise((g) => setTimeout(g, ms)),

@@ -271,8 +271,8 @@
 
 | Campaign runs won |  |
 | --- | ---: |
-| Playing the hint | 220 of 300 |
-| Playing the dearest card | 158 of 300 |
+| Playing the hint | 212 of 300 |
+| Playing the dearest card | 150 of 300 |
 | *Half the runs* |  |
 
 *Both pick their stops blindly and take the card that leaves their party highest, as the screen shows it. Neither fuses, trains or brings a card from outside: a player can do all three. 5.2 matches a run.*
@@ -282,19 +282,19 @@
 - **Four stops are a choice of two**: a match, a gift or a forge
 - **Win a match, choose one of three cards.** The further in, the stronger they are
 - **Lose one, and a heart of three is gone.** The same stop is dealt again, against a rival one level easier
-- **The boss is a number**: the best single mind any search found on that business. Your cards are joined into one score, and must beat it
-- **The crown** takes one point more
+- **The boss is the strongest card you do not hold.** Your cards are joined into one score, and must beat the number on it. Beat it, and you can take it
+- **The crown** is for a score that also clears the bar of that business’s world boss
 - Every choice shows what your party would score with it, on the rows the boss is met on
 
 | Runs won | With the hint | Dearest card | Crowned, with the hint |
 | --- | ---: | ---: | ---: |
 | Phone company | 46 of 60 | 24 of 60 | 45 |
-| Online shop | 43 of 60 | 43 of 60 | 2 |
-| Credit cards | 51 of 60 | 26 of 60 | 51 |
-| Census | 38 of 60 | 35 of 60 | 38 |
-| Bank | 42 of 60 | 30 of 60 | 0 |
+| Online shop | 41 of 60 | 41 of 60 | 1 |
+| Credit cards | 48 of 60 | 26 of 60 | 48 |
+| Census | 40 of 60 | 34 of 60 | 40 |
+| Bank | 37 of 60 | 25 of 60 | 0 |
 
-- **378 of the 384** parties that reached the boss beat it. Runs end on lost matches
+- **362 of the 379** parties that reached the boss beat it. Runs end on lost matches
 
 ## Your own sheet
 
@@ -310,7 +310,7 @@
 4. **It plays**, in your hand, beside the drop
 5. **It works.** Score a new sheet: every row gets a rank, a yes or no, and the rules that counted
 
-- Measured: 900 rows, a first number in **0.2 s**, all 8 minds in **1 s**, power **76.3**
+- Measured: 900 rows, a first number in **0.2 s**, all 8 minds in **0.9 s**, power **76.3**
 - Dates, percentages, currency signs, blanks and columns of words are all read
 - Left out, each with its reason: free text, references, and any column that gives the answer away
 - Up to 8 MB and 200,000 rows. A long sheet is dealt 8,000 of them at random
@@ -324,9 +324,9 @@
 | --- | --- | --- |
 | A card, `.png` | Its face, its recipe, its seals and every signed event of its life | Every seal checked, the face drawn again pixel for pixel, the mind regrown |
 | A card from your sheet | The same, and a signed note of its rules. Not one row, unless you choose “with its rows” | Scores a sheet anywhere. With its rows, it is measured again and plays |
-| A match, `.json` | The deal, your moves, the end, your signature | Played again move for move: 850 bytes, 0.04 s |
-| A match, as a link | The same, in 330 letters after the `#` of the page’s address, which a browser never sends to a server | Checked in 0.35 s on a machine that has never seen the game. Then watch it, or play the same deal |
-| A campaign run | Every step, every match and every strike | 19 steps and 5 matches played again in 6.1 s; 17 KB |
+| A match, `.json` | The deal, your moves, the end, your signature | Played again move for move: 848 bytes, 0.05 s |
+| A match, as a link | The same, in 332 letters after the `#` of the page’s address, which a browser never sends to a server | Checked in 0.89 s on a machine that has never seen the game. Then watch it, or play the same deal |
+| A campaign run | Every step, every match and every strike | 20 steps and 6 matches played again in 4.9 s; 17 KB |
 | A duel | Both cards, the batch both owners signed, the result | Fought again on the same 64 cases |
 | A scored sheet, `.csv` | Your sheet with a rank, a call and the rules that counted | Opens in Excel |
 | Your key file | Your key and your cards | Moves you to another machine |
@@ -337,30 +337,32 @@
 
 ## Speed
 
-*Measured on 12th Gen Intel Core i7-1255U with its built-in graphics, in Google Chrome. Other work was using 34% of the processor.*
+*Measured on 12th Gen Intel Core i7-1255U with its built-in graphics, in Google Chrome. Other work was using up to 79% of the processor.*
 
-| Board | Pictures a second | In a clash | Late | Most it could draw |
-| --- | ---: | ---: | ---: | ---: |
-| 1280 × 720 | 60 | 60 | 0 of 471 | 243 |
-| 1366 × 768 | 60 | 60 | 0 of 429 | 203 |
-| 1600 × 900 | 60 | 60 | 0 of 474 | 166 |
-| 1920 × 1080 | 60 | 60 | 0 of 413 | 128 |
-| 2560 × 1440 | 60 | 60 | 0 of 472 | 87 |
-| 390 × 844, a phone | 60 | 60 | 0 of 413 | 177 |
-| 1280 × 720, no graphics card | 60 | 60 | 0 of 483 | 92 |
-| 390 × 844, a phone, no graphics card | 60 | 59 | 2 of 424 | 74 |
+| Board, pictures a second | Carrying a card | In a clash | Left alone | Late | Most it could draw |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1280 × 720 | 60 | 60 | 60 | 0 of 729 | 261 |
+| 1366 × 768 | 60 | 60 | 60 | 0 of 730 | 222 |
+| 1600 × 900 | 60 | 60 | 60 | 0 of 713 | 185 |
+| 1920 × 1080 | 60 | 60 | 60 | 0 of 730 | 132 |
+| 2560 × 1440 | 60 | 60 | 60 | 0 of 727 | 63 |
+| 390 × 844, a phone | 60 | 60 | 60 | 0 of 728 | 177 |
+| 1366 × 768, no graphics card | 60 | 59 | none needed | 2 of 408 | 213 |
+| 1600 × 900, no graphics card | 59 | 55 | none needed | 16 of 436 | 123 |
+| 1920 × 1080, no graphics card | 54 | 45 | none needed | 71 of 397 | 70 |
+| 390 × 844, a phone, no graphics card | 60 | 60 | none needed | 0 of 424 | 83 |
 
-*60 is the most a 60 Hz screen shows. Late: more than 25 ms after the picture before. Most it could draw: whole pictures at full sharpness, back to back.*
+*60 is the most a 60 Hz screen shows. Late: more than 25 ms after the picture before. No graphics card: a Chrome started without one. Nothing moves on a board left alone there, so nothing is drawn. Most it could draw: whole pictures of a card being carried, at full sharpness, back to back.*
 
-- **5.0 s** from landing to a first card played
-- **64 ms** slowest answer to a press, of 39
+- **3.4 s** from landing to a first card played
+- **64 ms** slowest answer to a press, of 36
 
 - **60 a second at every size** with a graphics card, 1280 × 720 to 2560 × 1440
 
 - **Every measurement runs in a worker.** The board never waits for one
 - **Lanes are measured before you ask.** Lift a card, and each lane already knows what it would hold
-- **Smoothness first.** If a machine falls behind, the board is drawn a little less finely, and only while that helps
-- **No graphics card?** The same game on a plain canvas
+- **Smoothness first.** If a graphics card falls behind, the board is drawn a little less finely, and only while that helps
+- **No graphics card?** The same game on a plain canvas, dot for dot with the screen. Only what has changed is painted: 54 a second or better while a card is carried
 - **Offline** after one visit. All 1,000 cards of the drop can be replayed with the network off
 
 ## The seven that failed
@@ -532,13 +534,13 @@
 
 *Tests prove nothing until something breaks them. The gate breaks every rule file on purpose.*
 
-- **1,518 of 1,518** planted faults caught
-- **29** rule files, every one clean
+- **1,849 of 1,849** planted faults caught
+- **44** rule files, every one clean
 - **0** faults let through or excused
 
 - **How.** One comparison, one and, one plus-one at a time is turned round, and the tests must fail
 - **Where.** On GitHub’s machines, on the very bytes this game runs
-- **The run.** [43135515749](https://github.com/sjgant80-hub/kardlings/actions/runs/43135515749), finished 12 November 2026
+- **The run.** [52331129657](https://github.com/sjgant80-hub/kardlings/actions/runs/52331129657), finished 28 December 2026
 - **The gate itself** is pinned to one commit of a public repository, byte for byte
 - **Junk.** A damaged file, card or receipt is refused in words. In the 15 newest rule files, every function is handed junk in every seat and must answer
 

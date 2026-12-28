@@ -4,15 +4,15 @@ Two walks before release: one by looking, pressing and measuring; one by eight r
 
 ## Found by looking at every screen
 
-`tools/play-check.mjs` presses the game in Chrome at 1280 × 720, 390 × 844, 390 × 664 and 360 × 640. Its pictures were then
-looked at one by one.
+`tools/play-check.mjs` presses the game in Chrome at 1280 × 720 and 1280 × 590, on a tablet of 768 × 1024, on phones of 390 × 844, 390 × 664 and 360 × 640, and on their
+side at 844 × 390, 667 × 375 and 780 × 304. Its pictures were then looked at one by one.
 
 | Found | Now |
 |---|---|
 | The hand that shows a move waved on after you had moved, and over open panels | It goes the moment you do anything of your own |
 | The same hand pointed at the old place after the window changed size | It goes, and comes back where things are |
 | A refusal could be written behind the panel that caused it | Messages stand in front of everything |
-| The end of a match was cut off on a small phone | It fits all four sizes, and the check measures it |
+| The end of a match was cut off on a small phone | It fits every size, and the check measures it |
 | Nothing on the board said how you win | “Hold 2 of 3 lanes to win”, under the question, all match |
 | The end table said “64.5 → 59.2” and not what that was | Its head says: on the card → here |
 | It showed six of seven cards and did not say so | “6 of your 7 cards” |
@@ -60,6 +60,18 @@ and with the network off it opened and played.
 | Many people press a button twice. The second press took a card they had never seen, or shut the panel that had just opened | A press is answered once, and a second one in the same place never lands on something new: not on a button, not on the board, not by holding Enter. The check presses everything twice |
 | Closing the panel of a finished match left a table with nothing to press | The title comes back |
 | On a small phone the cross of five panels stood on what was under it | It has its own room on every panel at every size, and the check measures it |
+| On a phone held sideways the credits ran under a button, the rule ran into the first lane, and most panels had to be scrolled | A layout of its own: the lanes take the width there is to spare, the question sits in one strip above them, and every panel fits |
+| There, a drag to a far lane was taken for looking through the hand: 9 of 15 lifted the card. A card picked by a tap covered the lane it was meant for | 15 of 15, at five sizes. A picked card stands back from the lanes |
+| On any phone, sliding a finger along the hand skipped cards: 3 of 5 came up | All five do |
+| Held large, the first and the last card of a hand ran off the edge of an upright phone, the first without its own number. On a laptop the last rule was cut off at the foot, by 12 to 21 points | A card you hold is on the screen whole, measured at eight sizes. The energy and End turn step aside while a card lies over them |
+| In a laptop’s window 640 high the boss’s strike ran 21 points over the foot of the screen, and on an upright tablet the three cards of a duel ran off its side | The map gives way to the boss, and the cards take the width there is. Both sizes are in the check |
+| With seventeen cards held, a phone on its side listed twelve where eight fit, and fusing offered the first twelve only | Eight to a page there, and the forge turns pages as the collection does, so every card can be chosen |
+| A quick second press on a lane could land on the picked card, still on its way back from being read | A picked card is where it is going, not where it was |
+| A hero with a long name pushed its question box off the foot of a phone | The talk takes whatever height is left, at every size |
+| To a screen reader a card’s button said its number twice and never its name, which is painted on the face | It says the name, what stands under it and the power. The check asks every button in every panel for its words |
+| “Now choose a lane” was written across the card you had just picked | It stands at the top edge of the lanes, where you look next |
+| On a phone held sideways the hero’s page had its question box below the screen, and the eight failures were lines too thin for a finger | Who it is on the left, the talk and its box on the right. Every line that opens is 24 points high or more |
+| Back on an Android phone left the page with a panel open, or in the middle of a match | It closes the panel, or opens the menu. Pressed again it leaves: nobody is held here |
 | “Playing it again…” stayed up over a match that had been played, and a card just fused was shown with a blank face | The message goes when the work is done, and a card is painted before it is announced |
 | A tap on End turn could be lost. The finger went down and up on the button, and Chrome never sent the click: twice in about 360 taps | A press that starts and ends on a button counts, whether or not the browser says so, and counts once. The check loses a click on purpose, and delays another |
 | Handed junk on purpose, many functions of the new rule files threw an error, and two never came back: a score that is not a number set the judge counting for ever | Each answers junk with an answer or with words. A test puts junk in every seat of every function of every new rule file |

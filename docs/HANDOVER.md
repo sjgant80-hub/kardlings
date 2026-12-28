@@ -10,7 +10,7 @@ checked from the repository itself.
 | step | command | what it proves |
 |---|---|---|
 | tests | `node --test test/*.test.mjs` | every rule file, fuzzed; the words gate and the vocabulary run inside it |
-| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 20 acts, every way to play, every file saved and opened again on a second machine, four screen sizes, a phone, the network off. `--url https://sjgant80-hub.github.io/kardlings/` plays the live page instead |
+| the game played | `node tools/play-check.mjs` | one Chrome, real presses, drags and touches: 20 acts, every way to play, every file saved and opened again on a second machine, nine screen sizes, a phone turned on its side in mid-match, the network off. `--url https://sjgant80-hub.github.io/kardlings/` plays the live page instead |
 | the pages | `node tools/page-check.mjs` | words, credits, wiring, links, outside addresses, and every number against its record |
 | the papers | `node tools/make-docs.mjs --check` | the Markdown is what the records say, each PDF was printed from it |
 | offline | `node tools/shell-list.mjs --check` | the list of files the game keeps is the list it loads |
@@ -69,6 +69,17 @@ Traps:
   button waits for it. `oneAtATime()` stops a second press in the same place from landing on what has just been drawn.
 - **Two ways to close a panel.** `P.leave` is the player’s: with no match on the table it brings the title back. `P.close` is the
   game’s own, for a match about to start.
+- **Back on a phone is a request to close** (`P.guard` in `game/panels.js`, the browser’s `CloseWatcher`): it closes the panel that is
+  open, or opens the menu over a match. One for every press: a second Back with nothing pressed between them leaves the page,
+  so nobody is held here. Esc is a key, and `game/main.js` answers it.
+- **Three shapes of screen** (`layout()` in `game/scene.js`): wide; `tall`, a phone upright; `low`, a phone on its side, less than
+  480 points high, whose lanes grow into the width it has to spare. `u` is the unit of the hand, `v` of the lanes and what lies
+  in them. `body.tall` and `body.low` dress the page to match.
+- **A finger on the hand** looks through the cards as it slides, each found by where it rests (`under`), and takes one when it
+  pulls up or leaves the hand. On its side a phone has its lanes beside the hand, so there a shallow pull is a pull too.
+- **A card held large is on the screen whole.** `aim()` in `game/scene.js` stands it on the foot of the screen, inside both edges, by
+  the camera’s own sums. Upright it lies over the energy, or over End turn: `aside()` in `game/main.js` takes what is covered off
+  the board while the card is read.
 - **Ahead of the hand.** The next match is laid out before PLAY is pressed, and what each lane would hold is worked out when
   a card is lifted, so a drag never waits.
 - **One picture, two painters.** `game/scene.js` makes a display list each frame; `game/gl.js` (WebGL2) or `game/c2d.js`
@@ -88,7 +99,7 @@ Traps:
   on a new canvas, then plays on with the plain one.
 - **Panels** are views in `game/panels.js`, `cards.js`, `sheet.js`, `modes.js`, `hero.js`, `codex.js`: a function that gives
   back elements. A new one needs a name, a button that opens it, a line in the play check’s `panels` act, and to fit without
-  scrolling at 1280 × 720, 390 × 844, 390 × 664 and 360 × 640.
+  scrolling at every size in its `SIZES`: two laptops, a tablet, three phones upright, three on their side.
 - **For checks and curiosity:** `window.kardlings`; `?canvas` (the plain canvas, drawn with whatever
   the machine has; for a machine without a graphics card start Chrome with `--disable-gpu`), `?calm` (no motion), `?nosw` (keep nothing).
 - **Old links still land:** `P.link` in `game/panels.js` sends each section name of the old page to its panel now.
