@@ -32,7 +32,7 @@ export function createC2D(canvas) {
     texts(cam, o) { plain(); g.textBaseline = 'middle'; for (const w of o.list) { const [x, y, s] = w.z === undefined ? [w.x, w.y, 1] : project(cam, w.x, w.y, w.z); g.font = FONTS[w.font || 'mono'].replace('1px', (w.size * s).toFixed(1) + 'px'); g.textAlign = w.align || 'center'; g.fillStyle = css(w.col, w.alpha === undefined ? 1 : w.alpha); g.fillText(w.s, x, y); } },
   };
   return {
-    kind: 'canvas', resize(w, h, dpr, s = scale) { W = w; H = h; scale = s; k = Math.min(dpr, 1.5) * s; canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); },
+    kind: 'canvas', resize(w, h, dpr, s = scale) { W = w; H = h; scale = s; k = dpr * s; canvas.width = Math.round(w * k); canvas.height = Math.round(h * k); },
     get scale() { return scale; }, lost: false, letters() {},
     frame(v) { for (const [what, o] of v.board) draw[what](v.cam, o); if (v.lens.dof > 0.02 || v.lens.hush > 0.02) { plain(); g.fillStyle = 'rgba(2,7,12,' + Math.min(0.75, v.lens.dof * 0.5 + v.lens.hush).toFixed(3) + ')'; g.fillRect(0, 0, W, H); } for (const [what, o] of v.over) draw[what](v.cam, o); },
     finish() {},

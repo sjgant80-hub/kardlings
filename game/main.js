@@ -2,7 +2,8 @@
 // One control scheme: drag a card to a lane. A tap and a tap, or two keys, do the same.
 //
 // The I/O shell (a canvas, a clock, a pointer), so not mutation-gated; tools/play-check.mjs plays it in Chrome.
-import { E, boot, play } from './engine.js';
+import { pace, PACE } from '../src/ladder.mjs';
+import { E, boot, play, machine } from './engine.js';
 import { createScene } from './scene.js';
 import { createGL } from './gl.js';
 import { createC2D } from './c2d.js';
@@ -24,26 +25,24 @@ function glaze() {
   if (!ask.has('canvas')) { try { glass = createGL($('#crystal')); } catch (e) { game.why = String(e.message || e); } }
   if (!glass) plain(); hands();
 }
-function hands() { stage = $('#crystal'); game.glass = glass; hold(stage); size(); }
+function hands() { stage = $('#crystal'); game.glass = glass; hold(stage); rung = null; size(); }
 
 const art = createArt({ work: (op, m) => import('./engine.js').then((x) => x.work(op, m)), factsOf: (id) => panels.factsOf(id), infoOf: (id) => infos.get(id) || panels.infoOf(id), makers: () => [E.me.pub, E.man.maker] });
 const scene = createScene({ art, sound, calm });
 const match = createMatch({ scene, sound, art, over: (r) => (r.attract ? attract() : panels.over(r)) });
 const panels = createPanels({ scene, sound, art, match, start, home });
-const game = { E, scene, match, panels, art, sound, glass, why: '', start, home, times: { boot: performance.now() } };
+const game = { E, scene, match, panels, art, sound, glass, why: '', start, home, times: { boot: performance.now() }, get sharp() { return tempo.sharp; }, get rung() { return rung; } };
 window.kardlings = game;                                          // for the console, and for the checks that play it
 
-// ── size, and how sharp to draw: sharpness gives way before smoothness does ──────────────────────────────────────────
-let sharp = 1, slow = 0, seen = 0;
+// ── size, and how sharp to draw: sharpness gives way before smoothness does, and only while that helps (src/ladder.mjs) ─
+let tempo = PACE, rung = null, lit = 0;
 function size() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); if (glass) glass.resize(w, h, dpr, sharp); scene.resize(w, h);
+  const w = innerWidth, h = innerHeight; rung = machine(!glass || glass.kind === 'webgl2'); if (glass) glass.resize(w, h, rung.dots, tempo.sharp); scene.resize(w, h);
   root.style.setProperty('--u', scene.L.u.toFixed(4)); body.classList.toggle('tall', scene.L.tall); match.hud();
 }
 addEventListener('resize', size);
-function govern(dt) {
-  if (seen++ < 90 || dt > 0.25) return; slow = slow * 0.96 + (dt > 0.0215 ? 0.04 : 0);
-  if (slow > 0.6 && sharp > 0.5) { sharp = Math.max(0.5, sharp * 0.84); slow = 0; seen = 0; size(); }
-}
+/** the first seconds, a hidden tab and a held one say nothing about the graphics card */
+function govern(dt) { if (lit++ < 150 || dt > 0.25) return; const was = tempo.sharp; tempo = pace(tempo, dt * 1000); if (tempo.sharp !== was) size(); }
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -128,7 +127,7 @@ game.ready.catch((e) => { game.failed = String(e.message || e); match.say(game.f
 /** play with the network off after one visit: kept once the board is up, the larger records a little later */
 async function keepOffline() {
   await game.ready; await wait(2000); await navigator.serviceWorker.register('sw.js'); const on = await navigator.serviceWorker.ready; game.kept = true;
-  if (navigator.connection && navigator.connection.saveData) return; await wait(15000); on.active.postMessage('later');
+  if (!rung.ahead) return; await wait(15000); on.active.postMessage('later');
 }
 if ('serviceWorker' in navigator && !ask.has('nosw')) keepOffline().catch(() => {});
 /** one browser, one set of cards: a second tab of the game is told so, because the last one to save would win */

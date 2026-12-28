@@ -14,6 +14,7 @@ import { sealMatch } from '../src/matchproof.mjs';
 import { crown, heroOk, levelOf } from '../src/hero.mjs';
 import { appsOf, mintApp, verifyItem } from '../src/item.mjs';
 import { handsOf } from '../src/gear.mjs';
+import { rungOf } from '../src/ladder.mjs';
 import { offered } from '../src/copy.mjs';
 import { seal } from '../vendor/dex-frontier/vendor/living-seed/src/genome.mjs';
 import { generate, exportPriv, importPriv } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs';
@@ -54,7 +55,9 @@ const says = new Set();
 export const onPlay = (f) => { says.add(f); };
 const table = handle(new URL('./play.js', import.meta.url), (m) => says.forEach((f) => f(m)));
 export const play = (op, m = {}) => table.ask({ ...m, op });
-const pool = Array.from({ length: Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 4)) }, () => handle(new URL('./work.js', import.meta.url)));
+/** what this machine gets (src/ladder.mjs): how many hands measure at once, how finely it is drawn, what is fetched ahead */
+export const machine = (webgl) => { const n = navigator, line = n.connection || {}; return rungOf({ webgl, touch: matchMedia('(pointer: coarse)').matches, metered: line.saveData === true || line.type === 'cellular', cores: n.hardwareConcurrency, memory: n.deviceMemory, dots: devicePixelRatio }); };
+const pool = Array.from({ length: machine('WebGL2RenderingContext' in globalThis).hands }, () => handle(new URL('./work.js', import.meta.url)));
 /** one hand only paints, so a face is never kept waiting behind a long measurement */
 const painter = handle(new URL('./work.js', import.meta.url)), PAINTS = new Set(['face', 'back', 'sigil', 'boss']);
 /** ask the least busy worker; a job on an own table carries the table to a worker once */

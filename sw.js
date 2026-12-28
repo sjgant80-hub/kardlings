@@ -3,7 +3,7 @@
 // (cache: 'no-cache', a cheap 304 when nothing moved), so nobody runs an old module beside a new page. A line that is down,
 // or takes longer than 2.5 seconds, is answered from what is kept, and the next requests are answered from there at once.
 // The larger records are fetched once the game is up.
-const VERSION = '241ae323fc23';
+const VERSION = 'c7350b9f3090';
 const CORE = [
   'index.html',
   'talk.html',
@@ -12,6 +12,7 @@ const CORE = [
   'icon.svg',
   'manifest.webmanifest',
   'game/main.js',
+  'src/ladder.mjs',
   'game/engine.js',
   'game/scene.js',
   'game/gl.js',

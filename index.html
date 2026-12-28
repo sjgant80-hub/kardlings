@@ -25,6 +25,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2" crossorigin>
+<link rel="modulepreload" href="src/ladder.mjs">
 <link rel="modulepreload" href="game/engine.js">
 <link rel="modulepreload" href="game/scene.js">
 <link rel="modulepreload" href="game/gl.js">
@@ -197,7 +198,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <g transform="translate(760 14)"><rect width="164" height="60" rx="10" fill="#081320" stroke="rgba(73,232,200,.45)"/><text x="82" y="27" text-anchor="middle">A match</text><text class="s" x="82" y="45" text-anchor="middle">a file that replays</text></g>
 </svg>
 <ul class="facts">
-<li><b>42 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
+<li><b>43 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
 <li>Each has tests, and a gate that breaks it on purpose and demands the tests notice</li>
 <li>The board is WebGL2, or a plain canvas where there is none. It draws; it never decides</li>
 <li>Every measurement runs in a worker, so a drag never waits for one</li>
