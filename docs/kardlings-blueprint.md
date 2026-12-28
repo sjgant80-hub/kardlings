@@ -167,10 +167,10 @@
 
 | File | What it does | KB |
 | --- | --- | ---: |
-| `game/main.js` | The one entry: the clock, the mouse, the finger, the keys | 15 |
+| `game/main.js` | The one entry: the clock, the mouse, the finger, the keys | 16 |
 | `game/first.js` | Keeps a press on PLAY made before the game has loaded | 1 |
 | `game/scene.js` | Where every card, dot and spark is, frame by frame | 30 |
-| `game/gl.js` | Draws that list on the graphics card (WebGL2) | 26 |
+| `game/gl.js` | Draws that list on the graphics card (WebGL2) | 27 |
 | `game/c2d.js` | The same board without a graphics card: paints only what has changed | 16 |
 | `game/cam.js` | One camera, for the picture and for the pointer | 3 |
 | `game/art.js` | Card faces, painted ahead and kept | 8 |

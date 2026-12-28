@@ -106,6 +106,13 @@ export function createGL(canvas, cutter = null, any = false) {
   const half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   const slant = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;   // asked once: the answer stops the page until everything already sent is drawn
   let W = 1, H = 1, dpr = 1, scale = 1, lost = false;
+  // the card's own stopwatch, where the browser lends it: the first seven pictures it can, then one in eight, are timed on the card itself
+  const watch = gl.getExtension('EXT_disjoint_timer_query_webgl2'), LAPS = 7, laps = []; let lap = null, nth = 0;
+  const forget = () => { if (lap) gl.deleteQuery(lap); lap = null; laps.length = 0; };
+  const start = () => {
+    if (lap) { if (!gl.getQueryParameter(lap, gl.QUERY_RESULT_AVAILABLE)) return false; const ms = gl.getQueryParameter(lap, gl.QUERY_RESULT) / 1e6; if (!gl.getParameter(watch.GPU_DISJOINT_EXT) && ms > 0 && laps.push(ms) > LAPS) laps.shift(); gl.deleteQuery(lap); lap = null; }
+    if (!watch || (laps.length === LAPS && ++nth % 8)) return false; lap = gl.createQuery(); gl.beginQuery(watch.TIME_ELAPSED_EXT, lap); return true;
+  };
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
 
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -174,7 +181,7 @@ export function createGL(canvas, cutter = null, any = false) {
   function resize(w, h, ratio, s = scale) {
     W = w; H = h; dpr = ratio; scale = s; const pw = Math.max(2, Math.round(w * dpr * scale)), ph = Math.max(2, Math.round(h * dpr * scale));
     if (canvas.width === pw && canvas.height === ph && T.length) return;
-    canvas.width = pw; canvas.height = ph; for (const x of T) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
+    forget(); canvas.width = pw; canvas.height = ph; for (const x of T) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); }
     T = [0, 1, 2, 3, 4].map((k) => target(Math.max(1, pw >> k), Math.max(1, ph >> k)));
   }
   const use = (x) => { gl.useProgram(x.p); gl.bindVertexArray(sheets.get(x)); return x.u; };
@@ -242,21 +249,24 @@ export function createGL(canvas, cutter = null, any = false) {
     get scale() { return scale; },
     get lost() { return lost; },
     get live() { return live; },
+    /** what a picture takes the card itself, in milliseconds: the middle one of the last seven it timed. null: it has not timed three yet. undefined: this browser lends no stopwatch */
+    get spent() { return !watch ? undefined : laps.length < 3 ? null : [...laps].sort((a, b) => a - b)[laps.length >> 1]; },
     /** the page's faces have loaded: cut every sheet the board writes with, before it is needed */
     letters() { cut = true; round++; for (const a of atlases.values()) if (a) gl.deleteTexture(a.t); atlases.clear(); if (cutter) for (const [f, big] of [['mono', true], ['mono', false], ['display', true], ['sans', false], ['sans', true]]) atlasOf(f, big); },
     /** one picture: { cam, t, board: [[what, item]], over: [[what, item]], lens: { dof, bloom, hush, focus } } */
-    frame(v) {
-      if (lost || (!live && !open())) return;
-      now = v.t; tidy(); gl.enable(gl.BLEND); over();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, T[0].f); gl.viewport(0, 0, T[0].w, T[0].h);
-      for (const [what, o] of v.board) draw[what](v.cam, o);
-      gl.disable(gl.BLEND);
-      for (let k = 1; k < T.length; k++) pass(P.down, T[k - 1], T[k]);
-      const wide = T[3]; pass(P.up, T[4], T[3]); pass(P.up, T[3], T[2]); pass(P.up, T[2], T[1]);
-      pass(P.lens, T[0], null, (u) => { bind(1, T[1].t, u.b); bind(2, wide.t, u.wide); gl.uniform1f(u.dof, v.lens.dof); gl.uniform1f(u.bloom, v.lens.bloom); gl.uniform1f(u.hush, v.lens.hush); gl.uniform1f(u.knee, half ? 0.86 : 0.6); gl.uniform2f(u.focus, v.lens.focus[0], v.lens.focus[1]); });
-      gl.enable(gl.BLEND); over();
-      for (const [what, o] of v.over) draw[what](v.cam, o);
-    },
+    frame(v) { if (lost || (!live && !open())) return; const timed = start(); try { picture(v); } finally { if (timed) gl.endQuery(watch.TIME_ELAPSED_EXT); } },
     finish() { const b = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; },
   };
+
+  function picture(v) {
+    now = v.t; tidy(); gl.enable(gl.BLEND); over();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T[0].f); gl.viewport(0, 0, T[0].w, T[0].h);
+    for (const [what, o] of v.board) draw[what](v.cam, o);
+    gl.disable(gl.BLEND);
+    for (let k = 1; k < T.length; k++) pass(P.down, T[k - 1], T[k]);
+    const wide = T[3]; pass(P.up, T[4], T[3]); pass(P.up, T[3], T[2]); pass(P.up, T[2], T[1]);
+    pass(P.lens, T[0], null, (u) => { bind(1, T[1].t, u.b); bind(2, wide.t, u.wide); gl.uniform1f(u.dof, v.lens.dof); gl.uniform1f(u.bloom, v.lens.bloom); gl.uniform1f(u.hush, v.lens.hush); gl.uniform1f(u.knee, half ? 0.86 : 0.6); gl.uniform2f(u.focus, v.lens.focus[0], v.lens.focus[1]); });
+    gl.enable(gl.BLEND); over();
+    for (const [what, o] of v.over) draw[what](v.cam, o);
+  }
 }

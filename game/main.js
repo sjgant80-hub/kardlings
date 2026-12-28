@@ -47,22 +47,27 @@ function size() {
   root.style.setProperty('--u', scene.L.u.toFixed(4)); root.style.setProperty('--wide', scene.L.lane.w * 3 + scene.L.lane.gap * 2 + 'px'); const turned = body.classList.contains('tall') !== scene.L.tall; body.classList.toggle('tall', scene.L.tall); body.classList.toggle('low', scene.L.low); match.hud(); match.sized(); if (turned) panels.turned();
 }
 addEventListener('resize', size);
-/** what one whole picture takes the graphics card, in milliseconds: drawn and waited for, twice, and the quicker of the two */
-function toll() { const v = scene.list(), one = () => { glass.finish(); const t0 = performance.now(); glass.frame(v); glass.finish(); return performance.now() - t0; }; return Math.min(one(), one()); }
+/** what one whole picture takes the graphics card, in milliseconds. Its own stopwatch says, where the browser lends it; a phone's card draws in tiles, and there its stopwatch is not asked. By the
+ *  clock on the wall a processor busy with other work counts too: then a picture is drawn and waited for, twice, and the quicker of the two stands */
+const timed = () => (rung.rung === 'laptop' ? glass.spent : undefined);
+function toll() { const own = timed(); if (own) return own; const v = scene.list(), one = () => { glass.finish(); const t0 = performance.now(); glass.frame(v); glass.finish(); return performance.now() - t0; }; return Math.min(one(), one()); }
 /** A graphics card is asked once, a second and a half in, how long a picture takes it: a slow one gets a softer board at once, and
  *  one that crawls gives way to the plain canvas, which paints only what has changed. A second later the pictures themselves begin
  *  to say. They come late for other reasons too, and a machine busy with other work draws no sooner for a softer board: so the card
- *  is asked again before each step down, and where a picture FITS between two of the screen's the board stays as sharp as it is */
+ *  is asked again before each step down. A card that is the cause is at work for half the time between two pictures or more, by its
+ *  own stopwatch; by the clock on the wall a picture has to FIT between two of the screen's. If not, the board stays as sharp as it is */
 const FITS = 13, SLOW = 28, CRAWL = 60;
 function govern(dt) {
   if (even || (lit += Math.min(0.25, dt)) < 1.5) return;
   if (!asked) {
-    asked = true; const ms = glass.kind === 'webgl2' ? toll() : 0; game.times.picture = ms;
+    if (timed() === null && lit < 4) return; asked = true; const ms = glass.kind === 'webgl2' ? toll() : 0; game.times.picture = ms;
     if (ms > CRAWL) { game.why = 'a graphics card that takes ' + Math.round(ms) + ' ms a picture'; plain(); hands(); return; }
     if (ms > SLOW) { tempo = { ...PACE, sharp: Math.max(LEAST, Math.sqrt(FITS / ms)) }; return size(); }
   }
+  const own = timed(); if (own && tempo.sharp < 1 && own < FITS * 0.6 * tempo.sharp ** 2) { tempo = PACE; return size(); }   // the card has time for every dot again
   if (lit < 2.5 || dt > 0.25) return; const was = tempo, next = pace(was, dt * 1000);                        // a hidden tab and a held one say nothing
-  tempo = next.sharp < was.sharp && glass.kind === 'webgl2' && toll() < FITS ? { ...was, seen: 0, late: 0, spent: 0 } : next; if (tempo.sharp !== was.sharp) size();
+  const idle = () => (own ? own * 2 < (was.spent + dt * 1000) / (was.seen + 1) : glass.kind === 'webgl2' && toll() < FITS);
+  tempo = next.sharp < was.sharp && idle() ? { ...was, seen: 0, late: 0, spent: 0 } : next; if (tempo.sharp !== was.sharp) size();
 }
 let last = 0;
 /** on an upright phone a card held large lies over the energy, or over End turn: what it covers steps aside while it is read. End turn is back the moment the card is let go or picked */

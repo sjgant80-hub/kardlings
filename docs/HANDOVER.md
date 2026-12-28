@@ -45,7 +45,10 @@ Traps:
   junk in every seat of every function of every new rule file, and finds a new file by itself. A guard that `calm` made
   needless leaves a mutant alive: take the guard out.
 - **A mind can hold one rule twice** (159 of the drop’s 1,000 do). `gathered()` in `src/lane.mjs` tells it as one line; `linesOf()` in
-  `game/words.js` puts it in words. List rules through it, and count hearts from the rules themselves.
+  `game/words.js` puts it in words. List rules through it, and count hearts from the rules themselves. How a rule is said is
+  there too (`ruleOf`), and `test/words.test.mjs` says every cut of every column: a new column or a new wording starts there. The
+  sealed talker (`src/talker.mjs`) keeps its own words. The credit records’ repayment codes 0 and −2 have no meaning in their
+  source, so a cut below nought is told as a code.
 - **A card’s face is set in ordinary memory** (`willReadFrequently` in `game/art.js`). On a canvas of the graphics card the first
   few faces held the picture still for a fifth of a second. Both boards copy a face once (`faceOf`) and never draw from it.
 - **Never read the board’s own canvas back.** After two reads Chrome takes a 2D canvas off the graphics card for good. A check that
@@ -84,9 +87,11 @@ Traps:
   a card is lifted, so a drag never waits.
 - **One picture, two painters.** `game/scene.js` makes a display list each frame; `game/gl.js` (WebGL2) or `game/c2d.js`
   (plain canvas) draws it. `src/ladder.mjs` lowers the sharpness only while that makes frames arrive sooner.
-- **The card is asked, not guessed at.** `toll()` in `game/main.js` draws a picture and waits for it. Once, a second and a half in: a
-  slow card gets a softer board at once, one that crawls gives way to the plain canvas. Then before each step down: pictures come
-  late when the machine is busy with other work too, and a softer board does not help that.
+- **The card is asked, not guessed at.** `glass.spent` is what a picture takes the card itself, by its own stopwatch
+  (`EXT_disjoint_timer_query_webgl2`). Once, a second and a half in: a slow card gets a softer board at once, one that crawls gives
+  way to the plain canvas. Then before each step down: pictures come late when the machine is busy with other work too, and a
+  softer board does not help that. A card that is the cause is at work for half the time between two pictures or more. Phones, and
+  browsers that lend no stopwatch, go by the clock on the wall (`toll()` in `game/main.js`): it counts a busy processor as well.
 - **No graphics card.** Chrome on Windows offers a pretend one there, worked by the processor, at 8 to 20 pictures a second.
   `game/gl.js` refuses it (`failIfMajorPerformanceCaveat`); `?gl` takes it all the same, which the shader check needs. The plain
   canvas paints only what has changed: what goes by one `id` in the list (a card with its shadow and light, a lane) is kept as it
