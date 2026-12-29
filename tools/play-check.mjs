@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir, cpus } from 'node:os';
 import { openChrome, serve, door, ROOT, sleep, load, quiet, CARD, SOFT, NONE } from './chrome.mjs';
 import { quotes, asCsv } from './quotes.mjs';
-import { written } from './shell-list.mjs';
+import { written, CORE } from './shell-list.mjs';
 import { copyHits, organ10Bare } from '../src/copy.mjs';
 
 const arg = (k) => { const i = process.argv.indexOf('--' + k); return i < 0 ? null : process.argv[i + 1] || ''; }, has = (k) => process.argv.includes('--' + k);
@@ -370,8 +370,9 @@ const acts = {
     const visit = async () => patient(await chrome.page(R.url + (plain || CARD ? '' : '?gl'), { width: 1280, height: 720, first: INSIDE, fresh: true })), up = (p) => p.until('!window.old && Boolean(window.kardlings) && Boolean(kardlings.times.ready)', 60000, 40), shown = (p) => p.eval('document.querySelector("meta[name=version]").content'), again = async (p) => { await p.eval('window.old = 1'); p.log.length = 0; const t = Date.now(); await p.send('Page.reload', {}); await up(p); return Date.now() - t; }, faults = (p) => p.log.filter((l) => l.kind === 'error' || l.kind === 'exception').map((l) => l.text.slice(0, 120)).join(' | ');
     const p = await visit(); await up(p); const first = await p.until('kardlings.kept', 90000, 100); await p.eval('caches.open("another-app-v1").then((c) => c.put("/another-app/", new Response("theirs")))'); now = newer; late = (f) => (/^game\/(match|panels|modes)\.js$/.test(f) ? 3500 : 0); await again(p); ok('a visitor comes back to a new version, on a slow line: it starts, every file the new one', first && (await shown(p)) === of(newer) && !faults(p), faults(p));
     late = () => 0; ok('its own copy takes over from the older one, and leaves what another app keeps at this address', await p.until(`caches.keys().then((ks) => ks.sort().join(' ') === 'another-app-v1 kardlings/${of(newer)}')`, 90000, 200), await p.eval('caches.keys().then((ks) => ks.join(" "))'));
-    await p.eval('caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k))))'); await again(p); ok('cleared away by another app, it is kept again on the next visit', await p.until(`caches.open('kardlings/${of(newer)}').then((c) => c.keys()).then((k) => k.length > 100)`, 90000, 200) && !faults(p), faults(p));
-    now = older; late = (f) => (f === 'index.html' ? 9000 : 0); const ms = await again(p); ok('when the page itself is late, the version that was kept plays, all of it', (await shown(p)) === of(newer) && ms < 9000 * calm && !faults(p), ms + ' ms ' + faults(p)); await p.close();
+    await p.eval('caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k))))'); await again(p); ok('cleared away by another app, it is kept again on the next visit', await p.until(`caches.open('kardlings/${of(newer)}').then((c) => c.keys()).then((k) => { const has = new Set(k.map((r) => r.url)); return ${JSON.stringify(CORE)}.every((f) => has.has(new URL(f, location.href).href)); })`, 90000, 200) && !faults(p), faults(p));
+    now = older; late = (f) => (f === 'index.html' ? 9000 : 0); const ms = await again(p); ok('when the page itself is late, the version that was kept plays, all of it', (await shown(p)) === of(newer) && ms < 9000 * calm && !faults(p), ms + ' ms ' + faults(p));
+    await p.eval(`caches.open('kardlings/${of(newer)}').then((c) => Promise.all(['panels', 'cards', 'hero', 'modes'].map((f) => c.delete(new URL('game/' + f + '.js', location.href).href))))`); late = (f) => (f === 'index.html' ? 4000 : 0); await again(p); ok('with holes in what was kept, it waits for the page, and the page and its files are one version', (await shown(p)) === of(older) && !faults(p), (await shown(p)) + ' ' + faults(p)); await p.close();
     now = newer; late = () => 0; left = 3; const q = await visit(), healed = await q.until('Boolean(window.kardlings) && Boolean(kardlings.times.ready)', 60000, 40); ok('an old file the browser had left over is refused, and the page opens itself again', healed && !left && (await q.eval('sessionStorage.getItem("opened again")')) === of(newer)); await q.close(); R.close();
   },
   async offline() {

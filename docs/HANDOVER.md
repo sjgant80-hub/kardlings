@@ -33,8 +33,10 @@ Traps:
   preloads in the two pages, and the SHA-256 each file is named by. Without it the browser refuses the changed file and the
   page does not start. The checks say so before they begin; `node tools/serve.mjs` hands the pages out renewed.
 - **A page and its files are of one version.** `sw.js` hands out its own copy whole, or the network’s, never some of each; a
-  release’s copy takes over at the word of a page of that release. `game/door.js` opens the page again when the browser had
-  an old file left over. `node tools/play-check.mjs --only release` plays through a release on a slow line.
+  release’s copy takes over at the word of a page of that release. A copy with a file missing hands out no page while the
+  network can: a late page on a slow line, over a copy another app had half cleared, once ended at “Open again”.
+  `game/door.js` opens the page again when the browser had an old file left over. `node tools/play-check.mjs --only release`
+  plays through all of it.
 - **All of the account’s Pages share one address**, so one browser store. A `sw.js` that clears every cache but its own wipes
   the offline copies of the other apps there. This one did until 29 December 2026; it clears only its own older ones now.
 - **The play check serves the working tree.** Do not edit the game while it runs.

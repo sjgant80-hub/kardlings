@@ -6,6 +6,8 @@
 // The page itself is asked of the network, for 2.5 seconds at most. If it is the one this copy was made with, or no answer
 // comes, the page and all its files come from this copy, at once. If it is a newer one, its files come from the network and
 // never from here: one old file beside a new page stops the game. That version's own copy takes over when it is whole.
+// And if anything is missing here, for another app at this address may clear it away, the network's page is waited for: a
+// missing file could only come from there, and that may be the next version's by now.
 const VERSION = '1f197530009b';
 const CORE = [
   ['index.html', '14eeae94a7e1bd2a'],
@@ -159,6 +161,7 @@ const CACHE = 'kardlings/' + VERSION, SLOW = 2500;
 const bare = (url) => { const u = new URL(url, self.location.href); u.search = ''; u.hash = ''; if (u.pathname.endsWith('/')) u.pathname += 'index.html'; return u.href; };
 const LIST = new Set([...CORE, ...LATER].map(([f]) => bare(f)));
 const kept = async (url) => (await caches.open(CACHE)).match(url), put = async (url, r) => (await caches.open(CACHE)).put(url, r);
+const whole = async () => { const here = new Set((await (await caches.open(CACHE)).keys()).map((r) => r.url)); return CORE.every(([f]) => here.has(bare(f))); };
 const ask = (url, cache = 'no-cache') => fetch(url, { cache, credentials: 'same-origin' });
 const sum = async (r) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.arrayBuffer()))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 /** one file, kept: out of an older copy where its bytes are the same, or from the network */
@@ -182,7 +185,7 @@ const gone = () => new Response('This part of the game was not kept for offline 
 /** a page newer than this copy is written down, and so are the workers it starts. The browser may stop this script between two requests, so it is not remembered but kept */
 const NEWER = (id) => bare('newer/' + id), note = (id) => put(NEWER(id), new Response(''));
 async function page(e, url) {
-  const own = await kept(url), asked = ask(url).catch(() => null), fresh = await (own ? Promise.race([asked, new Promise((go) => { setTimeout(go, SLOW); })]) : asked);
+  const own = await kept(url), asked = ask(url).catch(() => null), fresh = await (own && (await whole()) ? Promise.race([asked, new Promise((go) => { setTimeout(go, SLOW); })]) : asked);
   if (own && (!fresh || !fresh.ok || (await fresh.clone().text()).includes(VERSION))) return own;
   if (own) await note(e.resultingClientId); return fresh || gone();
 }
