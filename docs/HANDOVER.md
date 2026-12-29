@@ -71,6 +71,7 @@ Traps:
 - **Five of your cards come to a match: your strongest, two of a cost at most** (`ownOf` in `src/deck.mjs`; pinned ones always). It was
   once the five strongest, which all cost 6: each card won made the next run harder, and the odds never showed it, because the player
   they measured began every run with nothing. `tools/balance.mjs` now also plays eight runs in a row with every card kept.
+  The cards page puts a dot on each of them: `coming()` in `game/engine.js` asks `bring()`, the same call a match is dealt by.
 - **A press is answered once.** `once()` in `game/dom.js` wraps every `onclick`: return the promise of what a press starts, and the
   button waits for it. `oneAtATime()` stops a second press in the same place from landing on what has just been drawn.
 - **Two ways to close a panel.** `P.leave` is the player’s: with no match on the table it brings the title back. `P.close` is the

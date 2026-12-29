@@ -3,7 +3,7 @@
 //
 // Part of the I/O shell. Every number is a kernel's: a level (src/mind.mjs), a kit (src/campaign.mjs, src/kit.mjs), a
 // fusion (src/breed.mjs), a saved card (src/card.mjs, src/carry.mjs). Every refusal shows the reason the kernel gave.
-import { E, work, play, each, seeds, mine, isMine, homeOf, lifeOf, lineOf, keep, grown, grownFrom, dropSheet, sheetOf, skin, hand, picture, unpack, nextSerial, keepState, homeAt, wear, fielded, mint } from './engine.js';
+import { E, work, play, each, seeds, coming, mine, isMine, homeOf, lifeOf, lineOf, keep, grown, grownFrom, dropSheet, sheetOf, skin, hand, picture, unpack, nextSerial, keepState, homeAt, wear, fielded, mint } from './engine.js';
 import { nameOf, askOf, setOfDomain, deptOf, serialOf, pts, num, protectedOf, ruleOwn, linesOf, ASKS } from './words.js';
 import { infos } from './match.js';
 import { el, fill, btn, download, busy, legend } from './dom.js';
@@ -30,15 +30,17 @@ export function cardViews({ P, art, sound, match }) {
     return [list.slice(at * per, (at + 1) * per), pages > 1 ? [btn('‹', flip(-1), { disabled: !at, 'aria-label': 'Earlier cards' }), el('span', { class: 'n' }, at + 1 + ' of ' + pages), btn('›', flip(1), { disabled: at === pages - 1, 'aria-label': 'More cards' })] : null];
   };
 
+  let marked = new Set();   // the cards a match takes, asked again each time the page opens
+
   // ── the collection ──────────────────────────────────────────────────────────────────────────────────────────────────
   V.cards = async () => {
     const all = mine(), at = new Map(all.map((v) => [v.id, place(v)])), count = {}; for (const k of at.values()) count[k] = (count[k] || 0) + 1; if (!count[look.set]) look.set = 'all';
     if (!all.length) return [P.head('Your cards', 'none yet'), el('div', { class: 'doors three' }, [['Win one', 'Take 1 of 3 after every win', () => P.play()], ['Grow one', 'Your own sheet becomes a card', () => P.show('sheet')], ['Open one', 'A card file or key file you were sent', P.pickFile]].map(([a, b, f]) => el('button', { type: 'button', class: 'door', onclick: f }, el('b', {}, a), el('span', {}, b))))];
-    await P.soon(all.map((v) => v.id)); const [here, turn] = leaf(all.filter((v) => look.set === 'all' || at.get(v.id) === look.set).sort((a, b) => gate(b.id) - gate(a.id)), 'page');
+    await P.soon(all.map((v) => v.id), async () => { marked = await coming(); }); const [here, turn] = leaf(all.filter((v) => look.set === 'all' || at.get(v.id) === look.set).sort((a, b) => gate(b.id) - gate(a.id)), 'page');
     const chip = (k, label, n) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(look.set === k), onclick: () => { look.set = k; look.page = 0; return P.again(); } }, label + ' ' + n);
     return [P.head('Your cards', all.length + ' held · 1,000 in the drop'), Object.keys(count).length > 1 ? el('div', { class: 'chips' }, chip('all', 'All', all.length), Object.keys(count).map((k) => chip(k, wordOf(k), count[k]))) : null,
-      el('div', { class: 'tiles' }, here.map((v) => P.tile(v.id, (E.st.play.pins.includes(v.id) ? '★ ' : '') + (gate(v.id) ? pts(gate(v.id)) : nameOf(v.id)), () => P.show('card', v.id)))),
-      el('div', { class: 'row' }, turn, btn(T.on ? 'Stop' : 'Level all up', train, { 'aria-pressed': String(T.on) }), btn('Open a card', P.pickFile), btn('Save key file', P.saveKey), btn('My key', () => P.show('mykey'))), (T.line = el('p', { class: 'note', role: 'status' }, T.on || T.at ? T.say() : 'Your 5 strongest come to a match, 2 of a cost at most. A pinned card always comes'))];
+      el('div', { class: 'tiles' }, here.map((v) => P.tile(v.id, (E.st.play.pins.includes(v.id) ? '★ ' : marked.has(v.id) ? '● ' : '') + (gate(v.id) ? pts(gate(v.id)) : nameOf(v.id)), () => P.show('card', v.id), { class: E.st.play.pins.includes(v.id) || marked.has(v.id) ? 'plays' : '' }))),
+      el('div', { class: 'row' }, turn, btn(T.on ? 'Stop' : 'Level all up', train, { 'aria-pressed': String(T.on) }), btn('Open a card', P.pickFile), btn('Save key file', P.saveKey), btn('My key', () => P.show('mykey'))), (T.line = el('p', { class: 'note', role: 'status' }, T.on || T.at ? T.say() : '● come to matches on their business, 5 at most: pinned ★, then the strongest, 2 of a cost'))];
   };
   V.cards.wide = () => mine().length > 4;
   V.mykey = () => [P.head('Your key', 'what others need to give you a card'), el('p', { class: 'code' }, E.me.pub), el('ul', { class: 'facts' }, el('li', {}, 'Made in this browser. It signs every card you make, level or give'), el('li', {}, 'Kept here locked: it can sign, and no page can read it out'), el('li', {}, 'Save the key file to move your cards to another device')),

@@ -3,7 +3,7 @@
 // (cache: 'no-cache', a cheap 304 when nothing moved), so nobody runs an old module beside a new page. A line that is down,
 // or takes longer than 2.5 seconds, is answered from what is kept, and the next requests are answered from there at once.
 // The larger records are fetched once the game is up.
-const VERSION = '6b5a9b3c15a3';
+const VERSION = '676c0d3d3d4f';
 const CORE = [
   'index.html',
   'talk.html',

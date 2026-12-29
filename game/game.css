@@ -154,7 +154,7 @@ canvas.sprite{image-rendering:pixelated;height:min(36vh,230px)!important;box-sha
 .tile{display:grid;gap:5px;justify-items:center;padding:0;border:0;background:none;cursor:pointer;transition:transform .14s,opacity .2s}
 .tile canvas{height:min(27vh,214px,19.8vw);width:auto;border-radius:9px;display:block;box-shadow:0 8px 24px -8px #000;transition:box-shadow .14s}
 .tiles.three .tile canvas{height:min(33vh,262px,25vw)}.tiles.small .tile canvas{height:min(14vh,104px,12.4vw);border-radius:6px}
-.tile span{font:500 11px/1.2 var(--mono);color:var(--soft)}
+.tile span{font:500 11px/1.2 var(--mono);color:var(--soft)}.tile.plays span{color:var(--teal);font-weight:700}
 .versus{font:600 14px/1.4 var(--sans);color:var(--soft);margin:9px 0 3px}.versus b{font:700 17px/1 var(--mono)}
 .tile:hover:not(:disabled){transform:translateY(-4px)}.tile:hover canvas{box-shadow:0 0 0 2px var(--teal),0 14px 34px -8px #000}
 .tiles.done .tile{opacity:.25;cursor:default;transform:none}.tiles.done .tile.on{opacity:1}.tile.on canvas{box-shadow:0 0 0 3px var(--gold),0 0 44px rgba(255,207,106,.5)}

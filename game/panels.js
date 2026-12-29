@@ -74,9 +74,9 @@ export function createPanels(ctx) {
   /** have these cards' faces ready before anybody looks at them */
   P.paint = (ids, ms = 10) => P.inform(ids).then(() => art.ready(ids, ms));
   /** the same, but a panel never waits for it: what is not here at once is set when it comes, and the panel drawn again */
-  P.soon = async (ids) => { const at = turn; let come = false; const all = P.inform(ids).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) { all.then(lifted).then(() => { if (at === turn && P.open && !touched) P.again(); }); } };
+  P.soon = async (ids, then = () => null) => { const at = turn; let come = false; const all = P.inform(ids).then(then).then(() => { come = true; }); await Promise.race([all, new Promise((go) => { setTimeout(go, 90); })]); if (!come) { all.then(lifted).then(() => { if (at === turn && P.open && !touched) P.again(); }); } };
   /** a card as a button: its painted face, and a line under it */
-  P.tile = (id, label, on, more = {}) => { const i = infos.get(id) || P.infoOf(id), n = i.gate ? pts(i.gate) : '', under = String(label || '').replace(n, '').replace('★', 'pinned').trim(); return el('button', { type: 'button', class: 'tile' + (more.class ? ' ' + more.class : ''), 'data-card': id, 'aria-label': [i.name, under === i.name ? '' : under, n && 'power ' + n].filter(Boolean).join(', '), onclick: on }, art.onto(el('canvas', { width: 384, height: 560 }), id), label ? el('span', {}, label) : null); };
+  P.tile = (id, label, on, more = {}) => { const i = infos.get(id) || P.infoOf(id), n = i.gate ? pts(i.gate) : '', under = String(label || '').replace(n, '').replace('★', 'pinned').replace('●', 'plays').trim(); return el('button', { type: 'button', class: 'tile' + (more.class ? ' ' + more.class : ''), 'data-card': id, 'aria-label': [i.name, under === i.name ? '' : under, n && 'power ' + n].filter(Boolean).join(', '), onclick: on }, art.onto(el('canvas', { width: 384, height: 560 }), id), label ? el('span', {}, label) : null); };
 
   // ── the menu, and the doors under the title ─────────────────────────────────────────────────────────────────────────
   const DOORS = [['campaign', 'Campaign'], ['arena', 'Arena'], ['raids', 'Raids'], ['cards', 'Cards'], ['sheet', 'Your sheet'], ['hero', 'Hero'], ['how', 'How it works']];

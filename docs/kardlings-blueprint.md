@@ -5,7 +5,7 @@
 **Live: [sjgant80-hub.github.io/kardlings/](https://sjgant80-hub.github.io/kardlings/)** · 28 December 2026
 
 - **44** rule files decide everything. Facts in, numbers out
-- **1,849 of 1,849** planted faults caught by their tests
+- **1,853 of 1,853** planted faults caught by their tests
 - **0** servers, accounts, build steps and outside scripts
 - **144** files is all a browser ever loads: 39 MB, the hospital’s records included
 
@@ -106,7 +106,7 @@
 
 ## The 44 rule files
 
-*Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 52331129657](https://github.com/sjgant80-hub/kardlings/actions/runs/52331129657).*
+*Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 52442667495](https://github.com/sjgant80-hub/kardlings/actions/runs/52442667495).*
 
 | File | What it decides | Faults planted | Caught |
 | --- | --- | ---: | ---: |
@@ -114,7 +114,7 @@
 | `data` | The records: checked to the byte, cut into FIT, GATE and TEST | 30 | 30 |
 | `mind` | A card’s rules: grown, measured, asked about one case | 45 | 45 |
 | `lane` | What a team of cards scores on 96 cases, and who wins a trade | 21 | 21 |
-| `deck` | What a card costs, and the twelve each side brings | 14 | 14 |
+| `deck` | What a card costs, and the twelve each side brings | 18 | 18 |
 | `match` | The turn machine: two sides, three lanes, six turns | 33 | 33 |
 | `table` | A match laid out from a short setup, one move at a time | 19 | 19 |
 | `foe` | The rival: three levels, seeing only its own hand | 7 | 7 |
@@ -179,7 +179,7 @@
 | `game/match.js` | Plays out what the match worker decided | 26 |
 | `game/play.js` | The match worker: holds the table and its judge | 11 |
 | `game/work.js` | The slow work: growing, fusing, raids, duels | 26 |
-| `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 30 |
+| `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 31 |
 
 | File | What it does | KB |
 | --- | --- | ---: |

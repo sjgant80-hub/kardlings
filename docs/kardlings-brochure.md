@@ -234,7 +234,7 @@
 
 ### Built to be checked
 
-- **44 rule files** decide every number, each tested by breaking it on purpose: 1,849 of 1,849 planted faults caught
+- **44 rule files** decide every number, each tested by breaking it on purpose: 1,853 of 1,853 planted faults caught
 - **102 of 109** predictions held, each written down and sealed before it was measured. 7 failed, and are published
 - **Teams win.** In a duel two cards rank the same 64 cases and the better order wins. With a kit: 244 of 298. Alone: 133 of 272 (not fully blind: dry-run before the seal; see Proof)
 - **1,000 of 1,000** drop cards beat a coin toss on rows sealed away from all of this

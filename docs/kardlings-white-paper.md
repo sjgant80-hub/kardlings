@@ -543,13 +543,13 @@
 
 *Tests prove nothing until something breaks them. The gate breaks every rule file on purpose.*
 
-- **1,849 of 1,849** planted faults caught
+- **1,853 of 1,853** planted faults caught
 - **44** rule files, every one clean
 - **0** faults let through or excused
 
 - **How.** One comparison, one and, one plus-one at a time is turned round, and the tests must fail
 - **Where.** On GitHub’s machines, on the very bytes this game runs
-- **The run.** [52331129657](https://github.com/sjgant80-hub/kardlings/actions/runs/52331129657), finished 28 December 2026
+- **The run.** [52442667495](https://github.com/sjgant80-hub/kardlings/actions/runs/52442667495), finished 29 December 2026
 - **The gate itself** is pinned to one commit of a public repository, byte for byte
 - **Junk.** A damaged file, card or receipt is refused in words. In the 15 newest rule files, every function is handed junk in every seat and must answer
 

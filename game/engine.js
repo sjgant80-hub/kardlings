@@ -212,6 +212,11 @@ export async function bring(set, { first: want = null, open: anyone = false } = 
   const own = ownOf(all.filter(called).map(sized), all.filter((x) => !called(x)).map(sized), guest ? { ...sized(guest), cost: costOf(gate(guest), gatesOf(null)) } : null).map((x) => fielded(x.v)), seated = (id) => Boolean(id) && (own.some((c) => c.id === id) || Boolean(guest && guest.v.id === id));
   return { open: seated(want) ? want : own.some((c) => c.id === E.heroId) ? E.heroId : null, mine: own, guest: guest ? { ...fielded(guest.v), gate: gate(guest), from: guest.h.set || guest.h.own.key } : null };
 }
+/** which of your cards a match on their own business takes, and your guest: what the cards page marks → a Set of ids */
+export async function coming() {
+  const sets = [...new Set(mine().map((v) => (homeOf(v) || {}).set).filter(Boolean))], sides = await Promise.all((sets.length ? sets : ['telco']).map((set) => bring(set)));
+  return new Set(sides.flatMap((s) => [...s.mine, s.guest]).filter(Boolean).map((c) => c.id));
+}
 
 // ── your sheet: a card grown on your own rows, which never leave this browser ─────────────────────────────────────────
 export const sheetOf = (key) => E.owns.find((o) => o.key === key) || null;
