@@ -6,10 +6,10 @@
 // The page itself is asked of the network, for 2.5 seconds at most. If it is the one this copy was made with, or no answer
 // comes, the page and all its files come from this copy, at once. If it is a newer one, its files come from the network and
 // never from here: one old file beside a new page stops the game. That version's own copy takes over when it is whole.
-const VERSION = '23464b8f7908';
+const VERSION = '1f197530009b';
 const CORE = [
-  ['index.html', 'f49004e50e73fc5b'],
-  ['talk.html', 'e25b9cf5398ba7fe'],
+  ['index.html', '14eeae94a7e1bd2a'],
+  ['talk.html', '93c2c3732b6300dc'],
   ['game/game.css', 'b32a3448f73934e9'],
   ['game/door.js', 'd519a298f0ea18db'],
   ['icon.svg', '9073a1303bc5ca32'],
@@ -120,7 +120,7 @@ const CORE = [
   ['drop/log.json', '219aff2880e7d2e4'],
   ['registry/log.json', '37517e5f3dc66819'],
   ['data/prices.lock.json', 'f14038c207961202'],
-  ['data/witness/receipt.json', 'f1aa688be01ca86c'],
+  ['data/witness/receipt.json', 'f042323f72bdb85c'],
   ['vendor/sovereign-enterprise/data/basis.json', '83e9c2effa2f8159'],
   ['vendor/mint-an-app/catalogue-data.json', '960a5abc576c834e'],
   ['vendor/mint-an-app/mint-data.json', 'ee2fb7b0d40d4668'],

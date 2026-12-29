@@ -31,7 +31,7 @@ Traps:
   (`node tools/make-docs.mjs`) and build `house.html` (`node tools/build-house.mjs`) again, for they quote it, then move `main`.
 - **After any change to a file the page loads** run `node tools/shell-list.mjs`: it renews the offline list in `sw.js`, the
   preloads in the two pages, and the SHA-256 each file is named by. Without it the browser refuses the changed file and the
-  page does not start; every tool that serves the tree says so at once.
+  page does not start. The checks say so before they begin; `node tools/serve.mjs` hands the pages out renewed.
 - **A page and its files are of one version.** `sw.js` hands out its own copy whole, or the network’s, never some of each; a
   release’s copy takes over at the word of a page of that release. `game/door.js` opens the page again when the browser had
   an old file left over. `node tools/play-check.mjs --only release` plays through a release on a slow line.

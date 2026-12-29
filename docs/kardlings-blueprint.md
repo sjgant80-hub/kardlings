@@ -5,7 +5,7 @@
 **Live: [sjgant80-hub.github.io/kardlings/](https://sjgant80-hub.github.io/kardlings/)** · 28 December 2026
 
 - **45** rule files decide everything. Facts in, numbers out
-- **1,853 of 1,853** planted faults caught by their tests
+- **1,900 of 1,900** planted faults caught by their tests
 - **0** servers, accounts, build steps and outside scripts
 - **145** files is all a browser ever loads: 39 MB, the hospital’s records included
 
@@ -106,7 +106,7 @@
 
 ## The 45 rule files
 
-*Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 52442667495](https://github.com/sjgant80-hub/kardlings/actions/runs/52442667495).*
+*Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 52471698718](https://github.com/sjgant80-hub/kardlings/actions/runs/52471698718).*
 
 | File | What it decides | Faults planted | Caught |
 | --- | --- | ---: | ---: |
@@ -130,7 +130,7 @@
 | `dossier` | A card’s life: a chain of signed events | 77 | 77 |
 | `drop` | The thousand cards of the drop, made the same way every time | 20 | 20 |
 | `registry` | Who holds a card, so none is handed over twice | 32 | 32 |
-| `wallet` | A player as one file, and two devices or tabs made one again | in the next run |  |
+| `wallet` | A player as one file, and two devices or tabs made one again | 47 | 47 |
 | `breed` | Fusion: a child must beat both parents | 44 | 44 |
 | `kit` | The cards and tools a card wears | 113 | 113 |
 | `build` | Combos: what cards score together | 94 | 94 |
@@ -317,7 +317,7 @@
 | Which business a match uses | `SETS` in `src/data.mjs`, and its words in `data/vocab.json` |
 | A rule of the game | `src/lane.mjs`, `src/match.mjs`. Then the tests, then the gate |
 | A way to play | One view in `game/modes.js`, one rule file in `src/` |
-| Any file the page loads | `node tools/shell-list.mjs` renews the offline list, and the SHA-256 the page names each file by |
+| Any file the page loads | `node tools/shell-list.mjs` renews the offline list, and the SHA-256 the page names each file by. A browser refuses any other |
 
 *A change to a rule file is not done until the gate has broken it and the tests have noticed.*
 
