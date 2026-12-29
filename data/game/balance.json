@@ -1,13 +1,13 @@
 {
  "kind": "kardlings.balance",
- "v": 2,
+ "v": 3,
  "n": 100,
  "words": "balance/<business>/<deal>",
  "players": {
   "hint": "plays the card and lane that lift a lane the most, as the game’s own hint does",
   "dearest": "plays the dearest card it can into the lane where it is furthest behind, and measures nothing"
  },
- "how": "node tools/balance.mjs --n 100 --runs 60",
+ "how": "node tools/balance.mjs --n 100 --runs 60 --keepers 12",
  "rows": [
   {
    "set": "telco",
@@ -283,7 +283,7 @@
  "runs": {
   "n": 60,
   "words": "balance/run/<business>/<run>",
-  "rule": "both pick their stops blindly, take the card that leaves their party highest, fuse and train nothing, and bring no card from outside the run",
+  "rule": "both pick their stops blindly, take the card that leaves their party highest, fuse and train nothing, and bring no card from outside the run; of the cards they won, the strongest come to a match, two of a cost at most",
   "rows": [
    {
     "set": "telco",
@@ -298,45 +298,45 @@
     "set": "telco",
     "player": "dearest",
     "n": 60,
-    "won": 24,
-    "crowned": 23,
-    "reached": 24,
-    "matches": 317
+    "won": 25,
+    "crowned": 24,
+    "reached": 25,
+    "matches": 316
    },
    {
     "set": "shop",
     "player": "hint",
     "n": 60,
-    "won": 41,
+    "won": 42,
     "crowned": 1,
-    "reached": 42,
-    "matches": 307
+    "reached": 43,
+    "matches": 305
    },
    {
     "set": "shop",
     "player": "dearest",
     "n": 60,
-    "won": 41,
+    "won": 39,
     "crowned": 1,
-    "reached": 42,
-    "matches": 313
+    "reached": 41,
+    "matches": 309
    },
    {
     "set": "credit",
     "player": "hint",
     "n": 60,
-    "won": 48,
-    "crowned": 48,
-    "reached": 48,
-    "matches": 308
+    "won": 47,
+    "crowned": 47,
+    "reached": 47,
+    "matches": 310
    },
    {
     "set": "credit",
     "player": "dearest",
     "n": 60,
-    "won": 26,
-    "crowned": 26,
-    "reached": 26,
+    "won": 25,
+    "crowned": 25,
+    "reached": 25,
     "matches": 308
    },
    {
@@ -361,9 +361,9 @@
     "set": "bank",
     "player": "hint",
     "n": 60,
-    "won": 37,
+    "won": 36,
     "crowned": 0,
-    "reached": 47,
+    "reached": 46,
     "matches": 317
    },
    {
@@ -374,6 +374,89 @@
     "crowned": 1,
     "reached": 30,
     "matches": 325
+   }
+  ]
+ },
+ "kept": {
+  "n": 12,
+  "runs": 8,
+  "words": "balance/keep/<business>/<player>/<run>",
+  "rule": "one player follows the hint through 8 runs in a row and keeps every card won, and each boss that falls",
+  "rows": [
+   {
+    "set": "telco",
+    "n": 12,
+    "won": [
+     10,
+     11,
+     9,
+     9,
+     11,
+     12,
+     11,
+     8
+    ],
+    "held": 541
+   },
+   {
+    "set": "shop",
+    "n": 12,
+    "won": [
+     7,
+     10,
+     10,
+     10,
+     8,
+     11,
+     9,
+     7
+    ],
+    "held": 504
+   },
+   {
+    "set": "credit",
+    "n": 12,
+    "won": [
+     11,
+     9,
+     10,
+     9,
+     8,
+     9,
+     10,
+     8
+    ],
+    "held": 500
+   },
+   {
+    "set": "adult",
+    "n": 12,
+    "won": [
+     9,
+     10,
+     9,
+     8,
+     10,
+     9,
+     7,
+     10
+    ],
+    "held": 522
+   },
+   {
+    "set": "bank",
+    "n": 12,
+    "won": [
+     8,
+     11,
+     10,
+     10,
+     12,
+     11,
+     10,
+     9
+    ],
+    "held": 538
    }
   ]
  }

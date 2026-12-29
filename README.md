@@ -112,7 +112,7 @@ writes the claimant’s card to `out/`, and prints a claim-gated reply. The tool
 | `drop/` · `decoder/v1/` | the thousand cards and every search behind them · the exact files that read a card, frozen at the drop |
 | `data/` | the six public datasets, their hashes and licences (`data/SOURCES.json`), and the eighteen organs’ records |
 | `data/witness/receipt.json` | the mutation gate’s last receipt, as GitHub’s runner wrote it |
-| `data/game/` | what was measured of the game itself: a whole play-through, frames a second, the balance of 3,000 matches and 600 campaign runs |
+| `data/game/` | what was measured of the game itself: a whole play-through, frames a second, the balance of 3,000 matches and 1,080 campaign runs |
 | `vendor/` | code of the same house, each part from one commit (`vendor/SOURCES.json`); `vendor/light/` is LIGHT, which makes a match small enough to be a link |
 
 ## Credits

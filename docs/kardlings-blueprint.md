@@ -189,7 +189,7 @@
 | `game/modes.js` | Campaign, arena, raids, guild | 40 |
 | `game/cards.js` | Your cards, the forge, saving and giving | 27 |
 | `game/sheet.js` | Your spreadsheet becomes a card | 11 |
-| `game/hero.js` | Your hero, its apps, your record | 13 |
+| `game/hero.js` | Your hero, its apps, your record | 14 |
 | `game/codex.js` | The numbers inside the explaining panels | 7 |
 | `game/talk.js` | Talking to your hero with your own AI key: talk.html alone | 22 |
 | `game/words.js` | How a rule, a name and a score are said | 12 |

@@ -2,7 +2,7 @@
 // seed, no card twice; your own cards and a guest take the place of the dealt card nearest their cost.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COSTS, EACH, SIZE, OWN, FIRST, costOf, poolOf, takePlace, dealDecks } from '../src/deck.mjs';
+import { COSTS, EACH, SIZE, OWN, FIRST, costOf, poolOf, takePlace, ownOf, dealDecks } from '../src/deck.mjs';
 
 const id = (k) => String(k).padStart(16, '0'), drop = [...Array.from({ length: 48 }, (_, k) => ({ card: id(k), domain: 'toy-' + 'abc'[k % 3], gate: 600000 + ((k * 37) % 48) * 1000 })), { card: 'f'.repeat(16), domain: 'toys-a', gate: 1 }];
 const pool = poolOf(drop, 'toy'), costs = (d) => d.map((c) => c.cost).sort();
@@ -41,6 +41,23 @@ test('your own cards of the business take the places of the dealt cards nearest 
   assert.deepEqual(costs(d[0]), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]); assert.ok(d[0].filter((c) => c.id.startsWith('mine')).every((c) => c.held)); assert.ok(d[1].every((c) => !c.id.startsWith('mine')));
   const three = dealDecks('o', pool, { mine: [6, 6, 6].map((cost, k) => ({ id: 'm' + k, gate: 9, cost })) }).decks[0]; assert.deepEqual(costs(three), [1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6], 'a third six takes the place of a five, never of your own');
   const tied = dealDecks('o', pool, { mine: ['c', 'a', 'e', 'b', 'f', 'd'].map((x) => ({ id: x, gate: 5, cost: 2 })) }).decks[0].filter((c) => c.held).map((c) => c.id).sort(); assert.deepEqual(tied, ['a', 'b', 'c', 'd', 'e'], 'level scores: the first ids');
+});
+
+test('which of your own come: the strongest, two of a cost at most, so the deck keeps its shape', () => {
+  const c = (id, cost, gate) => ({ id, cost, gate }), ids = (l) => l.map((x) => x.id).join(' '), held = [c('p', 1, 610), c('six1', 6, 900), c('six2', 6, 890), c('six3', 6, 880), c('six4', 6, 870), c('five1', 5, 800), c('five2', 5, 790), c('five3', 5, 780), c('four1', 4, 700), c('three1', 3, 650)], was = JSON.stringify(held);
+  assert.equal(ids(ownOf([], held)), 'six1 six2 five1 five2 four1', 'the third six and the third five stay home'); assert.equal(JSON.stringify(held), was, 'what is handed in is left as it was');
+  assert.equal(ids(ownOf([], held.slice(1, 5))), 'six1 six2', 'four that cost 6: two of them, and the deal fills the rest');
+  assert.equal(ids(ownOf([], [c('b', 2, 5), c('a', 2, 5), c('d', 2, 5), c('e', 3, 5)])), 'a b e', 'level scores are read in the order of their ids');
+  assert.deepEqual(ownOf([], []), []);
+  const mine = ownOf([], held), [deck] = dealDecks('shape', pool, { mine }).decks; assert.deepEqual(costs(deck), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]); assert.equal(deck.filter((x) => x.held).length, 5);
+});
+
+test('a card you asked for or pinned always comes, before any other and in the order you gave; a guest counts among its cost', () => {
+  const c = (id, cost, gate) => ({ id, cost, gate }), ids = (l) => l.map((x) => x.id).join(' '), rest = [c('six', 6, 900), c('five', 5, 800), c('five2', 5, 790), c('five3', 5, 785), c('four', 4, 700), c('three', 3, 650), c('three2', 3, 640)];
+  assert.equal(ids(ownOf([c('low', 1, 510), c('pin', 6, 870)], rest)), 'low pin six five five2'); assert.equal(ids(ownOf([c('x', 6, 1), c('y', 6, 2), c('z', 6, 3)], rest)), 'x y z five five2', 'three pinned sixes all come, and no fourth');
+  assert.equal(ids(ownOf(['a', 'b', 'd', 'e', 'f', 'g'].map((id, k) => c(id, 6, k)), rest)), 'a b d e f', 'five at most, pinned or not');
+  assert.equal(ids(ownOf([], rest, c('guest', 5, 1))), 'six five four three three2', 'with a guest that costs 5, one five of your own'); assert.equal(ids(ownOf([], rest, null)), 'six five five2 four three');
+  assert.equal(ids(ownOf([c('p1', 4, 1), c('p2', 4, 2)], [c('q', 4, 9), c('r', 2, 1)])), 'p1 p2 r', 'the two you pinned are the two of that cost');
 });
 
 test('the place a card takes: the nearest cost, the first of two as near, never one already taken', () => {

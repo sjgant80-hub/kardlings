@@ -71,11 +71,13 @@ export function heroViews({ P, sound, art }) {
   V.box.wide = true;
 
   // ── the record ──────────────────────────────────────────────────────────────────────────────────────────────────────
-  V.record = async () => {
-    const spot = el('div', { class: 'out', role: 'status' }), r = await logbook(), l = E.st.record; if (!l) return [P.head('Your record'), el('p', { class: 'red' }, (r && r.why) || 'Nothing on it yet')];
-    const by = (t) => l.log.filter((x) => x.entry.type === t).length, made = l.log.filter((x) => x.entry.by === E.me.pub).length;
-    const again = async () => { const x = await busy(spot, 'Every signature and every gate again', relive()); fill(spot, x.ok && x.same ? el('p', { class: 'teal' }, 'Replayed from nothing in ' + num(x.ms) + ' ms: all ' + x.n + ' entries hold') : el('p', { class: 'red' }, x.why || 'It replays to another end')); };
-    return [P.head('Your record', 'signed, and replayable by anyone'), el('ul', { class: 'facts big' }, el('li', {}, el('b', {}, num(l.log.length)), ' entries, each through its own check'), el('li', {}, el('b', {}, num(made)), ' things you made: cards and apps, signed by you'), el('li', {}, el('b', {}, num(by('value'))), ' measured shares: what each card brought to a party')), spot, el('div', { class: 'row' }, btn('Replay it', again, { class: 'go' }), btn('Save it', () => download(utf8(JSON.stringify(l)), 'kardlings-record-' + E.me.pub.slice(0, 8) + '.json', 'application/json')), btn('Hero', () => P.show('hero')))];
+  /** what is on it already is there at once. What is new goes through its own check behind the page, and is counted in when it holds */
+  V.record = () => {
+    const spot = el('div', { class: 'out', role: 'status' }), list = el('ul', { class: 'facts big' }), red = (why) => el('p', { class: 'red' }, why), none = 'Nothing on it yet', filed = logbook().catch((e) => ({ ok: false, why: String(e.message || e) }));
+    const told = () => { const l = E.st.record, n = (f) => (l ? num(l.log.filter((x) => f(x.entry)).length) : '–'); fill(list, [[n(() => true), ' entries, each through its own check'], [n((e) => e.by === E.me.pub), ' things you made: cards and apps, signed by you'], [n((e) => e.type === 'value'), ' measured shares: what each card brought to a party']].map(([b, say]) => el('li', {}, el('b', {}, b), say))); return Boolean(l); };
+    if (told()) filed.then(told); else busy(spot, 'Putting what you hold through its checks', filed).then((r) => fill(spot, told() ? null : red(r.why || none)));
+    const again = async () => { const x = await busy(spot, 'Every signature and every gate again', filed.then(() => (E.st.record ? relive() : { ok: false, why: none }))); fill(spot, x.ok && x.same ? el('p', { class: 'teal' }, 'Replayed from nothing in ' + num(x.ms) + ' ms: all ' + x.n + ' entries hold') : red(x.why || 'It replays to another end')); };
+    return [P.head('Your record', 'signed, and replayable by anyone'), list, spot, el('div', { class: 'row' }, btn('Replay it', again, { class: 'go' }), btn('Save it', async () => { await filed; if (!E.st.record) return P.say(none, true); return download(utf8(JSON.stringify(E.st.record)), 'kardlings-record-' + E.me.pub.slice(0, 8) + '.json', 'application/json'); }), btn('Hero', () => P.show('hero')))];
   };
   return V;
 }

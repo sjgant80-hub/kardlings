@@ -8,8 +8,8 @@
    "name": "Blueprint",
    "pages": 15,
    "bytes": 1354524,
-   "from": "267890f2198b5bbfd8aea6c051e56baeacae7420df0ccc444e0fd3f5932e2a40",
-   "pdf": "7a0f4bf8a5da870fde62b151c919244d1a9646bd92b4d0bc36ee29013571ab64",
+   "from": "7640012875468414a146ffad0dea837fcd731795fd4abf42f97553025d682875",
+   "pdf": "b5c6cea3dcf8ad95f512f969e41717c4ef941465180801fd7ff514bcf48bdf1b",
    "starts": {
     "The shape of it": 2,
     "Six rules it is built by": 3,
@@ -32,7 +32,7 @@
    "pages": 14,
    "bytes": 1756850,
    "from": "b27ceee7321433f484059fb56c1f161717afe3ba69369da5cdee9aef3f7a4b88",
-   "pdf": "60491f8e9fb302edacc4a9e432b1c4f2295df6278f17477de93d66b62bacffd0",
+   "pdf": "72f2ced92e32bc76a219183640585888a9c5e413b599a7cb97cbb69c7dfa06dd",
    "starts": {
     "What it does": 2,
     "What you get back": 3,
@@ -53,9 +53,9 @@
    "file": "docs/kardlings-white-paper",
    "name": "White paper",
    "pages": 27,
-   "bytes": 2298795,
-   "from": "b8c2410d3e17cd86bd9e8293b2ee07f4bfc50e8ed086fc7417fe65ae8e69f4ca",
-   "pdf": "d8ae955b4de645805c37e12044278f0bd54e4e1bd7e62f9196eb41eacff18ad0",
+   "bytes": 2316380,
+   "from": "790ca81cfaee7542eef0bb3dcde339a9e3a7e1556518a2d9201259ed4df3c4fc",
+   "pdf": "f12e20b4b2a9cb1e04e8dd8ea04f0b5308aedbfabdafdde3332e4d4563391217",
    "starts": {
     "What is claimed": 2,
     "The records": 3,

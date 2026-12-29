@@ -257,13 +257,14 @@
 ### How a deal is kept even
 
 - Twelve cards a side: two of every cost, from one shuffle, never the same card twice
+- Of your own cards, your five strongest come, two of a cost at most: each takes the place of a dealt one
 - The first four always hold a card you can play on turn 1
 - The foe settles its turn before you play, from its own seat
 - Quick matches: Rookies for two wins, Regulars to six, then Sharps
 
 ## A campaign, start to finish
 
-*Seven stops, the last a boss. 600 whole runs, played out by the same code.*
+*Seven stops, the last a boss. 1,080 whole runs, played out by the same code.*
 
 ![A campaign map: seven stops in a row, four of them done, with the party’s number beside the boss’s](shots/map.jpg)
 
@@ -271,11 +272,19 @@
 
 | Campaign runs won |  |
 | --- | ---: |
-| Playing the hint | 212 of 300 |
-| Playing the dearest card | 150 of 300 |
+| Playing the hint | 211 of 300 |
+| Playing the dearest card | 148 of 300 |
 | *Half the runs* |  |
 
 *Both pick their stops blindly and take the card that leaves their party highest, as the screen shows it. Neither fuses, trains or brings a card from outside: a player can do all three. 5.2 matches a run.*
+
+### Run after run, every card kept
+
+| Their run | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Won, of 60 | 45 | 51 | 48 | 46 | 49 | 52 | 47 | 42 |
+
+*60 players of the hint. First runs: 45 of 60 won. Later ones: 335 of 420, with the cards of the earlier ones in the deck and in the party.*
 
 ### The rules
 
@@ -288,13 +297,13 @@
 
 | Runs won | With the hint | Dearest card | Crowned, with the hint |
 | --- | ---: | ---: | ---: |
-| Phone company | 46 of 60 | 24 of 60 | 45 |
-| Online shop | 41 of 60 | 41 of 60 | 1 |
-| Credit cards | 48 of 60 | 26 of 60 | 48 |
+| Phone company | 46 of 60 | 25 of 60 | 45 |
+| Online shop | 42 of 60 | 39 of 60 | 1 |
+| Credit cards | 47 of 60 | 25 of 60 | 47 |
 | Census | 40 of 60 | 34 of 60 | 40 |
-| Bank | 37 of 60 | 25 of 60 | 0 |
+| Bank | 36 of 60 | 25 of 60 | 0 |
 
-- **362 of the 379** parties that reached the boss beat it. Runs end on lost matches
+- **359 of the 377** parties that reached the boss beat it. Runs end on lost matches
 
 ## Your own sheet
 

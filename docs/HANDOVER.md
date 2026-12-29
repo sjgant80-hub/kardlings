@@ -68,6 +68,9 @@ Traps:
   set by the searches that opened it (`worldBossesOf` in `src/raid.mjs`), and it wears PixelWhisperer’s crest, never a card.
 - **A card has one number too: the one on its face** (`numberOf` in `src/table.mjs`). A fused card is born by a stricter, sealed
   join (`mindOf` in `src/mind.mjs`), which can land a tenth or two away. That one decides births and is never shown.
+- **Five of your cards come to a match: your strongest, two of a cost at most** (`ownOf` in `src/deck.mjs`; pinned ones always). It was
+  once the five strongest, which all cost 6: each card won made the next run harder, and the odds never showed it, because the player
+  they measured began every run with nothing. `tools/balance.mjs` now also plays eight runs in a row with every card kept.
 - **A press is answered once.** `once()` in `game/dom.js` wraps every `onclick`: return the promise of what a press starts, and the
   button waits for it. `oneAtATime()` stops a second press in the same place from landing on what has just been drawn.
 - **Two ways to close a panel.** `P.leave` is the player’s: with no match on the table it brings the title back. `P.close` is the
@@ -251,7 +254,7 @@ Each would be sealed before it runs. None is owed by the game.
   against the plain search as the control.
 - **Anti-combos.** None arose in 80 builds of the drop’s single-department cards. They need overlapping knowledge: a
   population of fused cards would measure them.
-- **Does the match reward skill?** The balance of 3,000 matches and 600 campaign runs (`data/game/balance.json`) says
+- **Does the match reward skill?** The balance of 3,000 matches and 1,080 campaign runs (`data/game/balance.json`) says
   the hint’s play beats every level; the record of people playing would say how fast they learn it.
 
 ## Simon’s doors

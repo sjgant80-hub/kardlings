@@ -38,7 +38,7 @@ export function cardViews({ P, art, sound, match }) {
     const chip = (k, label, n) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(look.set === k), onclick: () => { look.set = k; look.page = 0; return P.again(); } }, label + ' ' + n);
     return [P.head('Your cards', all.length + ' held · 1,000 in the drop'), Object.keys(count).length > 1 ? el('div', { class: 'chips' }, chip('all', 'All', all.length), Object.keys(count).map((k) => chip(k, wordOf(k), count[k]))) : null,
       el('div', { class: 'tiles' }, here.map((v) => P.tile(v.id, (E.st.play.pins.includes(v.id) ? '★ ' : '') + (gate(v.id) ? pts(gate(v.id)) : nameOf(v.id)), () => P.show('card', v.id)))),
-      el('div', { class: 'row' }, turn, btn(T.on ? 'Stop' : 'Level all up', train, { 'aria-pressed': String(T.on) }), btn('Open a card', P.pickFile), btn('Save key file', P.saveKey), btn('My key', () => P.show('mykey'))), T.on || T.done ? (T.line = el('p', { class: 'note', role: 'status' }, T.say())) : null];
+      el('div', { class: 'row' }, turn, btn(T.on ? 'Stop' : 'Level all up', train, { 'aria-pressed': String(T.on) }), btn('Open a card', P.pickFile), btn('Save key file', P.saveKey), btn('My key', () => P.show('mykey'))), (T.line = el('p', { class: 'note', role: 'status' }, T.on || T.at ? T.say() : 'Your 5 strongest come to a match, 2 of a cost at most. A pinned card always comes'))];
   };
   V.cards.wide = () => mine().length > 4;
   V.mykey = () => [P.head('Your key', 'what others need to give you a card'), el('p', { class: 'code' }, E.me.pub), el('ul', { class: 'facts' }, el('li', {}, 'Made in this browser. It signs every card you make, level or give'), el('li', {}, 'Kept here locked: it can sign, and no page can read it out'), el('li', {}, 'Save the key file to move your cards to another device')),
@@ -84,9 +84,10 @@ export function cardViews({ P, art, sound, match }) {
   }
   /** training: every card you hold searches for a level, one after another, for as long as you leave it on. It stands still while you play */
   const T = { on: false, done: 0, levels: 0, at: '', line: null, say: () => (T.on ? 'Levelling up ' + T.at + ' · ' : 'Stopped · ') + num(T.done) + ' searches · ' + T.levels + (T.levels === 1 ? ' level' : ' levels') + ' gained' + (T.on ? (playing() ? ' · waits while you play' : ' · leave this open, all night if you like') : '') };
+  const told = () => { if (T.line && T.line.isConnected) T.line.textContent = T.say(); };
   P.training = () => (T.on ? 'training · ' + T.levels + (T.levels === 1 ? ' level' : ' levels') + ' gained' : '');
   async function train() {
-    if (T.on) { T.on = false; return P.again(); } Object.assign(T, { on: true, done: 0, levels: 0, at: 'your cards' }); P.again(); const told = () => { if (T.line && T.line.isConnected) T.line.textContent = T.say(); };
+    if (T.on) { T.on = false; told(); return P.again(); } Object.assign(T, { on: true, done: 0, levels: 0, at: 'your cards' }); P.again();
     while (T.on) {
       let ran = 0;
       for (const { id } of mine().filter((v) => homeOf(v))) {

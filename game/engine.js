@@ -7,7 +7,7 @@ import { verify, facts, give, addReceipt, reskin, issue, rarityOf } from '../src
 import { record } from '../src/registry.mjs';
 import { recipesOf, seedsFor } from '../src/mind.mjs';
 import { demoMaker, themeOf } from '../src/drop.mjs';
-import { poolOf, costOf, OWN } from '../src/deck.mjs';
+import { poolOf, costOf, ownOf } from '../src/deck.mjs';
 import { campaign, chaptersOf } from '../src/campaign.mjs';
 import { worldBossesOf, bossesOf } from '../src/raid.mjs';
 import { sealMatch } from '../src/matchproof.mjs';
@@ -200,14 +200,16 @@ const ladders = new Map();
 /** every drop score of a business, or of the whole drop: what a cost is read off */
 export function gatesOf(set) { if (!ladders.has(set)) ladders.set(set, [...E.lines.values()].filter((l) => !set || l.domain.startsWith(set + '-')).map((l) => l.gate)); return ladders.get(set); }
 
-/** your side of a match on a business: your pinned cards first, then your strongest; and one guest from another ground */
+/** your side of a match on a business: your pinned cards first, then your strongest, two of a cost at most; and one guest from another ground */
 export async function bring(set, { first: want = null, open: anyone = false } = {}) {
   const here = [], away = [], pins = new Set(E.st.play.pins);
   for (const v of mine()) { const h = homeOf(v); if (h && !(anyone && h.own)) (h.set === set ? here : away).push({ v, h }); }   // anyone: only cards whose records everybody has
   const n = await numbers([...here, ...away.filter((x) => x.h.own || pins.has(x.v.id) || x.v.id === want || x.v.id === E.heroId)].map((x) => x.v)), gate = (x) => (n.get(x.v.id) || { gate: 0 }).gate || 0;
   // the card you asked for leads; at home your hero is next, then the pinned; a guest seat goes to a pinned card, then one of your own sheet, then the hero
   const by = (...tests) => (a, b) => tests.reduce((d, t) => d || Number(t(b)) - Number(t(a)), 0) || gate(b) - gate(a), asked = (x) => x.v.id === want, hero = (x) => x.v.id === E.heroId, pin = (x) => pins.has(x.v.id), list = (l, ...tests) => l.filter((x) => gate(x)).sort(by(...tests));
-  const [guest] = list(away, asked, pin, (x) => Boolean(x.h.own), hero), own = list(here, asked, hero, pin).slice(0, OWN).map((x) => fielded(x.v)), seated = (id) => Boolean(id) && (own.some((c) => c.id === id) || Boolean(guest && guest.v.id === id));
+  const [guest] = list(away, asked, pin, (x) => Boolean(x.h.own), hero), sized = (x) => ({ id: x.v.id, gate: gate(x), cost: n.get(x.v.id).cost, v: x.v }), called = (x) => asked(x) || hero(x) || pin(x), all = list(here, asked, hero, pin);
+  // a guest is priced among the whole drop, as the table does it
+  const own = ownOf(all.filter(called).map(sized), all.filter((x) => !called(x)).map(sized), guest ? { ...sized(guest), cost: costOf(gate(guest), gatesOf(null)) } : null).map((x) => fielded(x.v)), seated = (id) => Boolean(id) && (own.some((c) => c.id === id) || Boolean(guest && guest.v.id === id));
   return { open: seated(want) ? want : own.some((c) => c.id === E.heroId) ? E.heroId : null, mine: own, guest: guest ? { ...fielded(guest.v), gate: gate(guest), from: guest.h.set || guest.h.own.key } : null };
 }
 
