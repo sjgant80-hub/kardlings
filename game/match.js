@@ -31,7 +31,7 @@ export function createMatch({ scene, sound, art, over, last }) {
 
   // ── the deal ────────────────────────────────────────────────────────────────────────────────────────────────────────
   M.deal = async (opts) => {
-    const n = ++M.n; Object.assign(M, { live: true, attract: Boolean(opts.attract), watch: opts.watch || null, hands: !opts.attract && !opts.watch, lent: lentTo(opts.receipt), opts, acts: [], combos: new Map(), told: new Set(), best: null, peeks: {}, ends: 0 });
+    const n = ++M.n; Object.assign(M, { live: true, attract: Boolean(opts.attract), watch: opts.watch || null, hands: !opts.attract && !opts.watch, by: E.me.pub, lent: lentTo(opts.receipt), opts, acts: [], combos: new Map(), told: new Set(), best: null, peeks: {}, ends: 0 });
     stopRope(); scene.fast(1); scene.clear(); scene.phase = M.attract ? 'title' : 'keep'; scene.attract = M.attract; scene.busy = true;
     // four backs leave the deck on the press; they turn over when the table has been laid and their faces are painted
     if (!M.attract) for (let k = 0; k < 4; k++) setTimeout(() => { if (n !== M.n || M.dealt === n) return; const id = 'wait/' + n + '/' + k, c = scene.card(id, { side: 0, zone: 'hand', cost: 99, foil: 0 }); scene.put(c, fromDeck()); scene.hand.push(id); sound.play('draw'); }, k * 90);

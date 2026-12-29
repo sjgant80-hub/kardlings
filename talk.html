@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#02070c">
+<meta name="version" content="23464b8f7908">
 <title>Talk to your hero — Kardlings</title>
 <meta name="description" content="Your hero answers from its card's own rules first, then from what it remembers of you, and only then from your own AI key, inside the limit you signed.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -18,55 +19,57 @@
 :root{color-scheme:dark;--u:1;--bg:#02070c;--bg2:#060e18;--panel:#081320;--ink:#e9f2f6;--soft:#aebecb;--muted:#7f95a6;--teal:#49e8c8;--gold:#ffcf6a;--red:#ff6b6b;--violet:#c39bff;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.06);--display:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
 html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 </style>
-<link rel="stylesheet" href="game/game.css">
+<link rel="stylesheet" href="game/game.css" integrity="sha256-syo0SPc5NOlwO51n9Jjmu1BiFIcyoYR2GRECdtm4wdE=">
 <!-- load: tools/shell-list.mjs -->
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2" crossorigin>
-<link rel="modulepreload" href="game/engine.js">
-<link rel="modulepreload" href="game/words.js">
-<link rel="modulepreload" href="game/dom.js">
-<link rel="modulepreload" href="src/hero.mjs">
-<link rel="modulepreload" href="src/talker.mjs">
-<link rel="modulepreload" href="src/dossier.mjs">
-<link rel="modulepreload" href="src/data.mjs">
-<link rel="modulepreload" href="src/lane.mjs">
-<link rel="modulepreload" href="src/copy.mjs">
-<link rel="modulepreload" href="vendor/fall-os/seed.mjs">
-<link rel="modulepreload" href="src/registry.mjs">
-<link rel="modulepreload" href="src/mind.mjs">
-<link rel="modulepreload" href="src/drop.mjs">
-<link rel="modulepreload" href="src/deck.mjs">
-<link rel="modulepreload" href="src/campaign.mjs">
-<link rel="modulepreload" href="src/raid.mjs">
-<link rel="modulepreload" href="src/matchproof.mjs">
-<link rel="modulepreload" href="src/item.mjs">
-<link rel="modulepreload" href="src/gear.mjs">
-<link rel="modulepreload" href="src/ladder.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/genome.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs">
-<link rel="modulepreload" href="game/files.js">
-<link rel="modulepreload" href="vendor/fall-os/kard.mjs">
-<link rel="modulepreload" href="src/cost.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/silos.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/fresh.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/fresh2.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/compose.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/select.mjs">
-<link rel="modulepreload" href="vendor/fall-os/organs/estate.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/germinate.mjs">
-<link rel="modulepreload" href="src/tournament.mjs">
-<link rel="modulepreload" href="src/kit.mjs">
-<link rel="modulepreload" href="src/mesh.mjs">
-<link rel="modulepreload" href="src/table.mjs">
-<link rel="modulepreload" href="src/foe.mjs">
-<link rel="modulepreload" href="vendor/fall-kit/socket.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/baseline.mjs">
-<link rel="modulepreload" href="src/arena.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/stats.mjs">
-<link rel="modulepreload" href="src/match.mjs">
+<link rel="modulepreload" href="game/engine.js" integrity="sha256-QYcS8CMwaTyBV1fU/VVBeET96ZasyBJCGvkyQjIpcQQ=">
+<link rel="modulepreload" href="game/words.js" integrity="sha256-1NGMuaXkGVHFWB/mtsyL0g0wjEukeb/Rfs+AVCTZ+Wg=">
+<link rel="modulepreload" href="game/dom.js" integrity="sha256-XJZcPZ+DLUkRhbKgvRrJTo584O6q+UNODK/CxzAadt8=">
+<link rel="modulepreload" href="src/hero.mjs" integrity="sha256-kKm5ocoCYNHF3aQRV/xsMK7Sp/iSnKtNjvDG87H+/1w=">
+<link rel="modulepreload" href="src/talker.mjs" integrity="sha256-fo3PDIzG3Ix5K+EzTsQR7R2KKu+xdXO6gA/9pdS9Bbw=">
+<link rel="modulepreload" href="src/dossier.mjs" integrity="sha256-a5K8dOxUUNwdyl5fnt/4+8eDc73XBb3fLAkSb/3y9TM=">
+<link rel="modulepreload" href="src/data.mjs" integrity="sha256-55ZPx9kSvBrlHI/uDKuUsY34yHWL40OKUbXOPt2p6kw=">
+<link rel="modulepreload" href="src/lane.mjs" integrity="sha256-60ev20IFVrx/EDCbMuz+wDv9Qre6kgnfVWLPd6d6f1w=">
+<link rel="modulepreload" href="src/copy.mjs" integrity="sha256-A45p7JikQuXRUcuT9IFwHk2PMW8D9Ri54Ysfw576968=">
+<link rel="modulepreload" href="vendor/fall-os/seed.mjs" integrity="sha256-FSH931Z/8ZPO8QmkXLe4cBrgU2y2HDcI9EqLJhNl6/U=">
+<link rel="modulepreload" href="src/registry.mjs" integrity="sha256-w3lL3ylzUNxsdLpuZV37oeqWLBZW26erKR1kSxaAK5U=">
+<link rel="modulepreload" href="src/mind.mjs" integrity="sha256-2jPsLO3VsGpY59QsbVQeAxQTgdUTVtxwODZtMfjRyDk=">
+<link rel="modulepreload" href="src/drop.mjs" integrity="sha256-/59P1xLDiNi6A+GSIQb8gkk3xn+cBccDejcKqtJCUlY=">
+<link rel="modulepreload" href="src/deck.mjs" integrity="sha256-cTYbBeB3BqKn2aWnqQk8nIf1jo2BSytgo8dPaRKnjlE=">
+<link rel="modulepreload" href="src/campaign.mjs" integrity="sha256-sdHrDOp99MgVkv4QbxgGijJ5kIcs6NbWvZEKVXXhB6o=">
+<link rel="modulepreload" href="src/raid.mjs" integrity="sha256-kjZ4sPWu6zrgzILJyg09aOSy4Z2NvmfL5vUgqwa8zN0=">
+<link rel="modulepreload" href="src/matchproof.mjs" integrity="sha256-64vqB2e8HR2kfbFUSXBJd35EWcqZfN8HOxUR5kkx7LU=">
+<link rel="modulepreload" href="src/item.mjs" integrity="sha256-JxYj9YBcRJUP7qoCYCo+JsZSe7fqZFMXuHJxACPeoT0=">
+<link rel="modulepreload" href="src/gear.mjs" integrity="sha256-YPbEpr/z+0Yh266zW/8QDqTpOiLl+fIoaJ4mIEHDow0=">
+<link rel="modulepreload" href="src/ladder.mjs" integrity="sha256-rEVLEOLFvam4TtMpQkgfx2UpMb1/LfTQM+5p5rczYos=">
+<link rel="modulepreload" href="src/sheet.mjs" integrity="sha256-qKsbND+ofPRGgj4fYf5qPf4v236y+nvJYUoo/oKLRDQ=">
+<link rel="modulepreload" href="src/wallet.mjs" integrity="sha256-oEngmUGLs2tkgRO/R9Dg1SV+O6p9J6QlD5YUQtwqJ2Q=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/genome.mjs" integrity="sha256-Rf6yaCO4BkeytQqOo5WtO3q7rh888Km3k6FNHUG2uyU=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs" integrity="sha256-Y2lp/aqsfqsYaMZnDMeoXaHCLWVJjyXoos5a00hxE+A=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs" integrity="sha256-br5Plh/wos6Gk96JGTkhyLU3LE4I1JQTYSEt1MuinSE=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs" integrity="sha256-jr1CYOi3n735gk7L5tbN5iHMAD8dNYJVEBwBuyZ2MjM=">
+<link rel="modulepreload" href="game/files.js" integrity="sha256-mZq0ctb+Al8gNJ3kK9sKEP0IDnZ/d3yEM4I6yckUOhM=">
+<link rel="modulepreload" href="vendor/fall-os/kard.mjs" integrity="sha256-e5GPCqUyGpAg971eiBK31sOTh6Ym//MtUGutrwGIHEQ=">
+<link rel="modulepreload" href="src/cost.mjs" integrity="sha256-eJ7CktulXX/MlzVYM+piHoWCeC5h0R2XLBLK8BOkuTM=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs" integrity="sha256-8ZBO0xtIeUrDRURT1YU+eZUJ3N+LhpX/6ovO39b2DnI=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/silos.mjs" integrity="sha256-LemVm6z90smkt3EibNGuFSH8EXUhFwTqYPywgVxTSJQ=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/fresh.mjs" integrity="sha256-KA1wLTO7aRd215UpLDztyrCQE5cvAn002wsMQIBW/hw=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/fresh2.mjs" integrity="sha256-h4EbsUuTaY0X/lad72U0lt2xPsXVhUiSOUcyHZRaReU=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/compose.mjs" integrity="sha256-HiRLX58bRCxgmoT5i3cJPVLdTzagBZP6eveLOu46O4k=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/select.mjs" integrity="sha256-rHOdoMzNgBmP57b2V1plGvtT2lw9XsW62DO45r/T7dQ=">
+<link rel="modulepreload" href="vendor/fall-os/organs/estate.mjs" integrity="sha256-gMX2vY3uq9rQWApDMuTiAJtQorculHSONpFNtksccUk=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/germinate.mjs" integrity="sha256-nqCyOHmiEch8em+irS6np7ScZ0NjE4LWLW6RnIrhxSA=">
+<link rel="modulepreload" href="src/tournament.mjs" integrity="sha256-mXozUXHtOIZNxebA4D/0COUVke0k7tggY4soHyxmG78=">
+<link rel="modulepreload" href="src/kit.mjs" integrity="sha256-3ui2zVBAMX/U+3n5YrIHOx0LPMSTuKhr8udF8Kbnvmg=">
+<link rel="modulepreload" href="src/mesh.mjs" integrity="sha256-r+be4i2/Tat+dWjPqHNhPjbd9yYj93PNVHrkYPLDeLA=">
+<link rel="modulepreload" href="src/table.mjs" integrity="sha256-2TeYcp0AWWcbCc/7entkyGLYMmRJv++D74iQ4QoyQ5M=">
+<link rel="modulepreload" href="src/foe.mjs" integrity="sha256-hhpCj0qUbVI37aS00sYlYjlbz6nYOJuhLEDaGPUXzP0=">
+<link rel="modulepreload" href="vendor/fall-kit/socket.mjs" integrity="sha256-6YI0SUFpHX/O3bhnFnNQxMGVUgVIWRyp4Wf2oAAnbBY=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/baseline.mjs" integrity="sha256-tPfduVjt+hnvLTPjMXOqtBFGQ3GVt+ieH3xgAh0jrUw=">
+<link rel="modulepreload" href="src/arena.mjs" integrity="sha256-zZ8ZsIVqGhtvb8kUNGLE8JyVk6HvTmvREZYJ4c1crg0=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/stats.mjs" integrity="sha256-aI5IMGOiMn17avueGW3KSMaQ/10zh1eD/etMOs0pOzg=">
+<link rel="modulepreload" href="src/match.mjs" integrity="sha256-vqwjTvDE8UjSyljAMi7nTq4XjboBj9Xoz/NDhrDC6to=">
 <!-- /load -->
 <style>
 html,body.talk{overflow:auto;height:auto;min-height:100%;user-select:text;-webkit-user-select:text}
@@ -102,6 +105,7 @@ html,body.talk{overflow:auto;height:auto;min-height:100%;user-select:text;-webki
 </main>
 <input type="file" id="file" class="mirror" accept=".json" aria-label="Your chat history" tabindex="-1">
 <footer><span>Powered by the Konomi architecture, created by Thomas Frumkin.</span><span>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</span></footer>
-<script type="module" src="game/talk.js"></script>
+<script defer src="game/door.js"></script>
+<script type="module" src="game/talk.js" integrity="sha256-0w7p809psdzm+7MXPPpRq5shqa2bpwO4LvvUudLor08="></script>
 </body>
 </html>

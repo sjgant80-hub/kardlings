@@ -9,7 +9,8 @@
 // to the note by the hash that names the table, so changing one cell is refused.
 //
 // The note travels where the estate's card forge keeps a payload (vendor/fallkard-forge/card.mjs), beside the picture:
-// src/card.mjs still draws the face again from the card's own life and refuses one pixel that differs.
+// src/card.mjs still draws the face again from the card's own life and refuses one pixel that differs. The player's key file
+// carries the same signed note without a picture, so a card grown on a sheet of theirs comes back whole on another device.
 //
 // Pure apart from the signature and the platform's own deflate. Total: a file that lies is refused in words, not thrown.
 import { embed, read } from '../vendor/fallkard-forge/card.mjs';
@@ -57,40 +58,54 @@ export const noteOk = (n) => Boolean(isObj(n) && text(n.title) && isObj(n.plan) 
   && Array.isArray(n.scale) && n.scale.length === TICKS && n.scale.every(number));
 
 /**
- * Put a signed note into a saved card. it: { card, data (the table's id), gate (millionths), name, note: { title, plan,
- * mind, scale }, table: the rows as text, or null to leave every row at home }. → { ok, png } | a refusal
+ * Write a card's note down and sign it. it: { card, data (the table's id), gate (millionths), name, note: { title, plan,
+ * mind, scale }, table: the rows as text, or null to leave every row at home }. → { ok, manifest, payloadB64 } | a refusal
  */
-export async function withNote(png, keys, it) {
+export async function signNote(keys, it) {
   try {
     if (!noteOk(it.note)) return no('this card has no mind to write down');
-    const own = it.table === null ? '' : b64(await press(utf8(it.table), new CompressionStream('deflate'), TEXT));
-    const s = { kind: KIND, card: it.card, data: it.data, gate: it.gate, name: it.name, note: b64(utf8(JSON.stringify(it.note))), rows: own.length, by: keys.pub };
-    const out = embed(png, own, { ...s, sig: await sign(keys, utf8(canonical(s))) });
+    const payloadB64 = it.table === null ? '' : b64(await press(utf8(it.table), new CompressionStream('deflate'), TEXT));
+    const s = { kind: KIND, card: it.card, data: it.data, gate: it.gate, name: it.name, note: b64(utf8(JSON.stringify(it.note))), rows: payloadB64.length, by: keys.pub };
+    return { ok: true, manifest: { ...s, sig: await sign(keys, utf8(canonical(s))) }, payloadB64 };
+  } catch { return no('this card could not be written down'); }
+}
+/** put a signed note into a saved card → { ok, png } | a refusal */
+export async function withNote(png, keys, it) {
+  const s = await signNote(keys, it);
+  if (!s.ok) return s;
+  try {
+    const out = embed(png, s.payloadB64, s.manifest);
     return opens(out.length) ? { ok: true, png: out } : no('its rows make a picture of ' + (out.length / 1e6).toFixed(1) + ' MB and the most the game opens is 4: save it without them');
   } catch { return no('this card could not be written down'); }
 }
 
 /**
- * Read the note in a saved card. card: the checked card it came with, { id, held: every key that has held it }.
- * → { ok, has: false } for a card with none | { ok, has: true, by, data, gate, name, note, table: text | null } | a refusal
+ * Read a signed note, { manifest, payloadB64 }. card: the checked card it came with, { id, held: every key that has held it }.
+ * → { ok, has: true, by, data, gate, name, note, table: text | null } | a refusal
  */
-export async function noteOf(png, card) {
+export async function checkNote(it, card) {
   try {
-    const { manifest, payloadB64, malformedManifest } = read(png);
-    if (manifest === null && !malformedManifest) return { ok: true, has: false };
+    const { manifest, payloadB64 } = it;
     if (!exactly(manifest, FIELDS) || manifest.kind !== KIND) return no('this card carries something the game did not write');
-    if (manifest.card !== card.id) return no('the note in this picture is about another card');
-    if (!card.held.includes(manifest.by)) return no('the note in this picture was signed by a key that never held the card');
-    if (!(await verifySig(manifest.by, manifest.sig, utf8(canonical(unsigned(manifest)))))) return no('the note in this picture was changed after it was signed');
+    if (manifest.card !== card.id) return no('the note with this card is about another card');
+    if (!card.held.includes(manifest.by)) return no('the note with this card was signed by a key that never held it');
+    if (!(await verifySig(manifest.by, manifest.sig, utf8(canonical(unsigned(manifest)))))) return no('the note with this card was changed after it was signed');
     const note = JSON.parse(new TextDecoder().decode(raw(manifest.note)));
-    if (!noteOk(note)) return no('the note in this picture holds no mind');
+    if (!noteOk(note)) return no('the note with this card holds no mind');
     const { by, data, gate, name } = manifest, kept = { ok: true, has: true, by, data, gate, name, note, table: null };
     if (manifest.rows === 0) return kept;
     const bytes = await press(raw(payloadB64), new DecompressionStream('deflate'), TEXT);
-    if (bytes === null) return no('the rows in this picture are more than a table may hold');
+    if (bytes === null) return no('the rows with this card are more than a table may hold');
     const table = new TextDecoder().decode(bytes), g = ownGround(table, { target: OUTCOME, positive: 'yes', name });
-    return g.ok && g.id === data ? { ...kept, table } : no('the rows in this picture are not the ones the note was signed for');
-  } catch { return no('the note in this picture cannot be read'); }
+    return g.ok && g.id === data ? { ...kept, table } : no('the rows with this card are not the ones the note was signed for');
+  } catch { return no('the note with this card cannot be read'); }
+}
+/** read the note in a saved card: as checkNote, and { ok, has: false } for a card with none */
+export async function noteOf(png, card) {
+  try {
+    const it = read(png);
+    return it.manifest === null && !it.malformedManifest ? { ok: true, has: false } : await checkNote(it, card);
+  } catch { return no('the note with this card cannot be read'); }
 }
 
-export default { KIND, FIELDS, LARGEST, TEXT, TICKS, pressed, opens, scaleOf, noteOk, withNote, noteOf };
+export default { KIND, FIELDS, LARGEST, TEXT, TICKS, pressed, opens, scaleOf, noteOk, signNote, withNote, checkNote, noteOf };

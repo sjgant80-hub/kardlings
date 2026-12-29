@@ -3,7 +3,7 @@
 // page to read: short lines, each a fact or a number, and every number here came from a kernel in src/.
 //
 // Part of the I/O shell (it draws and it listens), so not mutation-gated; tools/play-check.mjs opens every panel.
-import { E, work, play, faceFacts, keepState, numbers, bring, freeOf, take, mine, isMine, lineOf, homeOf, lifeOf, keyFile, openKeyFile, keep } from './engine.js';
+import { E, work, play, faceFacts, keepState, numbers, asSigned, bring, freeOf, take, mine, isMine, isMe, lineOf, homeOf, lifeOf, keyFile, openKeyFile, keep } from './engine.js';
 import { nameOf, deptOf, askOf, setOfDomain, serialOf, pts, diff, step, num, linesOf, ASKS } from './words.js';
 import { infos } from './match.js';
 import { $, $$, el, fill, btn, download, legend, once, oneAtATime } from './dom.js';
@@ -47,6 +47,9 @@ export function createPanels(ctx) {
   P.again = (arg = P.arg) => P.show(P.open, arg, true);
   /** the phone was turned, or the window became one: what is laid out for its shape is laid out again */
   P.turned = () => { if (['cards', 'card', 'fuse'].includes(P.open)) P.again(); };
+  /** another player is here, or the one who is came back from another tab: these cards' faces, the match laid out ahead and the panel that is open are made again from what is held now. A match somebody else began is left */
+  P.moved = (ids = [...E.cards.keys()]) => { hush(); if (match.live && match.hands && match.by !== E.me.pub) home(); for (const id of ids) art.fresh(id); P.prepare(); if (P.open && !touched) P.again(); };
+  const hush = () => { const on = E.st.play.sound; sound.set(on); $('#sound').classList.toggle('off', !on); $('#sound').setAttribute('aria-label', on ? 'Sound on' : 'Sound off'); };
   P.head = (title, note) => el('h2', {}, title, note ? el('small', {}, note) : null);
   P.say = (s, bad) => match.say(s, bad);
   /** a card on offer is pressed: it is signed over to your key, once → true when it is yours. In the first seconds of a visit the drop is still
@@ -67,7 +70,8 @@ export function createPanels(ctx) {
   /** measure what a face prints, for cards of yours and cards of the drop, then set them again */
   P.inform = async (ids) => {
     const own = ids.filter((id) => E.cards.has(id)), rest = ids.filter((id) => !E.cards.has(id) && lineOf(id) && (match.lent.has(id) || !(infos.get(id) && infos.get(id).rules.length))), put = (id, x) => { const i = P.infoOf(id); infos.set(id, { ...i, gate: x.gate, cost: x.cost, hearts: x.hearts, rules: x.rules, better: x.better, depts: x.depts, n: x.n }); art.fresh(id); };
-    (await numbers(own.map((id) => E.cards.get(id).v))).forEach((x, id) => put(id, x));
+    const known = await numbers(own.map((id) => E.cards.get(id).v)); known.forEach((x, id) => put(id, x));
+    for (const id of own) { const s = known.has(id) || homeOf(E.cards.get(id).v) ? null : asSigned((E.notes[id] || {}).note); if (s) { put(id, { ...s, cost: 0, hearts: s.rules.length, better: 0 }); Object.assign(infos.get(id), { dept: s.title, by: s.by }); } }
     const bySet = Map.groupBy ? Map.groupBy(rest, (id) => setOfDomain(lineOf(id).domain)) : rest.reduce((m, id) => { const s = setOfDomain(lineOf(id).domain); m.set(s, [...(m.get(s) || []), id]); return m; }, new Map());
     await Promise.all([...bySet].map(async ([set, list]) => { const r = await (set === match.set ? play : work)('number', { set, cards: list.map((id) => ({ id, recipes: [lineOf(id).recipe], bar: Math.round(E.man.bar * 1e6) })) }); if (r.ok) for (const c of r.cards) { const line = lineOf(c.id), peers = [...E.lines.values()].filter((l) => l.domain === line.domain), all = [...E.lines.values()].filter((l) => setOfDomain(l.domain) === set); put(c.id, { ...c, n: r.rows, cost: Math.min(6, Math.floor((6 * all.filter((l) => l.gate < line.gate).length) / all.length) + 1), better: peers.filter((l) => l.gate <= line.gate).length / peers.length }); } }));
   };
@@ -82,16 +86,18 @@ export function createPanels(ctx) {
   const DOORS = [['campaign', 'Campaign'], ['arena', 'Arena'], ['raids', 'Raids'], ['cards', 'Cards'], ['sheet', 'Your sheet'], ['hero', 'Hero'], ['how', 'How it works']];
   views.menu = () => {
     const live = match.live && !match.attract, p = E.st.play, n = mine().length;
-    const line = { campaign: () => (p.run ? askOf(p.run.set).name + ', stop ' + (p.run.at + 2) + ' of 7' : '7 stops, the last a boss'), arena: () => 'ranked, a daily deal, duels', raids: () => (E.st.clears || []).length + (E.st.strikes || []).filter((s) => s.by === E.me.pub).length + ' strikes made', cards: () => P.training() || n + ' yours · ' + num(E.lines.size - [...E.cards.keys()].filter((id) => E.lines.has(id)).length) + ' to win', sheet: () => 'your file becomes a card', hero: () => (E.hero ? 'crowned' : 'crown a card'), how: () => 'proof, fails, papers' };
+    const line = { campaign: () => (p.run ? askOf(p.run.set).name + ', ' + P.stopSaid() : '7 stops, the last a boss'), arena: () => 'ranked, a daily deal, duels', raids: () => E.st.clears.length + E.st.strikes.filter((s) => isMe(s.by)).length + ' strikes made', cards: () => P.training() || n + ' yours · ' + num(E.lines.size - [...E.cards.keys()].filter((id) => E.lines.has(id)).length) + ' to win', sheet: () => 'your file becomes a card', hero: () => (E.hero ? 'crowned' : 'crown a card'), how: () => 'proof, fails, papers' };
     const toggle = (label, on, f) => el('button', { type: 'button', class: 'b tog', 'aria-pressed': String(on), onclick: () => { f(); P.again(); } }, label + (on ? ' on' : ' off'));
     return [P.head('Kardlings', live ? 'the match waits' : null),
       el('div', { class: 'doors' }, el('button', { type: 'button', class: 'door go', onclick: () => (live ? P.close() : P.play()) }, el('b', {}, live ? 'Back to the match' : 'Play'), el('span', {}, live ? 'turn ' + match.turn + ' of 6' : P.sayNext())), DOORS.map(([k, label]) => el('button', { type: 'button', class: 'door', onclick: () => P.show(k) }, el('b', {}, label), el('span', {}, line[k]())))),
-      el('div', { class: 'row' }, toggle('Sound', p.sound, P.sound), toggle('Turn timer', p.rope, () => { p.rope = !p.rope; keepState(); }), btn('Save key file', P.saveKey), btn('Open a file', P.pickFile), globalThis.installer ? btn('Install', P.install) : null, live ? btn('Leave match', home, { class: 'bad' }) : null, btn('Credits', () => P.show('credits')))];
+      el('div', { class: 'row' }, toggle('Sound', p.sound, P.sound), toggle('Turn timer', p.rope, () => { E.st.play.rope = !E.st.play.rope; keepState(); }), btn('Save key file', () => P.saveKey()), btn('Open a file', P.pickFile), globalThis.installer ? btn('Install', P.install) : null, live ? btn('Leave match', home, { class: 'bad' }) : null, btn('Credits', () => P.show('credits')))];
   };
-  P.sound = () => { const p = E.st.play; p.sound = !p.sound; sound.set(p.sound); keepState(); $('#sound').classList.toggle('off', !p.sound); $('#sound').setAttribute('aria-label', p.sound ? 'Sound on' : 'Sound off'); };
-  /** the browser's own offer to install, kept by game/first.js until it is asked for */
+  P.sound = () => { E.st.play.sound = !E.st.play.sound; hush(); keepState(); };
+  /** the browser's own offer to install, kept by game/door.js until it is asked for */
   P.install = async () => { const e = globalThis.installer; globalThis.installer = null; if (!e) return; e.prompt(); const c = await e.userChoice; P.say(c && c.outcome === 'accepted' ? 'Installed. It opens like any app, network or none' : 'Not installed. It plays the same here'); if (P.open === 'menu') P.again(); };
-  P.saveKey = async () => { P.say('Signing your cards over to a new key file…'); const r = await keyFile(); if (!r.ok) return P.say(r.why, true); download(r.bytes, r.name, 'application/json'); P.say('Saved: your key and ' + r.cards + ' card' + (r.cards === 1 ? '' : 's') + '. Whoever holds this file holds them'); };
+  const count = (n, one) => num(n) + ' ' + one + (n === 1 ? '' : one.endsWith('h') ? 'es' : 's');
+  /** a player in one file. rows: the rows of your own sheets go too */
+  P.saveKey = async (rows = false) => { P.say('Writing your key file…'); const r = await keyFile(rows); if (!r.ok) return P.say(r.why, true); download(r.bytes, r.name, 'application/json'); return P.say('Saved: your key, ' + count(r.cards, 'card') + ' and all you have played. Whoever holds this file holds them' + (r.sheets ? '. Your sheets’ rows stayed here' : '')); };
 
   // ── a quick match: the next business round, against a rival that grows with your record ─────────────────────────────
   const LEVEL = { rookie: 'Rookie', regular: 'Regular', sharp: 'Sharp' };
@@ -140,7 +146,7 @@ export function createPanels(ctx) {
   views.over.wide = true;
   P.next2 = {};
   /** the deal of a link, played: your result beside the one that came with it */
-  const against = (mine, receipt) => { const b = better(mine, receipt.result), whose = receipt.by === E.me.pub ? 'your own' : 'their', say = (x) => x.lanes.filter((w) => w === 0).length + ' of 3 lanes, ' + diff(x.margin); return el('p', { class: 'dare' }, el('b', { class: b > 0 ? 'teal' : b < 0 ? 'red' : '' }, (b > 0 ? 'Better than ' : b < 0 ? 'Short of ' : 'Level with ') + whose + ' result'), ' · you ' + say(mine) + ' · ' + whose.replace(/^their$/, 'theirs') + ' ' + say(receipt.result)); };
+  const against = (mine, receipt) => { const b = better(mine, receipt.result), whose = isMe(receipt.by) ? 'your own' : 'their', say = (x) => x.lanes.filter((w) => w === 0).length + ' of 3 lanes, ' + diff(x.margin); return el('p', { class: 'dare' }, el('b', { class: b > 0 ? 'teal' : b < 0 ? 'red' : '' }, (b > 0 ? 'Better than ' : b < 0 ? 'Short of ' : 'Level with ') + whose + ' result'), ' · you ' + say(mine) + ' · ' + whose.replace(/^their$/, 'theirs') + ' ' + say(receipt.result)); };
   P.next2.dare = (r) => [btn('Try again', () => start(r.opts), { class: 'go' }), btn('Next match', () => P.play())];
   const place = (m) => Math.max(0, Math.min(100, (m - 450000) / 5000)).toFixed(1) + '%';
 
@@ -162,7 +168,7 @@ export function createPanels(ctx) {
     }
     if (/\.json$/i.test(name)) {
       let j; try { j = JSON.parse(await file.text()); } catch { return P.say('This file is not one the game wrote', true); }
-      if (j.kind === 'digi-card.wallet') { P.say('Opening your key file…'); const r = await openKeyFile(j); P.say(r.ok ? r.cards + ' card' + (r.cards === 1 ? '' : 's') + ' and your key are back' + (r.refused.length ? ' · refused: ' + r.refused[0] : '') : r.why, !r.ok); return P.show('cards'); }
+      if (j.kind === 'digi-card.wallet') { P.say('Opening your key file…'); const r = await openKeyFile(j); if (!r.ok) return P.say(r.why, true); P.moved(); await P.show(r.stays ? 'mykey' : 'cards'); return P.say('You are back: ' + count(r.cards, 'card') + ', ' + count(r.played, 'match') + ' played' + (r.refused.length ? '. ' + r.refused.length + ' refused: ' + r.refused[0] : r.stays ? '. Who played here before is kept too' : ''), r.refused.length > 0); }
       if (j.kind === 'kardlings.match.v1') { P.say('Playing that match again…'); return then('rerun', j); }
       if (j.kind === 'kardlings.run.v1' || j.kind === 'kardlings.duel.v1') { P.say('Playing it again…'); return then('replay', j); }
       return P.say('This file is not one the game wrote', true);
@@ -175,18 +181,18 @@ export function createPanels(ctx) {
     const got = typeof from === 'string' ? await inside(from) : { ok: true, value: from }, receipt = got.value, r = got.ok ? await play('rerun', { receipt }) : got; P.waiting = r.sheet ? from : null;   // it waits for a card somebody has yet to send
     if (r.sheet) return [P.head('Not yet', 'one card is missing'), el('p', {}, r.why), el('div', { class: 'row' }, btn('Open the card', P.pickFile, { class: 'go' }), btn('Play', () => P.play()), btn('Menu', () => P.show('menu')))];
     if (!r.ok) return [P.head('Refused'), el('p', { class: 'big red why' }, r.why), el('div', { class: 'row' }, btn('Play', () => P.play(), { class: 'go' }), btn('Menu', () => P.show('menu')))];
-    const { setup: s, acts, by } = receipt, mine = by === E.me.pub, w = r.result.won, level = LEVEL[s.level], deal = { receipt, set: s.set, words: s.words, level: s.level, edge: s.edge };
+    const { setup: s, acts, by } = receipt, mine = isMe(by), w = r.result.won, level = LEVEL[s.level], deal = { receipt, set: s.set, words: s.words, level: s.level, edge: s.edge };
     return [P.head(mine ? 'Your match' : 'A challenge', 'played again and checked here in ' + (r.ms / 1000).toFixed(2) + ' s'), el('p', { class: 'big word' }, (mine ? 'You ' : 'They ') + (w === 0 ? 'won' : w === 1 ? 'lost' : 'drew level'), el('small', {}, ' · ' + r.result.lanes.filter((x) => x === 0).length + ' of 3 lanes · ' + diff(r.result.margin) + ' points')),
       el('ul', { class: 'facts' }, el('li', {}, askOf(s.set).name + ', against a ' + level + ' rival'), el('li', {}, r.moves + ' moves, each made again by the same rules: the same result, to the last digit'), el('li', {}, 'Signed by key ' + by.slice(0, 8)), el('li', {}, 'Your turn: the same cards, the same draws, the same rival')),
       el('div', { class: 'row' }, btn('Play this deal', () => start({ ...deal, rival: level, teach: !E.st.play.played, mode: 'dare' }), { class: 'go' }), btn('Watch it', async () => { if ((await start({ ...deal, rival: 'Watching · ' + level, watch: acts, mode: 'watch' })) === true) P.say('Hold the board to run it faster'); }), btn('Menu', () => P.show('menu')))];
   };
 
-  Object.assign(P, { views, nameOf, serialOf, ASKS, isMine, homeOf, lifeOf, keep, num, pts, diff, dailyOf });
+  Object.assign(P, { views, nameOf, serialOf, ASKS, isMine, homeOf, lifeOf, keep, num, count, pts, diff, dailyOf });
   for (const make of [cardViews, sheetViews, modeViews, heroViews, codexViews]) Object.assign(views, make({ ...ctx, P }));
 
   // ── the page's own controls ─────────────────────────────────────────────────────────────────────────────────────────
   P.ready = () => {
-    $('#play').onclick = once(() => P.play()); $('#menu').onclick = () => (P.open === 'menu' ? P.leave() : P.show('menu')); $('#sound').onclick = P.sound; $('#sound').classList.toggle('off', !E.st.play.sound);
+    $('#play').onclick = once(() => P.play()); $('#menu').onclick = () => (P.open === 'menu' ? P.leave() : P.show('menu')); $('#sound').onclick = P.sound; hush();
     $$('[data-open]').forEach((b) => { b.onclick = () => P.show(b.dataset.open); }); $$('.panel .x').forEach((b) => { b.onclick = P.leave; });
     const f = $('#file'); f.onchange = () => { P.take(f.files[0]); f.value = ''; };
     const over = (on) => document.body.classList.toggle('drop', on); addEventListener('dragover', (e) => { e.preventDefault(); over(true); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) over(false); }); addEventListener('drop', (e) => { e.preventDefault(); over(false); P.take(e.dataTransfer.files[0]); });

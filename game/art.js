@@ -11,7 +11,7 @@ export function createArt({ work, factsOf, infoOf, makers }) {
   // text and shadows, and the picture stood still for a fifth of a second just as the hand turned over
   const PLAIN = { willReadFrequently: true }, faces = new Map(), backs = [null, null], tmp = document.createElement('canvas'), tg = tmp.getContext('2d', PLAIN);
   tmp.width = 192; tmp.height = 280;
-  const blank = (key) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', PLAIN); g.fillStyle = '#071220'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b3042'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); return { key, stamp: 1, canvas: c, g, px: null, back: null, bw: 0, bh: 0, on: false }; };
+  const blank = (key) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', PLAIN); g.fillStyle = '#071220'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1b3042'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10); return { key, stamp: 1, canvas: c, g, px: null, back: null, bw: 0, bh: 0, on: false, copies: new Set() }; };
 
   function fit(g, text, wide) { if (g.measureText(text).width <= wide) return text; let s = text; while (s.length > 2 && g.measureText(s + '…').width > wide) s = s.slice(0, -1); return s.trimEnd() + '…'; }
   function gem(g, x, y, r, value) {
@@ -45,12 +45,16 @@ export function createArt({ work, factsOf, infoOf, makers }) {
     if (i.gate !== null && i.gate !== undefined) badge(g, 65, 326, 106, 60, (i.gate / 10000).toFixed(1), i.guest);
     if (i.hearts) heart(g, 338, 326, i.hearts);
     if (i.cost) gem(g, 42, 42, 37, i.cost);
-    f.on = true; f.stamp++;
+    f.on = true; f.stamp++; for (const c of f.copies) { const cv = c.of.deref(); if (!cv || (!cv.isConnected && performance.now() - c.at > 4000)) f.copies.delete(c); else copy(f, cv); }
   }
+  /** a face on a page's own canvas. It follows: painted later, or painted again, it is there too */
+  const copy = (f, cv) => { cv.width = W; cv.height = H; cv.getContext('2d').drawImage(f.canvas, 0, 0); };
+  /** what a picture is painted from: a card's facts and its skin */
+  const seen = (id) => { const { facts, theme } = factsOf(id); return { facts, theme, as: JSON.stringify([facts, theme]) }; };
   // one hand paints, two faces ahead of itself; a face somebody is looking at goes to the front of the line
   const line = []; let out = 0;
   function ask(f, first) { const at = line.indexOf(f); if (at >= 0) line.splice(at, 1); if (first) line.unshift(f); else line.push(f); next(); }
-  function next() { while (out < 2 && line.length) { const f = line.shift(), { facts, theme } = factsOf(f.key); f.wants = theme; out++; work('face', { facts, theme }).then((r) => { out--; next(); if (!r.ok || f.wants !== theme) return; f.px = r.px; f.back = r.back; f.bw = r.bw; f.bh = r.bh; compose(f); for (const w of waiting.splice(0)) w(); }); } }
+  function next() { while (out < 2 && line.length) { const f = line.shift(), { facts, theme, as } = seen(f.key); f.wants = as; out++; work('face', { facts, theme }).then((r) => { out--; next(); if (!r.ok || f.wants !== as) return; f.px = r.px; f.back = r.back; f.bw = r.bw; f.bh = r.bh; compose(f); for (const w of waiting.splice(0)) w(); }); } }
   const waiting = [];
   function face(id, first) { let f = faces.get(id); if (!f) { f = blank(id); faces.set(id, f); ask(f, first); } else if (first && line.includes(f)) ask(f, true); return f; }
 
@@ -64,10 +68,10 @@ export function createArt({ work, factsOf, infoOf, makers }) {
       if (!backs[side]) { const f = blank('back/' + side); backs[side] = f; work('back', { maker: makers()[side], theme: side ? 'blockcraft-v1' : 'synthwave-v1' }).then((r) => { if (!r.ok) return; tg.putImageData(new ImageData(r.px, 192, 280), 0, 0); f.g.imageSmoothingEnabled = false; f.g.drawImage(tmp, 0, 0, W, H); f.stamp++; }); }
       return backs[side];
     },
-    /** a card's facts have changed: set them again (and paint again, when its look has) */
-    fresh(id, repaint) { const f = faces.get(id); if (!f) return; if (repaint) ask(f, true); else compose(f); },
+    /** a card's facts have changed: set them again, and paint again when what it is painted from has */
+    fresh(id) { const f = faces.get(id); if (!f) return; if (f.px && seen(id).as !== f.wants) ask(f, true); compose(f); },
     freshAll() { for (const f of faces.values()) if (f.px) compose(f); },
     /** a face on a page's own canvas, for the panels */
-    onto(canvas, id) { const f = face(id, true), draw = () => { canvas.width = W; canvas.height = H; canvas.getContext('2d').drawImage(f.canvas, 0, 0); }; draw(); if (!f.on) { const wait = () => { if (f.on) draw(); else setTimeout(wait, 90); }; wait(); } return canvas; },
+    onto(canvas, id) { const f = face(id, true); copy(f, canvas); f.copies.add({ of: new WeakRef(canvas), at: performance.now() }); return canvas; },
   };
 }

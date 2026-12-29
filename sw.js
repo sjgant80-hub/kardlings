@@ -1,176 +1,198 @@
-// sw.js — the game with the network off, after one visit. The first visit keeps every file the game needs (the list and
-// its version are cut from the code by tools/shell-list.mjs). Online, every request is asked of the network again
-// (cache: 'no-cache', a cheap 304 when nothing moved), so nobody runs an old module beside a new page. A line that is down,
-// or takes longer than 2.5 seconds, is answered from what is kept, and the next requests are answered from there at once.
-// The larger records are fetched once the game is up.
-const VERSION = '676c0d3d3d4f';
+// sw.js — the game with the network off after one visit, and a page and its files always of one version.
+//
+// A first visit keeps every file the game needs. tools/shell-list.mjs cuts the list, each file's sum and the version from the
+// files themselves; a file that is not the one named here is not kept. A release brings only what changed.
+//
+// The page itself is asked of the network, for 2.5 seconds at most. If it is the one this copy was made with, or no answer
+// comes, the page and all its files come from this copy, at once. If it is a newer one, its files come from the network and
+// never from here: one old file beside a new page stops the game. That version's own copy takes over when it is whole.
+const VERSION = '23464b8f7908';
 const CORE = [
-  'index.html',
-  'talk.html',
-  'game/game.css',
-  'game/first.js',
-  'icon.svg',
-  'manifest.webmanifest',
-  'game/main.js',
-  'src/ladder.mjs',
-  'game/engine.js',
-  'game/scene.js',
-  'game/gl.js',
-  'game/c2d.js',
-  'game/art.js',
-  'game/sound.js',
-  'game/match.js',
-  'game/panels.js',
-  'game/words.js',
-  'game/dom.js',
-  'src/dossier.mjs',
-  'src/registry.mjs',
-  'src/mind.mjs',
-  'src/drop.mjs',
-  'src/deck.mjs',
-  'src/campaign.mjs',
-  'src/raid.mjs',
-  'src/matchproof.mjs',
-  'src/hero.mjs',
-  'src/item.mjs',
-  'src/gear.mjs',
-  'src/copy.mjs',
-  'vendor/dex-frontier/vendor/living-seed/src/genome.mjs',
-  'vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs',
-  'vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs',
-  'vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs',
-  'src/talker.mjs',
-  'game/files.js',
-  'game/cam.js',
-  'game/letters.js',
-  'src/run.mjs',
-  'src/match.mjs',
-  'game/link.js',
-  'src/season.mjs',
-  'game/cards.js',
-  'game/sheet.js',
-  'game/modes.js',
-  'game/hero.js',
-  'game/codex.js',
-  'src/lane.mjs',
-  'vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs',
-  'vendor/dex-frontier/vendor/living-seed/src/germinate.mjs',
-  'vendor/dex-frontier/src/compose.mjs',
-  'vendor/dex-frontier/src/select.mjs',
-  'src/data.mjs',
-  'src/tournament.mjs',
-  'src/kit.mjs',
-  'src/mesh.mjs',
-  'src/table.mjs',
-  'src/foe.mjs',
-  'vendor/fall-os/kard.mjs',
-  'src/cost.mjs',
-  'vendor/fall-kit/socket.mjs',
-  'src/arena.mjs',
-  'src/sheet.mjs',
-  'src/runproof.mjs',
-  'src/replay.mjs',
-  'src/guild.mjs',
-  'vendor/pixelwhisperer/kards/raid.mjs',
-  'src/learn.mjs',
-  'src/sandbox.mjs',
-  'src/teamcase.mjs',
-  'src/evidence.mjs',
-  'vendor/dex-frontier/vendor/living-seed/src/baseline.mjs',
-  'vendor/dex-frontier/src/silos.mjs',
-  'vendor/dex-frontier/src/fresh.mjs',
-  'vendor/dex-frontier/src/fresh2.mjs',
-  'vendor/dex-frontier/src/stats.mjs',
-  'vendor/fall-os/organs/estate.mjs',
-  'vendor/pixelwhisperer/kards/estate.mjs',
-  'vendor/pixelwhisperer/kards/kardart.mjs',
-  'vendor/pixelwhisperer/kards/ui.mjs',
-  'game/talk.js',
-  'vendor/fall-os/seed.mjs',
-  'game/play.js',
-  'src/debrief.mjs',
-  'game/work.js',
-  'src/build.mjs',
-  'src/earn.mjs',
-  'vendor/kcc-mesh/contrib.mjs',
-  'src/shrink.mjs',
-  'src/breed.mjs',
-  'src/card.mjs',
-  'src/carry.mjs',
-  'vendor/fallkard-forge/card.mjs',
-  'src/book.mjs',
-  'src/link.mjs',
-  'vendor/pixelwhisperer/kards/back.mjs',
-  'vendor/pixelwhisperer/kards/build.mjs',
-  'vendor/kcc-mesh/digi-gate.mjs',
-  'vendor/dex-frontier/vendor/living-seed/src/card.mjs',
-  'vendor/seed-laptop/src/parse/zip.mjs',
-  'vendor/seed-laptop/src/parse/xml.mjs',
-  'vendor/light/codec.mjs',
-  'vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2',
-  'vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
-  'vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2',
-  'drop/manifest.json',
-  'data/vocab.json',
-  'drop/admission.json',
-  'drop/log.json',
-  'registry/log.json',
-  'data/prices.lock.json',
-  'data/witness/receipt.json',
-  'vendor/sovereign-enterprise/data/basis.json',
-  'vendor/mint-an-app/catalogue-data.json',
-  'vendor/mint-an-app/mint-data.json',
-  'vendor/fall-kit/socket-kards.json',
-  'src/claims.mjs',
-  'decoder/v1/src/card.mjs',
-  'decoder/v1/src/data.mjs',
-  'decoder/v1/src/dossier.mjs',
-  'decoder/v1/src/drop.mjs',
-  'decoder/v1/src/mind.mjs',
-  'decoder/v1/src/registry.mjs',
-  'decoder/v1/vendor/dex-frontier/src/compose.mjs',
-  'decoder/v1/vendor/dex-frontier/src/fresh.mjs',
-  'decoder/v1/vendor/dex-frontier/src/fresh2.mjs',
-  'decoder/v1/vendor/dex-frontier/src/select.mjs',
-  'decoder/v1/vendor/dex-frontier/src/silos.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/baseline.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/card.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/genome.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/src/germinate.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs',
-  'decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs',
-  'decoder/v1/vendor/pixelwhisperer/kards/kardart.mjs',
-  'data/telco-churn.csv',
-  'data/online_shoppers_intention.csv',
+  ['index.html', 'f49004e50e73fc5b'],
+  ['talk.html', 'e25b9cf5398ba7fe'],
+  ['game/game.css', 'b32a3448f73934e9'],
+  ['game/door.js', 'd519a298f0ea18db'],
+  ['icon.svg', '9073a1303bc5ca32'],
+  ['manifest.webmanifest', '90b8ddc807e01e14'],
+  ['game/main.js', '4e65a07df4777238'],
+  ['src/ladder.mjs', 'ac454b10e2c5bda9'],
+  ['game/engine.js', '418712f02330693c'],
+  ['game/scene.js', 'a2ffc68abba781a7'],
+  ['game/gl.js', 'a67c6a01733aa05c'],
+  ['game/c2d.js', '55bba6eff798b5bc'],
+  ['game/art.js', 'b67a880c40a1ee4e'],
+  ['game/sound.js', '03a41e892f2127ef'],
+  ['game/match.js', 'ab19dabf570144e1'],
+  ['game/panels.js', '5cccff6761dcca45'],
+  ['game/words.js', 'd4d18cb9a5e41951'],
+  ['game/dom.js', '5c965c3d9f832d49'],
+  ['src/dossier.mjs', '6b92bc74ec5450dc'],
+  ['src/registry.mjs', 'c3794bdf297350dc'],
+  ['src/mind.mjs', 'da33ec2cedd5b06a'],
+  ['src/drop.mjs', 'ff9f4fd712c388d8'],
+  ['src/deck.mjs', '71361b05e07706a2'],
+  ['src/campaign.mjs', 'b1d1eb0cea7df4c8'],
+  ['src/raid.mjs', '923678b0f5aeeb3a'],
+  ['src/matchproof.mjs', 'eb8bea0767bc1d1d'],
+  ['src/hero.mjs', '90a9b9a1ca0260d1'],
+  ['src/item.mjs', '271623f5805c4495'],
+  ['src/gear.mjs', '60f6c4a6bff3fb46'],
+  ['src/copy.mjs', '038e69ec98a442e5'],
+  ['src/sheet.mjs', 'a8ab1b343fa87cf4'],
+  ['src/wallet.mjs', 'a049e099418bb36b'],
+  ['vendor/dex-frontier/vendor/living-seed/src/genome.mjs', '45feb26823b80647'],
+  ['vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs', '636969fdaaac7eab'],
+  ['vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs', '6ebe4f961ff0a2ce'],
+  ['vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs', '8ebd4260e8b79fbd'],
+  ['src/talker.mjs', '7e8dcf0c8cc6dc8c'],
+  ['game/files.js', '999ab472d6fe025f'],
+  ['game/cam.js', 'a2ddb2e07b1fd0d0'],
+  ['game/letters.js', 'bad504a4a47e1a3e'],
+  ['src/run.mjs', '0395b005b6567cc7'],
+  ['src/match.mjs', 'beac234ef0c4f148'],
+  ['game/link.js', '0333d056e041abef'],
+  ['src/season.mjs', '9f29a69300cc6958'],
+  ['game/cards.js', 'f95a076260b1f55c'],
+  ['game/sheet.js', '99ddec9a76492120'],
+  ['game/modes.js', '84ac332d05842a2b'],
+  ['game/hero.js', 'f8794be4ef90a524'],
+  ['game/codex.js', '6da3c4a129161efe'],
+  ['src/lane.mjs', 'eb47afdb420556bc'],
+  ['vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs', 'f1904ed31b48794a'],
+  ['vendor/dex-frontier/vendor/living-seed/src/germinate.mjs', '9ea0b23879a211c8'],
+  ['vendor/dex-frontier/src/compose.mjs', '1e244b5f9f1b442c'],
+  ['vendor/dex-frontier/src/select.mjs', 'ac739da0cccd8019'],
+  ['src/data.mjs', 'e7964fc7d912bc1a'],
+  ['src/tournament.mjs', '997a335171ed3886'],
+  ['src/kit.mjs', 'dee8b6cd5040317f'],
+  ['src/mesh.mjs', 'afe6dee22dbf4dab'],
+  ['src/table.mjs', 'd93798729d005967'],
+  ['src/foe.mjs', '861a428f4a946d52'],
+  ['vendor/fall-os/kard.mjs', '7b918f0aa5321a90'],
+  ['src/cost.mjs', '789ec292dba55d7f'],
+  ['vendor/fall-kit/socket.mjs', 'e982344941691d7f'],
+  ['vendor/dex-frontier/src/fresh.mjs', '280d702d33bb6917'],
+  ['src/arena.mjs', 'cd9f19b0856a1a1b'],
+  ['src/runproof.mjs', '63f97373233cd684'],
+  ['src/replay.mjs', '086b125ca78ae220'],
+  ['src/guild.mjs', 'ae84bff7dfa61e7e'],
+  ['vendor/pixelwhisperer/kards/raid.mjs', '3a66b922cbbab7bb'],
+  ['src/learn.mjs', '659bac328fe80435'],
+  ['src/sandbox.mjs', 'c108f3ed85b522bd'],
+  ['src/teamcase.mjs', '3dff95f22dfb0f62'],
+  ['src/evidence.mjs', 'df13ae95c3706077'],
+  ['vendor/dex-frontier/vendor/living-seed/src/baseline.mjs', 'b4f7ddb958edfa19'],
+  ['vendor/dex-frontier/src/silos.mjs', '2de9959bacfdd2c9'],
+  ['vendor/dex-frontier/src/fresh2.mjs', '87811bb14b93698d'],
+  ['vendor/dex-frontier/src/stats.mjs', '688e483063a2327d'],
+  ['vendor/fall-os/organs/estate.mjs', '80c5f6bd8deeabda'],
+  ['vendor/pixelwhisperer/kards/estate.mjs', '2fe41054911d757f'],
+  ['vendor/pixelwhisperer/kards/kardart.mjs', 'd724f417d4bfecde'],
+  ['vendor/pixelwhisperer/kards/ui.mjs', 'b7f6e68fd12fa988'],
+  ['game/talk.js', 'd30ee9f34f69b1dc'],
+  ['vendor/fall-os/seed.mjs', '1521fddf567ff193'],
+  ['game/play.js', 'ae3bd4bfbc15e226'],
+  ['src/debrief.mjs', 'db7256ee5b4aae3a'],
+  ['game/work.js', '1d3154fd53f17b05'],
+  ['src/build.mjs', '257fb8b88c8f410a'],
+  ['src/earn.mjs', 'd9ca375f433ecddf'],
+  ['vendor/kcc-mesh/contrib.mjs', 'b275501705812dd6'],
+  ['src/shrink.mjs', 'aea95562211bc0f6'],
+  ['src/breed.mjs', 'd1eaac9e3f49f0c3'],
+  ['src/card.mjs', '96e456059c3b9924'],
+  ['src/carry.mjs', 'df65e1644dcc47db'],
+  ['vendor/fallkard-forge/card.mjs', '736e857b1181cd1f'],
+  ['src/book.mjs', 'f30a126b4696c709'],
+  ['src/link.mjs', '4dc06c32d01ee51d'],
+  ['vendor/pixelwhisperer/kards/back.mjs', 'fd4de3e1b8a2f202'],
+  ['vendor/pixelwhisperer/kards/build.mjs', '7276d05514853fa0'],
+  ['vendor/kcc-mesh/digi-gate.mjs', 'd6c5de3edaf0a780'],
+  ['vendor/dex-frontier/vendor/living-seed/src/card.mjs', '60e2380c6544feb0'],
+  ['vendor/seed-laptop/src/parse/zip.mjs', '9e77d5cf3a22d077'],
+  ['vendor/seed-laptop/src/parse/xml.mjs', '09b26042f87beae8'],
+  ['vendor/light/codec.mjs', '4f018272a05989fe'],
+  ['vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2', 'e9201eddf1d41d0b'],
+  ['vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', '18be452724bfdc23'],
+  ['vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2', '04a14ea380db53a3'],
+  ['drop/manifest.json', 'd9b3d94fa83f8cd5'],
+  ['data/vocab.json', '3c6260f9d1502f09'],
+  ['drop/admission.json', 'f6205cc55755f398'],
+  ['drop/log.json', '219aff2880e7d2e4'],
+  ['registry/log.json', '37517e5f3dc66819'],
+  ['data/prices.lock.json', 'f14038c207961202'],
+  ['data/witness/receipt.json', 'f1aa688be01ca86c'],
+  ['vendor/sovereign-enterprise/data/basis.json', '83e9c2effa2f8159'],
+  ['vendor/mint-an-app/catalogue-data.json', '960a5abc576c834e'],
+  ['vendor/mint-an-app/mint-data.json', 'ee2fb7b0d40d4668'],
+  ['vendor/fall-kit/socket-kards.json', 'b265cdf13d4eb16e'],
+  ['src/claims.mjs', '6819187ef731bade'],
+  ['decoder/v1/src/card.mjs', '96e456059c3b9924'],
+  ['decoder/v1/src/data.mjs', 'e7964fc7d912bc1a'],
+  ['decoder/v1/src/dossier.mjs', '3c239143bdfa5e0b'],
+  ['decoder/v1/src/drop.mjs', 'ff9f4fd712c388d8'],
+  ['decoder/v1/src/mind.mjs', 'da33ec2cedd5b06a'],
+  ['decoder/v1/src/registry.mjs', 'c3794bdf297350dc'],
+  ['decoder/v1/vendor/dex-frontier/src/compose.mjs', '1e244b5f9f1b442c'],
+  ['decoder/v1/vendor/dex-frontier/src/fresh.mjs', '280d702d33bb6917'],
+  ['decoder/v1/vendor/dex-frontier/src/fresh2.mjs', '87811bb14b93698d'],
+  ['decoder/v1/vendor/dex-frontier/src/select.mjs', 'ac739da0cccd8019'],
+  ['decoder/v1/vendor/dex-frontier/src/silos.mjs', '2de9959bacfdd2c9'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/src/baseline.mjs', 'b4f7ddb958edfa19'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/src/card.mjs', '60e2380c6544feb0'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/src/genome.mjs', '45feb26823b80647'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/src/germinate.mjs', '9ea0b23879a211c8'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs', '6ebe4f961ff0a2ce'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs', '636969fdaaac7eab'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs', 'f1904ed31b48794a'],
+  ['decoder/v1/vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs', '8ebd4260e8b79fbd'],
+  ['decoder/v1/vendor/pixelwhisperer/kards/kardart.mjs', 'cbb00d3a522c82f9'],
+  ['data/telco-churn.csv', '16320c9c1ec72448'],
+  ['data/online_shoppers_intention.csv', 'd8e130ba51532985'],
 ];
 const LATER = [
-  'data/credit-default.csv',
-  'data/adult.data',
-  'data/adult.test',
-  'data/bank-additional-full.csv',
+  ['data/credit-default.csv', '4edce6da569b2c30'],
+  ['data/adult.data', '5b00264637dbfec3'],
+  ['data/adult.test', 'a2a9044bc167a35b'],
+  ['data/bank-additional-full.csv', '74adfc578bf77a7f'],
 ];
-const CACHE = 'kardlings-' + VERSION, SLOW = 2500, QUIET = 20000; let quiet = 0;   // until when the line is taken to be down
-const bare = (url) => { const u = new URL(url); u.search = ''; u.hash = ''; if (u.pathname.endsWith('/')) u.pathname += 'index.html'; return u.href; };
-const keep = async (f) => { const c = await caches.open(CACHE), url = bare(new URL(f, self.registration.scope)), r = await fetch(url, { cache: 'no-cache', credentials: 'same-origin' }); if (!r.ok) throw new Error(f + ' ' + r.status); await c.put(url, r); };
+const CACHE = 'kardlings/' + VERSION, SLOW = 2500;
+const bare = (url) => { const u = new URL(url, self.location.href); u.search = ''; u.hash = ''; if (u.pathname.endsWith('/')) u.pathname += 'index.html'; return u.href; };
+const LIST = new Set([...CORE, ...LATER].map(([f]) => bare(f)));
+const kept = async (url) => (await caches.open(CACHE)).match(url), put = async (url, r) => (await caches.open(CACHE)).put(url, r);
+const ask = (url, cache = 'no-cache') => fetch(url, { cache, credentials: 'same-origin' });
+const sum = async (r) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.arrayBuffer()))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+/** one file, kept: out of an older copy where its bytes are the same, or from the network */
+async function keep([f, want]) {
+  const url = bare(f); if (await kept(url)) return;
+  for (const from of [() => caches.match(url), () => ask(url), () => ask(url, 'reload')]) { const r = await from().catch(() => null); if (r && r.ok && (await sum(r.clone())) === want) { await put(url, r); return; } }
+  throw new Error(f + ' is not the file this version was made with');
+}
 
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-  e.waitUntil((async () => { const left = [...CORE]; await Promise.all(Array.from({ length: 8 }, async () => { while (left.length) await keep(left.shift()); })); })());
-});
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('message', (e) => {
-  if (e.data !== 'later') return;
-  e.waitUntil((async () => { const c = await caches.open(CACHE); for (const f of LATER) { if (!(await c.match(bare(new URL(f, self.registration.scope))))) await keep(f).catch(() => {}); } })());
-});
+self.addEventListener('install', (e) => e.waitUntil((async () => { const left = [...CORE]; await Promise.all(Array.from({ length: 8 }, async () => { while (left.length) await keep(left.shift()); })); })()));
+// other apps live at this address too: only this game's own older copies are cleared away
+self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (/^(kardlings|digi-card)[-/]/.test(k) && k !== CACHE) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('message', (e) => e.waitUntil((async () => {
+  // a page of this very version says when: with an older page open beside it, that one would be handed newer files
+  if (e.data === 'take over ' + VERSION && (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => c.url.startsWith(self.registration.scope)).length < 2) self.skipWaiting();
+  // whatever has gone missing, for another app at this address may clear away what this one kept; and the larger records, once the game is up
+  if (e.data === 'whole' || e.data === 'later') for (const f of e.data === 'later' ? LATER : CORE) await keep(f).catch(() => {});
+})()));
+
+const gone = () => new Response('This part of the game was not kept for offline play', { status: 503, headers: { 'content-type': 'text/plain' } });
+/** a page newer than this copy is written down, and so are the workers it starts. The browser may stop this script between two requests, so it is not remembered but kept */
+const NEWER = (id) => bare('newer/' + id), note = (id) => put(NEWER(id), new Response(''));
+async function page(e, url) {
+  const own = await kept(url), asked = ask(url).catch(() => null), fresh = await (own ? Promise.race([asked, new Promise((go) => { setTimeout(go, SLOW); })]) : asked);
+  if (own && (!fresh || !fresh.ok || (await fresh.clone().text()).includes(VERSION))) return own;
+  if (own) await note(e.resultingClientId); return fresh || gone();
+}
+async function part(e, url) {
+  const newer = Boolean(await kept(NEWER(e.clientId))); if (newer && e.request.destination === 'worker') await note(e.resultingClientId);
+  const own = newer ? null : await kept(url); if (own && LIST.has(url)) return own;
+  const r = await ask(url).catch(() => null); if (r && r.ok && !LIST.has(url)) { const copy = r.clone(); e.waitUntil(put(url, copy).catch(() => {})); }
+  return r || own || gone();
+}
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
-  const key = bare(e.request.url), kept = () => caches.match(key), down = (r) => { if (r) quiet = Date.now() + QUIET; return r; };
-  e.respondWith((async () => {
-    if (Date.now() < quiet) { const r = await kept(); if (r) return r; }
-    const fresh = fetch(key, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {})); } return r; });
-    const slow = new Promise((go) => { setTimeout(go, SLOW); }).then(kept).then((r) => down(r) || fresh);
-    return Promise.race([fresh, slow]).catch(async () => down(await kept()) || new Response('This part of the game was not kept for offline play', { status: 503, headers: { 'content-type': 'text/plain' } }));
-  })());
+  const url = bare(e.request.url); if (e.request.method !== 'GET' || new URL(url).origin !== self.location.origin) return;
+  e.respondWith(e.request.mode === 'navigate' && LIST.has(url) ? page(e, url) : part(e, url));
 });

@@ -29,8 +29,14 @@ Traps:
 - **The gate’s receipt comes from CI.** `tools/page-check.mjs` wants `data/witness/receipt.json` to judge every rule file.
   After adding one: push a branch, take that run’s `witness-receipt` artifact, commit it as it came, print the papers
   (`node tools/make-docs.mjs`) and build `house.html` (`node tools/build-house.mjs`) again, for they quote it, then move `main`.
-- **After any change to a file the page loads** run `node tools/shell-list.mjs`: it renews the offline list in `sw.js` and
-  the preloads in the two pages. A file missing from it makes the offline install fail whole.
+- **After any change to a file the page loads** run `node tools/shell-list.mjs`: it renews the offline list in `sw.js`, the
+  preloads in the two pages, and the SHA-256 each file is named by. Without it the browser refuses the changed file and the
+  page does not start; every tool that serves the tree says so at once.
+- **A page and its files are of one version.** `sw.js` hands out its own copy whole, or the network’s, never some of each; a
+  release’s copy takes over at the word of a page of that release. `game/door.js` opens the page again when the browser had
+  an old file left over. `node tools/play-check.mjs --only release` plays through a release on a slow line.
+- **All of the account’s Pages share one address**, so one browser store. A `sw.js` that clears every cache but its own wipes
+  the offline copies of the other apps there. This one did until 29 December 2026; it clears only its own older ones now.
 - **The play check serves the working tree.** Do not edit the game while it runs.
 - **No carriage returns.** `.gitattributes` pins LF. `tools/order.mjs` `pin()` refuses a pinned file holding a CR. Text
   written by Windows Python in text mode gains CRLF: check `git ls-files --eol | grep w/crlf` before sealing.
@@ -57,7 +63,7 @@ Traps:
 
 ## The game — how the page is put together
 
-- **Rules decide, the page shows.** `src/` holds the 44 rule files: facts in, numbers out. `game/` holds no rule.
+- **Rules decide, the page shows.** `src/` holds the 45 rule files: facts in, numbers out. `game/` holds no rule.
 - **Three kinds of worker.** `game/play.js` holds the table and its judge; `game/work.js` does the slow work (two to four of
   them, and one of its own for a raid search); a painter makes faces. `game/engine.js` owns them, the key and what is kept.
 - **The first turn comes first.** A worker starts with its first job, and until a match is on the table one hand does all there is
@@ -142,7 +148,7 @@ rule file it used is still here. Where its rooms went:
 | a match, or a guild, as a link | `#match=K1…K` · `#guild=K1…K` | the same signed thing, pressed by LIGHT (`src/link.mjs`): about 330 letters for a match. It stands after the `#`, which a browser never sends to a server |
 | a campaign run | `kardlings.run.v1` | every step, match and strike |
 | a duel | `kardlings.duel.v1` | both cards and both signatures |
-| a key file | `digi-card.wallet` | your key, your cards, your hero’s pass |
+| a key file | `digi-card.wallet` | the player, whole (`src/wallet.mjs`): your key and those you had before it, your cards with the notes they carry, the ones you gave away, kits, apps, hero, progress. Your sheets’ rows only if you chose to send them. What your hero remembers of you never |
 
 ## The organs — sealed before measured, failures kept
 
@@ -205,9 +211,18 @@ is in [NOTICE](../NOTICE).
   business is a world boss).
 - `registry/log.json`: the public registry continuing the genesis chain (the first recorded give wins).
 - Keys in the organs come from public phrases (`tools/lib.mjs owner()`), so every signature re-runs.
-- **A player’s key** is made by the browser’s WebCrypto and kept in IndexedDB as a key that can sign and cannot be read out.
-  The tab that made it can write the key file; after that, “Save key file” makes a new key, signs every card over to it and
-  saves that one. (Until 28 December 2026 the key lived in the tab alone, and a closed tab lost every card.)
+- **A player’s key** is made by the browser’s WebCrypto, kept in IndexedDB, and leaves it only in a key file. Saving one
+  signs nothing and changes nothing, on any day. (Until 28 December 2026 the key lived in the tab alone, and a closed tab
+  lost every card. That day it was kept locked, so a save on a later day had to make a new key: kits and apps went, and a
+  card whose life was full went with them. A key stored locked that day is renewed once, the first time its file is saved.)
+- **One player is one record**, and nothing in it is lost (`game/engine.js`, ruled by `src/wallet.mjs`): `key`, `keys` (those
+  before it, so a gift signed to one still arrives), `game`, `tail` (the latest life of each card), `owns`, `notes`, `hero`,
+  `hero-memory`. Others who have played in the browser are kept whole under `was`: go on as them, or bring their cards over.
+- **One tab writes**, the one being looked at: its id is `tab` in the store, asked again inside every write. A tab that is
+  come back to reads the player first, and what it had found meanwhile is signed then.
+- **A card’s life has room for 40 entries.** New skins stop ten short of that, and the last is kept for a gift.
+- **A card of your own sheet, away from its sheet**, shows the number its holder signed, scores sheets, and wakes when that sheet
+  is dropped again: the same rows asked the same question have the same seal.
 - Progress lives in IndexedDB `digi-card`, version 1, store `kv`. **Keep that name and version**: it holds every player’s cards.
 - The old Pages address /digi-card/ answers 404 (GitHub redirects repository URLs after a rename, not Pages). Do not make
   a repository named digi-card: it would end the rename redirect other repositories’ CI checkouts ride on.

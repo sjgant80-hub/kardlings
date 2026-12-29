@@ -3,11 +3,11 @@
 //
 // Nothing here sends anything anywhere: the file is opened in this page, read in a worker, kept in this browser.
 // Part of the I/O shell; reading, planning and scoring a sheet are src/sheet.mjs and src/book.mjs, growing is src/mind.mjs.
-import { E, work, sheetWork, each, mint, addSheet, homeAt, noteFor, keepState } from './engine.js';
+import { E, work, sheetWork, each, mint, addSheet, dropSheet, asleep, noteFor, keepState } from './engine.js';
 import { nameOf, pts, num, ruleOwn, linesOf, ASKS } from './words.js';
 import { el, fill, btn, download, busy, legend } from './dom.js';
 import { utf8 } from '../vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs';
-import { ROUNDS, searchesOf, LEAST } from '../src/sheet.mjs';
+import { ROUNDS, searchesOf, sayQuestion, LEAST } from '../src/sheet.mjs';
 
 const BAR = 0.6, BIG = 40e6;
 const NUMBER = /\.(numbers|ods|xls|pdf|docx?)$/i;
@@ -34,9 +34,9 @@ export function sheetViews({ P, art, sound }) {
   const drop = (label, on) => el('button', { type: 'button', class: 'dropzone', onclick: on }, el('b', {}, label), el('span', {}, 'CSV or Excel · or drop the file anywhere'));
   V.sheet = async (arg) => {
     if (arg && arg.file) return open(arg.file); if (job && job.live) return shown();
-    const kept = E.owns.map((o) => ({ o, v: [...E.cards.values()].map((c) => c.v).find((v) => (E.st.homes || {})[v.id] === o.key) })).filter((x) => x.v).slice(-3);
+    const kept = E.owns.map((o) => ({ o, v: [...E.cards.values()].map((c) => c.v).find((v) => E.st.homes[v.id] === o.key) })).filter((x) => x.v).slice(-3), [sleeps] = asleep(), its = sleeps && E.notes[sleeps.id];
     return [P.head('Your sheet becomes a card'), drop('Choose a spreadsheet', () => pick((f) => P.show('sheet', { file: f }))),
-      el('ul', { class: 'facts' }, el('li', {}, 'One row for each customer, order, call or machine'), el('li', {}, 'One column with two answers: churned, paid, renewed, failed'), el('li', {}, 'Its power is its score on rows it never saw'), el('li', {}, 'Read in this page. Nothing is uploaded: the page may only talk to itself')),
+      el('ul', { class: 'facts' }, el('li', {}, 'One row for each customer, order, call or machine'), el('li', {}, 'One column with two answers: churned, paid, renewed, failed'), el('li', {}, 'Its power is its score on rows it never saw'), el('li', {}, 'Read in this page. Nothing is uploaded: the page may only talk to itself'), its ? el('li', {}, nameOf(sleeps.id) + ' wakes when its sheet, ' + its.note.note.title + ', is dropped here again') : null),
       el('div', { class: 'row' }, btn('No file? Try IBM’s sample: 7,043 phone customers', async () => { const b = await (await fetch('data/telco-churn.csv')).blob(); P.show('sheet', { file: new File([b], 'phone customers.csv') }); }), kept.map(({ v }) => btn(nameOf(v.id) + ': ' + E.owns.find((o) => o.key === E.st.homes[v.id]).title, () => P.show('card', v.id))))];
   };
   V.sheet.wide = true;
@@ -46,7 +46,13 @@ export function sheetViews({ P, art, sound }) {
 
   async function open(file) {
     if (job) job.live = false; const t = await textOf(file); if (!t.ok) return refused(t.why); const key = 'sheet/' + performance.now(), s = await sheetWork('sheet', { key, text: t.text }); if (!s.ok) return refused(s.why);
+    const v = await wakes(key); if (v) { await P.inform([v.id]); art.fresh(v.id); P.prepare(); P.say(nameOf(v.id) + ' is awake: its sheet is back'); setTimeout(() => P.show('card', v.id)); return []; }
     if (!s.questions.length) return refused('No column here has two answers with ' + LEAST + ' rows of each, so there is nothing to predict yet'); job = { key, ...called(file), ...s, at: 0, live: true }; ask(0); return [box];
+  }
+  /** A card of yours whose sheet was not in this browser: this may be it. The same rows, asked the same, have the same seal, so it is known for certain. → the card, awake, or null */
+  async function wakes(key) {
+    for (const v of asleep()) { const n = E.notes[v.id] && E.notes[v.id].note; if (!n || !n.has) continue; const question = n.note.plan.question, p = await sheetWork('plan', { key, question, name: n.name }); if (!p.ok || p.ground !== E.st.homes[v.id]) continue; await addSheet({ key: p.ground, name: n.name, title: n.note.title, ask: sayQuestion(question), text: p.text, opts: p.opts, plan: p.plan }); return v; }
+    return null;
   }
   const refused = (why) => [P.head('Not this one'), el('p', { class: 'red' }, why), el('div', { class: 'row' }, btn('Choose another', () => pick((f) => P.show('sheet', { file: f })), { class: 'go' }), btn('Close', P.leave))];
 
@@ -72,8 +78,8 @@ export function sheetViews({ P, art, sound }) {
   }
   /** the best mind so far, sealed as a card of yours */
   async function seal(q, playNow) {
-    const j = job; if (j.id) return; j.id = 'sealing'; draw(); const p = j.plan, r = await mint(j.name, j.best.fixed); if (!r.ok) { j.id = null; draw(); return P.say(r.why, true); }
-    homeAt(r.id, p.ground); await addSheet({ key: p.ground, name: j.name, title: j.title, ask: j.questions[j.at].say, text: p.text, opts: p.opts, plan: p.plan }); j.live = false; job = null; art.fresh(r.id); await Promise.all([P.inform([r.id]), art.ready([r.id], 900)]); E.st.play.grew = (E.st.play.grew || 0) + 1; keepState();
+    const j = job; if (j.id) return; j.id = 'sealing'; draw(); const p = j.plan; await addSheet({ key: p.ground, name: j.name, title: j.title, ask: j.questions[j.at].say, text: p.text, opts: p.opts, plan: p.plan });   // first the sheet, then the card with its place on it: the page may be closed at any moment
+    const r = await mint(j.name, j.best.fixed, p.ground); if (!r.ok) { j.id = null; await dropSheet(p.ground); draw(); return P.say(r.why, true); } j.live = false; job = null; art.fresh(r.id); await Promise.all([P.inform([r.id]), art.ready([r.id], 900)]); E.st.play.grew++; keepState();
     P.say(nameOf(r.id) + ' is a card: ' + pts(j.best.gate)); if (playNow) P.playIt(r.id); else { P.show('card', r.id); P.prepare(); }
   }
 

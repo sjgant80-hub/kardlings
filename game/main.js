@@ -3,7 +3,7 @@
 //
 // The I/O shell (a canvas, a clock, a pointer), so not mutation-gated; tools/play-check.mjs plays it in Chrome.
 import { pace, PACE, LEAST } from '../src/ladder.mjs';
-import { E, boot, play, work, machine } from './engine.js';
+import { E, boot, seen, play, work, machine } from './engine.js';
 import { createScene } from './scene.js';
 import { createGL } from './gl.js';
 import { createC2D } from './c2d.js';
@@ -12,7 +12,7 @@ import { createSound } from './sound.js';
 import { createMatch, infos } from './match.js';
 import { createPanels } from './panels.js';
 import { nameOf, deptOf, ruleOf } from './words.js';
-import { $, sureTaps } from './dom.js';
+import { $, sureTaps, cover } from './dom.js';
 
 const ask = new URLSearchParams(location.search), body = document.body, root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || ask.has('calm');
@@ -77,7 +77,7 @@ function aside() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (document.hidden) { last = now; return; } if (dotted !== devicePixelRatio) size();                                      // moved to another screen
+  if (document.hidden || E.away) { last = now; return; } if (dotted !== devicePixelRatio) size();                                      // moved to another screen
   const dt = last ? (now - last) / 1000 : 1 / 60; last = now;
   scene.step(dt); match.tick(); govern(dt); aside();
   if (glass.lost) again();
@@ -138,7 +138,7 @@ stage.addEventListener('contextmenu', (e) => { e.preventDefault(); if (down && d
 }
 
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+  if (E.away) return; if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (k === 'escape') { e.preventDefault(); if (panels.open) panels.leave(); else if (match.held) { match.held = null; scene.hover = null; } else if (scene.drag) { match.letGo(null); down = null; } else panels.show('menu'); return; }
   if (k === 'm') { panels.sound(); return; }
   if (!mine()) { if ((k === 'enter' || k === ' ') && !panels.open && !watching() && e.target === body) $('#play').click(); return; }
@@ -153,6 +153,7 @@ $('#keep').addEventListener('click', () => match.keep([...scene.swap]));
 const wait = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const painted = Promise.race([new Promise((go) => { requestAnimationFrame(() => setTimeout(go)); }), wait(400)]);   // a tab opened behind another never draws
 const fonts = Promise.all(['700 62px "JetBrains Mono"', '600 14px "JetBrains Mono"', '700 29px "Hanken Grotesk"', '500 19px "Hanken Grotesk"', 'italic 500 60px "Fraunces"'].map((f) => document.fonts.load(f))).catch(() => {});
+E.tell = (s) => match.say(s, true); E.moved = (ids) => { cover(!ids, seen); if (ids) panels.moved(ids); };
 game.ready = (async () => {
   play('warm', { set: 'telco' }); const opened = boot(); size();                    // the records and the state load while the title paints
   await painted; glaze(); sound.open(); requestAnimationFrame(frame); Promise.race([fonts, wait(1500)]).then(() => { glass.letters(); art.freshAll(); });
@@ -162,12 +163,12 @@ game.ready = (async () => {
   return true;
 })();
 game.ready.catch((e) => { game.failed = String(e.message || e); match.say(game.failed, true); });
-/** play with the network off after one visit: kept once the board is up, the larger records a little later */
+/** Play with the network off after one visit: the files are kept once the board is up, the larger records a little later. After a release
+ *  the new copy takes over when it is whole, and only at the word of a page of its own version (sw.js) */
 async function keepOffline() {
-  await game.ready; await wait(2000); await navigator.serviceWorker.register('sw.js'); const on = await navigator.serviceWorker.ready; game.kept = true;
-  if (!rung.ahead) return; await wait(15000); on.active.postMessage('later');
+  await game.ready; await wait(2000); const r = await navigator.serviceWorker.register('sw.js'), mine = $('meta[name="version"]').content; await r.update().catch(() => {});
+  const next = r.installing || r.waiting; if (next) await new Promise((go, no) => { const on = () => { if (next.state === 'installed') next.postMessage('take over ' + mine); else if (next.state === 'activated') go(); else if (next.state === 'redundant') no(next.state); }; next.addEventListener('statechange', on); on(); });
+  game.kept = true; r.active.postMessage('whole'); if (!rung.ahead) return; await wait(15000); r.active.postMessage('later');
 }
 if ('serviceWorker' in navigator && !ask.has('nosw')) keepOffline().catch(() => {});
-/** one browser, one set of cards: a second tab of the game is told so, because the last one to save would win */
-if (navigator.locks) game.ready.then(() => navigator.locks.request('kardlings', { ifAvailable: true }, (lock) => (lock ? new Promise(() => {}) : match.say('The game is open in another tab too. Play in one: what you win in the other could be lost', true)))).catch(() => {});
 export { nameOf, deptOf, ruleOf };

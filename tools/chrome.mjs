@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer, get } from 'node:http';
 import { connect } from 'node:net';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { tmpdir, cpus } from 'node:os';
 import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,13 +24,15 @@ export async function load() { const at = () => cpus().reduce((t, c) => [t[0] + 
 export async function quiet() { let busy = await load(); for (let k = 0; busy > QUIET && k < 120; k++) { await sleep(3500); busy = await load(); } return busy; }
 
 /** the repository on 127.0.0.1, as GitHub Pages serves it: a browser may keep a file for ten minutes, so the game's workers read
- * the page's own modules from it and do not fetch each one again → { url, close } */
-export function serve(root = ROOT, port = 0) {
-  const srv = createServer((req, res) => {
+ * the page's own modules from it and do not fetch each one again. edit(file, bytes): other bytes for a file; late(file): how many
+ * milliseconds it keeps a visitor waiting → { url, close } */
+export async function serve(root = ROOT, port = 0, { edit = null, late = null } = {}) {
+  if (normalize(root) === normalize(ROOT)) { const { stale } = await import('./shell-list.mjs'), old = stale(); if (old.length) throw new Error(old.join(', ') + ': made for other bytes than the game’s files have now, and a browser refuses those. Run node tools/shell-list.mjs'); }
+  const srv = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname); let f = normalize(join(root, path));
     if (!f.startsWith(normalize(root)) || !existsSync(f)) { res.writeHead(404).end('not found'); return; }
     if (statSync(f).isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) { res.writeHead(404).end('not found'); return; }
-    const bytes = readFileSync(f), kept = { etag: '"' + createHash('sha1').update(bytes).digest('hex') + '"', 'cache-control': 'max-age=600' }; if (req.headers['if-none-match'] === kept.etag) { res.writeHead(304, kept).end(); return; }
+    const name = f.slice(normalize(join(root, '/')).length).replaceAll('\\', '/'); if (late) await sleep(late(name)); const read = readFileSync(f), bytes = edit ? edit(name, read) : read, kept = { etag: '"' + createHash('sha1').update(bytes).digest('hex') + '"', 'cache-control': 'max-age=600' }; if (req.headers['if-none-match'] === kept.etag) { res.writeHead(304, kept).end(); return; }
     res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream', ...kept }).end(bytes);
   });
   return new Promise((ok) => { srv.listen(port, '127.0.0.1', () => ok({ url: 'http://127.0.0.1:' + srv.address().port + '/', close: () => { srv.closeAllConnections?.(); srv.close(); } })); });
@@ -63,8 +65,8 @@ async function openOnce(opt) {
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { const w = wait.get(m.id); wait.delete(m.id); if (m.error) w.no(new Error(m.error.message)); else w.ok(m.result); } else if (m.method && ears.has(m.sessionId)) ears.get(m.sessionId)(m); };
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const i = ++id; wait.set(i, { ok, no }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
   const page = async (url, o = {}) => {
-    const ctx = o.fresh ? { browserContextId: (await send('Target.createBrowserContext', { disposeOnDetach: true })).browserContextId } : {}; if (o.fresh && into) await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into, ...ctx });   // fresh: another machine, holding nothing
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank', ...ctx }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), log = [], S = (method, params) => send(method, params, sessionId);
+    const ctx = o.beside ? o.beside.ctx : o.fresh ? { browserContextId: (await send('Target.createBrowserContext', { disposeOnDetach: true })).browserContextId } : {}; if (o.fresh && into) await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into, ...ctx });   // fresh: another machine, holding nothing. beside: a second tab next to that page, in the same browser; window: and in a window of its own, so both are seen
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', ...ctx, ...(o.window ? { newWindow: true } : {}) }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), log = [], S = (method, params) => send(method, params, sessionId);
     ears.set(sessionId, (m) => {
       if (o.hear) o.hear(m);
       if (m.method === 'Runtime.consoleAPICalled') log.push({ kind: m.params.type, text: m.params.args.map((a) => (a.value !== undefined ? String(a.value) : a.description || '')).join(' ') });
@@ -86,7 +88,7 @@ async function openOnce(opt) {
     const mouse = (type, x, y, extra = {}) => S('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'mouse', ...extra });
     const touch = (type, pts) => S('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
     return {
-      eval: evaluate, log, send: S, sleep,
+      eval: evaluate, log, send: S, sleep, ctx,
       until: async (expression, ms = 30000, step = 60) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await evaluate(expression)) return true; await sleep(step); } return false; },
       key: async (k) => { const code = k.length === 1 ? (/[0-9]/.test(k) ? 'Digit' + k : 'Key' + k.toUpperCase()) : k, n = { Enter: 13, Escape: 27, Tab: 9, ' ': 32 }[k] || (k.length === 1 ? k.toUpperCase().charCodeAt(0) : 0), text = k.length === 1 ? k : k === 'Enter' ? '\r' : undefined; await S('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key: k, code, windowsVirtualKeyCode: n, text }); await S('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: n }); },
       move: (x, y) => mouse('mouseMoved', x, y, { buttons: 0, button: 'none' }), press: (x, y) => mouse('mousePressed', x, y), carry: (x, y) => mouse('mouseMoved', x, y), release: (x, y) => mouse('mouseReleased', x, y),
@@ -109,7 +111,18 @@ async function openOnce(opt) {
     send('Browser.close').catch(() => {}); if (!(await within(8000))) { kill(); await within(4000); } try { ws.close(); } catch { /* it went with the browser */ }
     for (let k = 0; k < 24; k++) { try { rmSync(dir, { recursive: true, force: true }); return; } catch { await sleep(250); } } console.error('a throwaway profile could not be cleared: ' + dir);
   };
-  /** files the page saves land in this folder; saved(match) waits for the next one whose name fits → its path */
-  const saves = async (folder) => { into = normalize(folder); mkdirSync(into, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into }); const at = (n) => statSync(join(into, n)).mtimeMs, had = new Map(readdirSync(into).map((n) => [n, at(n)])); return async (match, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const f = readdirSync(into).find((n) => !/\.(crdownload|tmp)$/.test(n) && match.test(n) && had.get(n) !== at(n)); if (f) { had.set(f, at(f)); return join(into, f); } await sleep(80); } return null; }; };   // a second file of one name takes the first one's place
+  /** Files the page saves land in this folder; saved(match) waits for the next one whose name fits, and moves it aside → its path. Aside, because
+   *  Chrome marks a file once more after it is whole, and a second one of the same name would be taken for it */
+  const saves = async (folder) => {
+    into = normalize(folder); mkdirSync(into, { recursive: true }); await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: into }); const had = new Set(readdirSync(into)); let taken = 0;
+    const look = (n) => { try { const s = statSync(join(into, n)); return s.isFile() && s.size ? s.size + '/' + s.mtimeMs : null; } catch { return null; } };
+    return async (match, ms = 20000) => {
+      for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(80)) {
+        const f = readdirSync(into).find((n) => !/\.(crdownload|tmp)$/.test(n) && match.test(n) && !had.has(n)), one = f && look(f); if (!one) continue; await sleep(150); if (look(f) !== one) continue;
+        const to = join(into, 'taken', String(taken + 1)); mkdirSync(to, { recursive: true }); try { renameSync(join(into, f), join(to, f)); } catch { continue; } taken++; return join(to, f);
+      }
+      return null;
+    };
+  };
   return { page, close, saves, version: ver.Browser };
 }

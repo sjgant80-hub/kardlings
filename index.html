@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#02070c">
+<meta name="version" content="23464b8f7908">
 <title>Kardlings — the card game where every card is a real mind</title>
 <meta name="description" content="Drag a card to a lane. Every card carries a model grown from public records, and its power is that model's score on cases it never saw. Drop in your own spreadsheet and it becomes a card that plays. Nothing leaves your device.">
 <link rel="canonical" href="https://sjgant80-hub.github.io/kardlings/">
@@ -33,86 +34,87 @@
 :root{color-scheme:dark;--u:1;--bg:#02070c;--bg2:#060e18;--panel:#081320;--ink:#e9f2f6;--soft:#aebecb;--muted:#7f95a6;--teal:#49e8c8;--gold:#ffcf6a;--red:#ff6b6b;--violet:#c39bff;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.06);--display:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
 html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 </style>
-<link rel="stylesheet" href="game/game.css">
+<link rel="stylesheet" href="game/game.css" integrity="sha256-syo0SPc5NOlwO51n9Jjmu1BiFIcyoYR2GRECdtm4wdE=">
 <!-- load: tools/shell-list.mjs -->
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="vendor/house/fonts/fraunces/files/fraunces-latin-full-italic.woff2" crossorigin>
-<link rel="modulepreload" href="src/ladder.mjs">
-<link rel="modulepreload" href="game/engine.js">
-<link rel="modulepreload" href="game/scene.js">
-<link rel="modulepreload" href="game/gl.js">
-<link rel="modulepreload" href="game/c2d.js">
-<link rel="modulepreload" href="game/art.js">
-<link rel="modulepreload" href="game/sound.js">
-<link rel="modulepreload" href="game/match.js">
-<link rel="modulepreload" href="game/panels.js">
-<link rel="modulepreload" href="game/words.js">
-<link rel="modulepreload" href="game/dom.js">
-<link rel="modulepreload" href="src/dossier.mjs">
-<link rel="modulepreload" href="src/registry.mjs">
-<link rel="modulepreload" href="src/mind.mjs">
-<link rel="modulepreload" href="src/drop.mjs">
-<link rel="modulepreload" href="src/deck.mjs">
-<link rel="modulepreload" href="src/campaign.mjs">
-<link rel="modulepreload" href="src/raid.mjs">
-<link rel="modulepreload" href="src/matchproof.mjs">
-<link rel="modulepreload" href="src/hero.mjs">
-<link rel="modulepreload" href="src/item.mjs">
-<link rel="modulepreload" href="src/gear.mjs">
-<link rel="modulepreload" href="src/copy.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/genome.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs">
-<link rel="modulepreload" href="src/talker.mjs">
-<link rel="modulepreload" href="game/files.js">
-<link rel="modulepreload" href="game/cam.js">
-<link rel="modulepreload" href="game/letters.js">
-<link rel="modulepreload" href="src/run.mjs">
-<link rel="modulepreload" href="src/match.mjs">
-<link rel="modulepreload" href="game/link.js">
-<link rel="modulepreload" href="src/season.mjs">
-<link rel="modulepreload" href="game/cards.js">
-<link rel="modulepreload" href="game/sheet.js">
-<link rel="modulepreload" href="game/modes.js">
-<link rel="modulepreload" href="game/hero.js">
-<link rel="modulepreload" href="game/codex.js">
-<link rel="modulepreload" href="src/lane.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/germinate.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/compose.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/select.mjs">
-<link rel="modulepreload" href="src/data.mjs">
-<link rel="modulepreload" href="src/tournament.mjs">
-<link rel="modulepreload" href="src/kit.mjs">
-<link rel="modulepreload" href="src/mesh.mjs">
-<link rel="modulepreload" href="src/table.mjs">
-<link rel="modulepreload" href="src/foe.mjs">
-<link rel="modulepreload" href="vendor/fall-os/kard.mjs">
-<link rel="modulepreload" href="src/cost.mjs">
-<link rel="modulepreload" href="vendor/fall-kit/socket.mjs">
-<link rel="modulepreload" href="src/arena.mjs">
-<link rel="modulepreload" href="src/sheet.mjs">
-<link rel="modulepreload" href="src/runproof.mjs">
-<link rel="modulepreload" href="src/replay.mjs">
-<link rel="modulepreload" href="src/guild.mjs">
-<link rel="modulepreload" href="vendor/pixelwhisperer/kards/raid.mjs">
-<link rel="modulepreload" href="src/learn.mjs">
-<link rel="modulepreload" href="src/sandbox.mjs">
-<link rel="modulepreload" href="src/teamcase.mjs">
-<link rel="modulepreload" href="src/evidence.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/baseline.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/silos.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/fresh.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/fresh2.mjs">
-<link rel="modulepreload" href="vendor/dex-frontier/src/stats.mjs">
-<link rel="modulepreload" href="vendor/fall-os/organs/estate.mjs">
-<link rel="modulepreload" href="vendor/pixelwhisperer/kards/estate.mjs">
-<link rel="modulepreload" href="vendor/pixelwhisperer/kards/kardart.mjs">
-<link rel="modulepreload" href="vendor/pixelwhisperer/kards/ui.mjs">
-<link rel="modulepreload" href="game/play.js">
-<link rel="modulepreload" href="src/debrief.mjs">
+<link rel="modulepreload" href="src/ladder.mjs" integrity="sha256-rEVLEOLFvam4TtMpQkgfx2UpMb1/LfTQM+5p5rczYos=">
+<link rel="modulepreload" href="game/engine.js" integrity="sha256-QYcS8CMwaTyBV1fU/VVBeET96ZasyBJCGvkyQjIpcQQ=">
+<link rel="modulepreload" href="game/scene.js" integrity="sha256-ov/GirungafQJyF3KxiBj82eKbBn7zSAzr6QJv1Iy/8=">
+<link rel="modulepreload" href="game/gl.js" integrity="sha256-pnxqAXM6oFxLIlD1/oNTSvb5/diM3pNaXU0IIibJg8k=">
+<link rel="modulepreload" href="game/c2d.js" integrity="sha256-Vbum7/eYtbzXFcBy6AuyfR7pQXDa9i6OWl39dHgeers=">
+<link rel="modulepreload" href="game/art.js" integrity="sha256-tnqIDECh7k4PmAstbteo5lmOH5bbwnQzK2IlDFtvons=">
+<link rel="modulepreload" href="game/sound.js" integrity="sha256-A6QeiS8hJ++HVH9JZuvg+Fl0yy/0fAR2Pxx+BLdhxwo=">
+<link rel="modulepreload" href="game/match.js" integrity="sha256-qxnav1cBROEa2Y80nnjkzD4xVjyURahvBb4mQ4V5fSg=">
+<link rel="modulepreload" href="game/panels.js" integrity="sha256-XMz/Z2HcykWi7qNG5MDYyurI6+uTR1YKdyM9svqSX+Y=">
+<link rel="modulepreload" href="game/words.js" integrity="sha256-1NGMuaXkGVHFWB/mtsyL0g0wjEukeb/Rfs+AVCTZ+Wg=">
+<link rel="modulepreload" href="game/dom.js" integrity="sha256-XJZcPZ+DLUkRhbKgvRrJTo584O6q+UNODK/CxzAadt8=">
+<link rel="modulepreload" href="src/dossier.mjs" integrity="sha256-a5K8dOxUUNwdyl5fnt/4+8eDc73XBb3fLAkSb/3y9TM=">
+<link rel="modulepreload" href="src/registry.mjs" integrity="sha256-w3lL3ylzUNxsdLpuZV37oeqWLBZW26erKR1kSxaAK5U=">
+<link rel="modulepreload" href="src/mind.mjs" integrity="sha256-2jPsLO3VsGpY59QsbVQeAxQTgdUTVtxwODZtMfjRyDk=">
+<link rel="modulepreload" href="src/drop.mjs" integrity="sha256-/59P1xLDiNi6A+GSIQb8gkk3xn+cBccDejcKqtJCUlY=">
+<link rel="modulepreload" href="src/deck.mjs" integrity="sha256-cTYbBeB3BqKn2aWnqQk8nIf1jo2BSytgo8dPaRKnjlE=">
+<link rel="modulepreload" href="src/campaign.mjs" integrity="sha256-sdHrDOp99MgVkv4QbxgGijJ5kIcs6NbWvZEKVXXhB6o=">
+<link rel="modulepreload" href="src/raid.mjs" integrity="sha256-kjZ4sPWu6zrgzILJyg09aOSy4Z2NvmfL5vUgqwa8zN0=">
+<link rel="modulepreload" href="src/matchproof.mjs" integrity="sha256-64vqB2e8HR2kfbFUSXBJd35EWcqZfN8HOxUR5kkx7LU=">
+<link rel="modulepreload" href="src/hero.mjs" integrity="sha256-kKm5ocoCYNHF3aQRV/xsMK7Sp/iSnKtNjvDG87H+/1w=">
+<link rel="modulepreload" href="src/item.mjs" integrity="sha256-JxYj9YBcRJUP7qoCYCo+JsZSe7fqZFMXuHJxACPeoT0=">
+<link rel="modulepreload" href="src/gear.mjs" integrity="sha256-YPbEpr/z+0Yh266zW/8QDqTpOiLl+fIoaJ4mIEHDow0=">
+<link rel="modulepreload" href="src/copy.mjs" integrity="sha256-A45p7JikQuXRUcuT9IFwHk2PMW8D9Ri54Ysfw576968=">
+<link rel="modulepreload" href="src/sheet.mjs" integrity="sha256-qKsbND+ofPRGgj4fYf5qPf4v236y+nvJYUoo/oKLRDQ=">
+<link rel="modulepreload" href="src/wallet.mjs" integrity="sha256-oEngmUGLs2tkgRO/R9Dg1SV+O6p9J6QlD5YUQtwqJ2Q=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/genome.mjs" integrity="sha256-Rf6yaCO4BkeytQqOo5WtO3q7rh888Km3k6FNHUG2uyU=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/keys.mjs" integrity="sha256-Y2lp/aqsfqsYaMZnDMeoXaHCLWVJjyXoos5a00hxE+A=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/keys/canon.mjs" integrity="sha256-br5Plh/wos6Gk96JGTkhyLU3LE4I1JQTYSEt1MuinSE=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/sha256.mjs" integrity="sha256-jr1CYOi3n735gk7L5tbN5iHMAD8dNYJVEBwBuyZ2MjM=">
+<link rel="modulepreload" href="src/talker.mjs" integrity="sha256-fo3PDIzG3Ix5K+EzTsQR7R2KKu+xdXO6gA/9pdS9Bbw=">
+<link rel="modulepreload" href="game/files.js" integrity="sha256-mZq0ctb+Al8gNJ3kK9sKEP0IDnZ/d3yEM4I6yckUOhM=">
+<link rel="modulepreload" href="game/cam.js" integrity="sha256-ot2y4Hsf0NBHfs8UtkVmKADlbCtq83oawC2WhgMp6EE=">
+<link rel="modulepreload" href="game/letters.js" integrity="sha256-utUEpKR+Gj4QYXEq+FVz1VChx28iY8u8JEk+9RPFPpI=">
+<link rel="modulepreload" href="src/run.mjs" integrity="sha256-A5WwBbZWfMeR2CT6lHO91sB5F/T0kXymGNCRMrSJQ3U=">
+<link rel="modulepreload" href="src/match.mjs" integrity="sha256-vqwjTvDE8UjSyljAMi7nTq4XjboBj9Xoz/NDhrDC6to=">
+<link rel="modulepreload" href="game/link.js" integrity="sha256-AzPQVuBBq++WdGr9whSHkmdUY0NQq72Bde/frRFJNhw=">
+<link rel="modulepreload" href="src/season.mjs" integrity="sha256-nymmkwDMaVj+fTJNy+WMZeexSM/0NEStGGxPIJtRync=">
+<link rel="modulepreload" href="game/cards.js" integrity="sha256-+VoHYmCx9VzwmC3gCmPH2ckLZZoykXULuI4kT9S7R8Y=">
+<link rel="modulepreload" href="game/sheet.js" integrity="sha256-md3smnZJISDEgGQbSlwVLMzBxDlAZtUljuWqFE24DHs=">
+<link rel="modulepreload" href="game/modes.js" integrity="sha256-hKwzLQWEKitQkCKsN9waXaQpOxMsRa5w2GM5vWrc8dI=">
+<link rel="modulepreload" href="game/hero.js" integrity="sha256-+HlL5O+QpSRJiv0AHTkPVxgHZAegB18WNMZtzIFVbzE=">
+<link rel="modulepreload" href="game/codex.js" integrity="sha256-baPEoSkWHv4FCzKatp/TfWLzyJCVJN1NVdtO5EjW3wY=">
+<link rel="modulepreload" href="src/lane.mjs" integrity="sha256-60ev20IFVrx/EDCbMuz+wDv9Qre6kgnfVWLPd6d6f1w=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/vendor/seed-library/seedlib.mjs" integrity="sha256-8ZBO0xtIeUrDRURT1YU+eZUJ3N+LhpX/6ovO39b2DnI=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/germinate.mjs" integrity="sha256-nqCyOHmiEch8em+irS6np7ScZ0NjE4LWLW6RnIrhxSA=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/compose.mjs" integrity="sha256-HiRLX58bRCxgmoT5i3cJPVLdTzagBZP6eveLOu46O4k=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/select.mjs" integrity="sha256-rHOdoMzNgBmP57b2V1plGvtT2lw9XsW62DO45r/T7dQ=">
+<link rel="modulepreload" href="src/data.mjs" integrity="sha256-55ZPx9kSvBrlHI/uDKuUsY34yHWL40OKUbXOPt2p6kw=">
+<link rel="modulepreload" href="src/tournament.mjs" integrity="sha256-mXozUXHtOIZNxebA4D/0COUVke0k7tggY4soHyxmG78=">
+<link rel="modulepreload" href="src/kit.mjs" integrity="sha256-3ui2zVBAMX/U+3n5YrIHOx0LPMSTuKhr8udF8Kbnvmg=">
+<link rel="modulepreload" href="src/mesh.mjs" integrity="sha256-r+be4i2/Tat+dWjPqHNhPjbd9yYj93PNVHrkYPLDeLA=">
+<link rel="modulepreload" href="src/table.mjs" integrity="sha256-2TeYcp0AWWcbCc/7entkyGLYMmRJv++D74iQ4QoyQ5M=">
+<link rel="modulepreload" href="src/foe.mjs" integrity="sha256-hhpCj0qUbVI37aS00sYlYjlbz6nYOJuhLEDaGPUXzP0=">
+<link rel="modulepreload" href="vendor/fall-os/kard.mjs" integrity="sha256-e5GPCqUyGpAg971eiBK31sOTh6Ym//MtUGutrwGIHEQ=">
+<link rel="modulepreload" href="src/cost.mjs" integrity="sha256-eJ7CktulXX/MlzVYM+piHoWCeC5h0R2XLBLK8BOkuTM=">
+<link rel="modulepreload" href="vendor/fall-kit/socket.mjs" integrity="sha256-6YI0SUFpHX/O3bhnFnNQxMGVUgVIWRyp4Wf2oAAnbBY=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/fresh.mjs" integrity="sha256-KA1wLTO7aRd215UpLDztyrCQE5cvAn002wsMQIBW/hw=">
+<link rel="modulepreload" href="src/arena.mjs" integrity="sha256-zZ8ZsIVqGhtvb8kUNGLE8JyVk6HvTmvREZYJ4c1crg0=">
+<link rel="modulepreload" href="src/runproof.mjs" integrity="sha256-Y/lzcyM81oQ/Yk6nssN/C7MaeC0LTKYHrdZOcuOO4xQ=">
+<link rel="modulepreload" href="src/replay.mjs" integrity="sha256-CGsSXKeK4iCJc5F0QDA6QXZNU0CojlBnjM2STLfMpEI=">
+<link rel="modulepreload" href="src/guild.mjs" integrity="sha256-roS/99+mHn5a3h+FNTtv/ANEhB7YULWG+M4aAIGLe/A=">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/raid.mjs" integrity="sha256-Oma5Isu6t7vs7LKcOey2KZptjV9to1sQikXx8KYnqAE=">
+<link rel="modulepreload" href="src/learn.mjs" integrity="sha256-ZZusMo/oBDVTZHOWnEvLJZVQvxfTvoL9FzZOJFZGjn0=">
+<link rel="modulepreload" href="src/sandbox.mjs" integrity="sha256-wQjz7YW1Ir0AH8De/R+sbNA0CtRQdhsKJqP9+ibd7PM=">
+<link rel="modulepreload" href="src/teamcase.mjs" integrity="sha256-Pf+V8i37D2KRDb0wGo/rUMmHykpceUnPPZBxm/3MAhc=">
+<link rel="modulepreload" href="src/evidence.mjs" integrity="sha256-3xOulcNwYHcz3h0J6z4B/qKq6iD5BbaIgNBWWVELMX8=">
+<link rel="modulepreload" href="vendor/dex-frontier/vendor/living-seed/src/baseline.mjs" integrity="sha256-tPfduVjt+hnvLTPjMXOqtBFGQ3GVt+ieH3xgAh0jrUw=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/silos.mjs" integrity="sha256-LemVm6z90smkt3EibNGuFSH8EXUhFwTqYPywgVxTSJQ=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/fresh2.mjs" integrity="sha256-h4EbsUuTaY0X/lad72U0lt2xPsXVhUiSOUcyHZRaReU=">
+<link rel="modulepreload" href="vendor/dex-frontier/src/stats.mjs" integrity="sha256-aI5IMGOiMn17avueGW3KSMaQ/10zh1eD/etMOs0pOzg=">
+<link rel="modulepreload" href="vendor/fall-os/organs/estate.mjs" integrity="sha256-gMX2vY3uq9rQWApDMuTiAJtQorculHSONpFNtksccUk=">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/estate.mjs" integrity="sha256-L+QQVJEddX8EqYh2NTbvSaF4O3mtliSPsVK4i9vugEE=">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/kardart.mjs" integrity="sha256-1yT0F9S/7N4oNuT577KmiEevLxUQJUvQRhdt8qPDqSU=">
+<link rel="modulepreload" href="vendor/pixelwhisperer/kards/ui.mjs" integrity="sha256-t/bmj9EvqYhLlpODtAdPXfROVYeO1aB+D/IPjz7OpSM=">
+<link rel="modulepreload" href="game/play.js" integrity="sha256-rjvUv7wV4iadL6PfjLXmPBr5Ec16neZ/Mchh/DZ/nV4=">
+<link rel="modulepreload" href="src/debrief.mjs" integrity="sha256-23JW7ltKrjpkxP0abJJDg45E2HE0Z3UtDlllRsRmp5U=">
 <link rel="preload" as="fetch" href="drop/manifest.json" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="data/vocab.json" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="drop/admission.json" crossorigin="anonymous">
@@ -200,7 +202,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <li><b>Where do our rows go?</b> Nowhere. The page is allowed to talk to its own address only</li>
 <li><b>Where are they kept?</b> In this browser. “Forget its rows”, on its card, drops a sheet. Clear the site’s data and all of it goes</li>
 <li><b>What does a card or a match link carry?</b> Rules and moves, not one row, unless you save “with its rows”. No server ever sees what a link holds</li>
-<li><b>Who holds the key?</b> You. It signs in this browser and no script can read it out</li>
+<li><b>Who holds the key?</b> You. It leaves this browser only in the key file you save</li>
 <li><b>Data protection?</b> No processor and no transfer: you stay the only controller</li>
 <li><b>Decisions about people?</b> A card that reads age, sex or race says so (Equality Act 2010)</li>
 <li><b>Can we audit it?</b> The same row gives the same score, with the rules that counted</li>
@@ -211,7 +213,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <section class="panel wide" id="p-blueprint" aria-label="Blueprint"><button class="x" type="button" aria-label="Close">✕</button><h2>Blueprint<small>how it is built</small></h2>
 <ul class="flow" aria-label="From records to a match"><li class="srow"><b>Records</b><span>your sheet, or the drop</span></li><li class="srow"><b>A mind</b><span>3 to 6 plain rules</span></li><li class="srow"><b>A card</b><span>sealed, signed, a PNG</span></li><li class="srow on"><b>A lane</b><span>96 cases it never saw</span></li><li class="srow"><b>A match</b><span>a link that replays</span></li></ul>
 <ul class="facts">
-<li><b>44 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
+<li><b>45 rule files</b> decide everything: facts in, numbers out, no clock, no screen</li>
 <li>Each has tests, and a gate that breaks it on purpose and demands the tests notice</li>
 <li>The board is WebGL2, or a plain canvas where there is none. It draws; it never decides</li>
 <li>Every measurement runs in a worker, so a drag never waits for one</li>
@@ -236,7 +238,7 @@ html,body{margin:0;height:100%;background:#02070c;color:#e9f2f6}
 <div class="row"><button class="b" type="button" data-open="how">How to play</button><button class="b" type="button" data-open="proof">Proof</button><button class="b" type="button" data-open="reds">What failed</button><button class="b" type="button" data-open="brochure">For your business</button><button class="b" type="button" data-open="security">Security</button><button class="b" type="button" data-open="blueprint">Blueprint</button></div>
 </section>
 <input type="file" id="file" class="mirror" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.png,.json" aria-label="Open a file" tabindex="-1">
-<script defer src="game/first.js"></script>
-<script type="module" src="game/main.js"></script>
+<script defer src="game/door.js"></script>
+<script type="module" src="game/main.js" integrity="sha256-TmWgffR3cjjlMz6aZ1a8k5HLLI5GCJWwmsRt0cIT7MI="></script>
 </body>
 </html>

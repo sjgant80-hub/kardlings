@@ -21,7 +21,7 @@ Source: https://github.com/sjgant80-hub/kardlings (MIT)
 
 ## Privacy
 - Records never leave the device. The game may reach its own address only. One separate page, talk.html, can send a question to an AI provider: only with the player's own key, only when they ask, only inside the limit they signed.
-- The signing key is made in the browser and kept there in a form no script can read out. A player's AI key is never stored.
+- The signing key is made in the browser, kept there, and leaves it only in the key file its owner saves. A player's AI key is never stored.
 - After one visit the game runs with the network off.
 
 ## What was proven

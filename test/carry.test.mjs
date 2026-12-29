@@ -2,7 +2,7 @@
 // with it, signed by its maker; its rows only when the maker says so; and a file that lies is refused by name.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KIND, LARGEST, TEXT, TICKS, pressed, opens, scaleOf, noteOk, withNote, noteOf } from '../src/carry.mjs';
+import { KIND, LARGEST, TEXT, TICKS, pressed, opens, scaleOf, noteOk, signNote, withNote, checkNote, noteOf } from '../src/carry.mjs';
 import { readSheet, drawRows, questionsOf, planOf, tableOf, scoreSheet, OUTCOME } from '../src/sheet.mjs';
 import { ownGround, viewOf } from '../src/data.mjs';
 import { organOf, searchOf, mindOf, scoreRow } from '../src/mind.mjs';
@@ -49,22 +49,29 @@ test('anyone scores a new sheet with the mind in the picture, and gets what its 
 test('saved with its rows, it opens as the very table it grew on; one changed cell is refused', async () => {
   assert.equal(whole.ok, true, whole.why); const n = await noteOf(whole.png, who); assert.equal(n.table, table); assert.equal(n.data, ground.id);
   const { manifest } = read(whole.png), other = Buffer.from(await pressed(utf8(table.replace(/\d/, (d) => String((Number(d) + 1) % 10))), new CompressionStream('deflate'), TEXT)).toString('base64');
-  assert.equal((await noteOf(embed(plain, other, manifest), who)).why, 'the rows in this picture are not the ones the note was signed for'); const junk = Buffer.from(await pressed(utf8('x'), new CompressionStream('deflate'), TEXT)).toString('base64');
-  assert.equal((await noteOf(embed(plain, junk, manifest), who)).why, 'the rows in this picture are not the ones the note was signed for'); assert.equal((await noteOf(embed(plain, 'AAAA', manifest), who)).why, 'the note in this picture cannot be read');
+  assert.equal((await noteOf(embed(plain, other, manifest), who)).why, 'the rows with this card are not the ones the note was signed for'); const junk = Buffer.from(await pressed(utf8('x'), new CompressionStream('deflate'), TEXT)).toString('base64');
+  assert.equal((await noteOf(embed(plain, junk, manifest), who)).why, 'the rows with this card are not the ones the note was signed for'); assert.equal((await noteOf(embed(plain, 'AAAA', manifest), who)).why, 'the note with this card cannot be read');
+});
+
+test('the same note without a picture, as the player’s key file carries it: read back whole, and refused for the same reasons', async () => {
+  const bare = await signNote(me, it), full = await signNote(me, { ...it, table }), b = await checkNote(bare, who), f = await checkNote(full, who);
+  assert.deepEqual([bare.ok, bare.payloadB64, bare.manifest.rows, full.manifest.rows], [true, '', 0, full.payloadB64.length]); assert.deepEqual(b, await noteOf(home.png, who)); assert.deepEqual(f, await noteOf(whole.png, who)); assert.deepEqual([b.table, f.table], [null, table]);
+  assert.equal((await checkNote({ manifest: full.manifest, payloadB64: '' }, who)).why, 'the note with this card cannot be read'); assert.equal((await checkNote({ ...bare, manifest: { ...bare.manifest, name: 'x' } }, who)).why, 'the note with this card was changed after it was signed');
+  for (const bad of [undefined, null, 4, {}, { manifest: null }]) assert.equal((await checkNote(bad, who)).ok, false); assert.equal((await signNote(me, { ...it, note: {} })).why, 'this card has no mind to write down'); assert.equal((await signNote({ pub: me.pub }, it)).why, 'this card could not be written down');
 });
 
 test('rows past what a table may hold are left unread, and a picture past what the game opens is not made', async () => {
   const z = await pressed(new Uint8Array(1000), new CompressionStream('deflate'), 1000); assert.equal((await pressed(z, new DecompressionStream('deflate'), 1000)).length, 1000); assert.equal(await pressed(z, new DecompressionStream('deflate'), 999), null);
-  const bomb = Buffer.from(await pressed(new Uint8Array(TEXT + 1), new CompressionStream('deflate'), TEXT)).toString('base64'); assert.equal((await noteOf(embed(plain, bomb, read(whole.png).manifest), who)).why, 'the rows in this picture are more than a table may hold');
+  const bomb = Buffer.from(await pressed(new Uint8Array(TEXT + 1), new CompressionStream('deflate'), TEXT)).toString('base64'); assert.equal((await noteOf(embed(plain, bomb, read(whole.png).manifest), who)).why, 'the rows with this card are more than a table may hold');
   assert.equal(opens(LARGEST), true); assert.equal(opens(LARGEST + 1), false); let s = 9; const noise = Buffer.from(Uint32Array.from({ length: 1e6 }, () => (s = (s * 16807) % 2147483647)).buffer).toString('latin1');
   assert.match((await withNote(plain, me, { ...it, table: noise })).why, /^its rows make a picture of \d+\.\d MB and the most the game opens is 4: save it without them$/);
 });
 
 test('only a key that has held the card can say what it grew on, and no one can change it after', async () => {
-  const { manifest } = read(home.png), put = (m) => noteOf(embed(plain, '', m), who); assert.equal((await noteOf(home.png, { ...who, id: 'f'.repeat(16) })).why, 'the note in this picture is about another card');
-  const hers = await withNote(plain, eve, it); assert.equal((await noteOf(hers.png, who)).why, 'the note in this picture was signed by a key that never held the card'); assert.equal((await noteOf(hers.png, { ...who, held: [me.pub, eve.pub] })).by, eve.pub); assert.equal((await put({ ...manifest, gate: 999999 })).why, 'the note in this picture was changed after it was signed');
+  const { manifest } = read(home.png), put = (m) => noteOf(embed(plain, '', m), who); assert.equal((await noteOf(home.png, { ...who, id: 'f'.repeat(16) })).why, 'the note with this card is about another card');
+  const hers = await withNote(plain, eve, it); assert.equal((await noteOf(hers.png, who)).why, 'the note with this card was signed by a key that never held it'); assert.equal((await noteOf(hers.png, { ...who, held: [me.pub, eve.pub] })).by, eve.pub); assert.equal((await put({ ...manifest, gate: 999999 })).why, 'the note with this card was changed after it was signed');
   for (const bad of [{ ...manifest, more: 1 }, { ...manifest, kind: 'other' }, null, 4]) assert.equal((await put(bad)).ok, bad === null); assert.equal((await put({ ...manifest, kind: 'other' })).why, 'this card carries something the game did not write');
-  const s = { ...manifest, note: Buffer.from('{}').toString('base64') }; delete s.sig; assert.equal((await put({ ...s, sig: await sign(me, utf8(canonical(s))) })).why, 'the note in this picture holds no mind');
+  const s = { ...manifest, note: Buffer.from('{}').toString('base64') }; delete s.sig; assert.equal((await put({ ...s, sig: await sign(me, utf8(canonical(s))) })).why, 'the note with this card holds no mind');
   const torn = home.png.slice(), at = Buffer.from(torn).indexOf('{"kind"'); torn[at] = 40; assert.equal((await noteOf(torn, who)).why, 'this card carries something the game did not write');
 });
 

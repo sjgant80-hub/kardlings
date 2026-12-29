@@ -81,7 +81,7 @@
 | CEO | A working scorer for a question of your own, on machines you already own. Nothing to procure | 0.2 s to a first number |
 | CFO | The hours spent reading rows. The saving is worked out from sourced figures, with sliders for your own | £131,081 of reading, over 3 years |
 | COO | A list in the right order. The team starts where it counts | 61% of a bank’s wins, in the first fifth of its calls |
-| CTO | One folder of static files. No server code, no database, no account, no build step | 144 files, 39 MB, is all a browser loads |
+| CTO | One folder of static files. No server code, no database, no account, no build step | 145 files, 39 MB, is all a browser loads |
 | CISO | No second copy of your data to defend: the browser itself refuses to send a row anywhere | 0 addresses it may call but its own |
 | Data protection | No processor and no transfer. A card that reads a protected column says so on its face | 9 protected characteristics it looks for |
 | Sales | Which quotes will be won | rank, call, reasons |
@@ -147,8 +147,8 @@
 | Where do our rows go? | Nowhere. The page’s policy lets it connect to its own address and no other, and the browser enforces it |
 | What do we install? | Nothing. It is a web page. After one visit it runs with the network off |
 | What does it keep, and where? | Cards, progress and sheets, in that browser’s own storage. Clear the site and they are gone |
-| Who holds the keys? | You. An Ed25519 key is made in the browser and kept so that it can sign but not be read out. A key file you save holds the key itself: store it like a password |
-| Whose code is it? | All from one address. No trackers, no cookies, no outside scripts. 12 open-source parts, each pinned to a commit and checked byte for byte |
+| Who holds the keys? | You. An Ed25519 key is made and kept in the browser. No outside script runs on the page and it may talk to its own address only, so the key leaves one way: in the key file you save. Store that file like a password |
+| Whose code is it? | All from one address. No trackers, no cookies, no outside scripts. The page names each of its modules by SHA-256, and the browser refuses any other. 12 open-source parts, each pinned to a commit and checked byte for byte |
 
 | Question | Answer |
 | --- | --- |
@@ -211,7 +211,7 @@
 
 - Nothing, to try it: open the page
 - To host it: copy the folder from GitHub to any HTTPS web server
-- A browser loads 144 files from it, 39 MB in all
+- A browser loads 145 files from it, 39 MB in all
 - No sign-on to set up, no data to migrate, nothing to integrate
 
 ### Stopping

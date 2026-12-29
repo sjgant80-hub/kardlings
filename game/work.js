@@ -22,7 +22,7 @@ import { consent } from '../src/mesh.mjs';
 import { cardOf, readCard } from '../src/card.mjs';
 import { bracketOf, playOut } from '../src/tournament.mjs';
 import { readSheet, drawRows, questionsOf, sayQuestion, planOf, tableOf, scoreSheet, OUTCOME } from '../src/sheet.mjs';
-import { scaleOf, withNote, noteOf } from '../src/carry.mjs';
+import { scaleOf, signNote, withNote, checkNote, noteOf } from '../src/carry.mjs';
 import { embed, read as chunks } from '../vendor/fallkard-forge/card.mjs';
 import { autoKit } from '../src/campaign.mjs';
 import { mindsOf, numberOf } from '../src/table.mjs';
@@ -267,13 +267,18 @@ const ops = {
   uncode(m) { return fromCode(m.code); },
   /** a card as a picture; it: the note to sign into it, sent: a note that came with it, passed on as it was signed */
   async png(m) { const r = await cardOf(m.card, paintArt); if (!r.ok) return r; if (m.sent) return { png: embed(r.png, m.sent.payloadB64, m.sent.manifest) }; return m.it ? withNote(r.png, m.keys, m.it) : { png: r.png }; },
+  /** the same note without a picture, as the player's key file carries it, and one from such a file, checked against its card */
+  async signNote(m) { return signNote(m.keys, m.it); },
+  async checkNote(m) { const v = await verify(m.card); return v.ok ? checkNote(m.sent, { id: v.id, held: heldBy(m.card, v) }) : v; },
   async readPng(m) {
     const r = await readCard(m.bytes, paintArt); if (!r.ok) return r;
-    const n = await noteOf(m.bytes, { id: r.id, held: r.dossier.events.map((e) => e.to).concat(r.v.maker) }); if (!n.ok) return n;
+    const n = await noteOf(m.bytes, { id: r.id, held: heldBy(r.dossier, r.v) }); if (!n.ok) return n;
     if (!n.has) return { dossier: r.dossier, note: null }; const { manifest, payloadB64 } = chunks(m.bytes); return { dossier: r.dossier, note: n, sent: { manifest, payloadB64 } };
   },
 };
 
+/** every key that has held a card */
+const heldBy = (d, v) => d.events.map((e) => e.to).concat(v.maker);
 /** the one fault of the joining sum a player's own sheet can meet, in words */
 const PLAIN = { 'singular system': 'One of the two answers is too rare in this sheet to judge two minds together. More rows of it fix that' };
 self.onmessage = async ({ data: m }) => {

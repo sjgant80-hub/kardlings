@@ -17,6 +17,8 @@ export const btn = (label, on, more = {}) => el('button', { type: 'button', clas
 /** what the arrows beside a card's rules mean */
 export const legend = (yes) => el('p', { class: 'note legend' }, el('span', { class: 'up' }, '▲'), ' counts for “' + yes + '”  ', el('span', { class: 'down' }, '▼'), ' counts against');
 export const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/** the game is in another tab: this one says so, and one press brings it here (game/engine.js) */
+export function cover(on, bring) { const c = $('#away'); if (!on) { if (c) c.remove(); return; } if (c || document.hidden) return; const b = el('button', { type: 'button', id: 'away', onclick: bring }, el('b', {}, 'Playing in your other tab'), el('span', {}, 'Press to play here')); document.body.append(b); b.focus({ preventScroll: true }); }
 /**
  * A browser can swallow a tap: the finger goes down and up on a button, and its click never comes (Chrome did it twice in
  * about 360 taps while this game was tested). A press that starts and ends on a button is clicked here if the browser has

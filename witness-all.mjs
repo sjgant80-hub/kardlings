@@ -80,6 +80,7 @@ export const PAIRS = [
   ['src/runproof.mjs', ['test/runproof.test.mjs']],
   ['src/ladder.mjs', ['test/ladder.test.mjs']],
   ['src/link.mjs', ['test/link.test.mjs']],
+  ['src/wallet.mjs', ['test/wallet.test.mjs']],
 ];
 // imported (by the tests) it only lends hiddenSpans and PAIRS; run directly, it is the gate
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main();

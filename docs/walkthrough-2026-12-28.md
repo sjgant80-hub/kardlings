@@ -46,10 +46,33 @@ The old page was visited and played in one Chrome until it held a key and two ca
 address. It was up on the first open, with the same key and the same two cards. Its offline copy took over from the old one,
 and with the network off it opened and played.
 
+Then the new game was played on a second day, on a second device, in a second tab, by two people in one browser, and a card
+of a player’s own sheet was given to a friend. Each of these lost something, and each was run again on the repair. The check
+does all of them now (`tools/play-check.mjs --only stays,release`).
+
+| What a player does | What happened | Now |
+|---|---|---|
+| Saves the key file on a later day | The key was kept locked, so a new one was made and every card signed over to it. The kit and the app were gone, and each card was one entry nearer the 40 its life can hold | The same key and the same file. Saving signs nothing |
+| Does it with a card whose life is full | Refused half way: two of six cards already belonged to a key nobody had | New skins stop ten entries short, the last entry is kept for a gift, and nothing can stop half way |
+| Closes the tab in the middle of it | 7 of 12 cards were left | Every card is there |
+| Opens the file on a new device | 5 of 6 cards, no kit, no app, no hero, none of 41 matches. The card of their own sheet was refused, because its sheet was elsewhere | All six and all the rest. That card shows the number its player signed, scores sheets, and wakes when its sheet is dropped there, at the same number |
+| Opens it where somebody has already played | That player’s three cards vanished | Both are kept. Go on as either, or sign the cards of one over to the other |
+| Is given a card signed to the key they had on the first day | It opened for nobody | It is theirs |
+| Has the game open in two tabs | One wrote over the other: two of four cards and a campaign gone | One tab plays, the one you look at. The other stands still, says so, and reads what was won before it goes on |
+| Gives a friend a levelled card of their own sheet | Refused by the friend’s game, with its rows and without, when it had already left the giver | With its rows it is the friend’s to play. Without them it scores sheets, at the number its giver signed |
+| Loses the picture of a card they gave away | Nobody could make it again | “Given away”, on the cards page, saves it again |
+| Comes back after a release, on a slow line | The offline copy handed old files to the new page, and the game did not start | A page and its files are always of one version. The browser refuses any other, and the page opens itself again |
+| Keeps another app of the same address for offline use | Each release of this game cleared it away | It clears its own older copies only |
+
 ## Found while answering them
 
 | Found | Now |
 |---|---|
+| New skin changed the name of a card’s look and not its picture | It is painted again wherever it is shown. The check compares the two pictures |
+| In the middle of a campaign the menu said “stop NaN of 7” | “Stop 1 of 7”, and the check reads it as the run goes on |
+| A ranked match that began in one month and ended in the next was filed under the new month, against a rival of the old one, and the ladder left it out | It counts in its rival’s month. The check turns the month in the middle of a match |
+| On a device whose clock is behind, the proof page called every rule file different from the gate’s | It compares them whatever the clock says: checked at today and two years slow |
+| The cards page did not say which of your cards come to a match | ● marks them, five at most, and ★ those you pinned |
 | How to play said “real people”. The phone company is IBM’s own sample, and [IBM calls the company fictional](https://community.ibm.com/community/user/businessanalytics/blogs/steven-macko/2019/07/11/telco-customer-churn-1113) | “Public records” and “cases” everywhere. The white paper says which five sets were recorded from life, and the brochure leans on those |
 | The campaign was too hard. Played whole in Node, 200 runs a player, 22% were won by following every hint and 15% by playing the dearest card: near-even matches cost hearts, and cards were chosen by their own number when the boss asks for a joined one | A lost match is dealt again against a rival one level easier, the cards on offer get better with every stop, and every choice shows what your party would score with it. Over 300 runs each: 211 won (70%) with the hint, 148 (49%) with the dearest card (`data/game/balance.json`) |
 | The more cards you had won, the more campaigns you lost. A match took your five strongest, which all cost 6, so the deck filled with cards you could not play early. 25 players through eight campaigns each on the phone company: 19 won their first, 5 their eighth. The odds above never showed it: that player began every run with no cards | Your strongest still come, two of a cost at most, so a deck keeps its shape, and the cards page says so. The same 25 players: 19 won their first, 20 their eighth, 168 of the 200 runs against 92. Over all five businesses, 45 of 60 first runs and 335 of 420 later ones |

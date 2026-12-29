@@ -4,10 +4,10 @@
 
 **Live: [sjgant80-hub.github.io/kardlings/](https://sjgant80-hub.github.io/kardlings/)** · 28 December 2026
 
-- **44** rule files decide everything. Facts in, numbers out
+- **45** rule files decide everything. Facts in, numbers out
 - **1,853 of 1,853** planted faults caught by their tests
 - **0** servers, accounts, build steps and outside scripts
-- **144** files is all a browser ever loads: 39 MB, the hospital’s records included
+- **145** files is all a browser ever loads: 39 MB, the hospital’s records included
 
 ## The shape of it
 
@@ -32,7 +32,7 @@
 
 ### Rules decide, the page shows
 
-- **44 rule files** in `src/`: facts in, numbers out. No screen, no clock, no network, no dice but a named seed
+- **45 rule files** in `src/`: facts in, numbers out. No screen, no clock, no network, no dice but a named seed
 - The page plays back what they return. It never works out a number itself
 
 ### A drag never waits
@@ -61,7 +61,7 @@
 
 ## Where each part runs
 
-*143 files are kept on a first visit, five of the six sets of records among them. The hospital’s come when a raid asks.*
+*144 files are kept on a first visit, five of the six sets of records among them. The hospital’s come when a raid asks.*
 
 1. **One web address** serves files, and nothing else. No server code runs
 2. **The page** draws, hears presses and decides nothing
@@ -104,7 +104,7 @@
 - **A team** is joined on 600 other customers, never on these
 - **Dots in a pile** are customers the rules cannot tell apart
 
-## The 44 rule files
+## The 45 rule files
 
 *Broken on purpose, one comparison at a time, on GitHub’s own machine. Every fault was caught: [run 52442667495](https://github.com/sjgant80-hub/kardlings/actions/runs/52442667495).*
 
@@ -130,6 +130,7 @@
 | `dossier` | A card’s life: a chain of signed events | 77 | 77 |
 | `drop` | The thousand cards of the drop, made the same way every time | 20 | 20 |
 | `registry` | Who holds a card, so none is handed over twice | 32 | 32 |
+| `wallet` | A player as one file, and two devices or tabs made one again | in the next run |  |
 | `breed` | Fusion: a child must beat both parents | 44 | 44 |
 | `kit` | The cards and tools a card wears | 113 | 113 |
 | `build` | Combos: what cards score together | 94 | 94 |
@@ -168,7 +169,7 @@
 | File | What it does | KB |
 | --- | --- | ---: |
 | `game/main.js` | The one entry: the clock, the mouse, the finger, the keys | 16 |
-| `game/first.js` | Keeps a press on PLAY made before the game has loaded | 1 |
+| `game/door.js` | Keeps a press on PLAY made before the game has loaded. Opens the page again if a file is of an older version | 3 |
 | `game/scene.js` | Where every card, dot and spark is, frame by frame | 30 |
 | `game/gl.js` | Draws that list on the graphics card (WebGL2) | 27 |
 | `game/c2d.js` | The same board without a graphics card: paints only what has changed | 16 |
@@ -178,24 +179,24 @@
 | `game/sound.js` | Every sound, made on the spot | 4 |
 | `game/match.js` | Plays out what the match worker decided | 26 |
 | `game/play.js` | The match worker: holds the table and its judge | 11 |
-| `game/work.js` | The slow work: growing, fusing, raids, duels | 26 |
-| `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 31 |
+| `game/work.js` | The slow work: growing, fusing, raids, duels | 27 |
+| `game/engine.js` | Your key, your cards, the workers, what the browser keeps | 47 |
 
 | File | What it does | KB |
 | --- | --- | ---: |
 | `game/files.js` | Reads the game’s own files, and refuses a wrong one | 1 |
 | `game/link.js` | Makes a link, opens one, hands it over | 2 |
-| `game/panels.js` | What opens over the board | 28 |
+| `game/panels.js` | What opens over the board | 29 |
 | `game/modes.js` | Campaign, arena, raids, guild | 40 |
-| `game/cards.js` | Your cards, the forge, saving and giving | 27 |
-| `game/sheet.js` | Your spreadsheet becomes a card | 11 |
-| `game/hero.js` | Your hero, its apps, your record | 14 |
+| `game/cards.js` | Your cards, the forge, saving and giving | 30 |
+| `game/sheet.js` | Your spreadsheet becomes a card | 12 |
+| `game/hero.js` | Your hero, its apps, your record | 13 |
 | `game/codex.js` | The numbers inside the explaining panels | 7 |
 | `game/talk.js` | Talking to your hero with your own AI key: talk.html alone | 22 |
 | `game/words.js` | How a rule, a name and a score are said | 12 |
 | `game/dom.js` | Text is set as text, never as code | 5 |
-| `game/game.css` | The panels and the instruments | 36 |
-| `sw.js` | Keeps the files, so it runs with the network off | 7 |
+| `game/game.css` | The panels and the instruments | 37 |
+| `sw.js` | Keeps the files, each one checked, so it runs with the network off. A page and its files are always of one version | 12 |
 
 ## What is kept, and where
 
@@ -203,13 +204,14 @@
 
 | What | Where | When it leaves |
 | --- | --- | --- |
-| Your key | IndexedDB. It can sign; no script can read it out | In a key file you save |
+| Your key, and any you had before it | IndexedDB | In a key file you save |
 | Your cards: every signed event of their lives | IndexedDB | In a picture you save |
 | Your sheets | IndexedDB | Only if you choose “Save with its rows” |
 | Each own card’s rules and scale, as a signed note | IndexedDB | In that card’s picture |
-| Matches, runs, kits, settings | IndexedDB | In a file you save, or a link you send |
-| Your hero: its pass, its memory, its budget | IndexedDB | Never by itself. Its pass says what it may share |
-| The game’s files: 143 of them | The browser’s own cache | They came from there |
+| Kits, apps, runs, records, progress | IndexedDB | In a key file you save. A match or a run is a file or a link of its own |
+| Your hero’s pass | IndexedDB | In a key file you save. It says what the hero may share |
+| What your hero remembers of you | IndexedDB | Never by itself |
+| The game’s files: 144 of them | The browser’s own cache | They came from there |
 | Your own AI key, if you use one | That one tab’s memory | To the provider you picked, by talk.html alone. Gone when the tab closes |
 
 ## Inside a card’s picture
@@ -240,7 +242,7 @@
 - `kardlings.match.v1`: setup, moves, end. As a link, the same after `#match=`
 - `kardlings.run.v1`: every step, match and strike of a run
 - `kardlings.duel.v1`: both cards, both signatures
-- `digi-card.wallet`: your key and cards
+- `digi-card.wallet`: key, cards, kits, hero, progress
 - `-scored.csv`: your sheet, ranked
 
 ## Reused, not rebuilt
@@ -315,7 +317,7 @@
 | Which business a match uses | `SETS` in `src/data.mjs`, and its words in `data/vocab.json` |
 | A rule of the game | `src/lane.mjs`, `src/match.mjs`. Then the tests, then the gate |
 | A way to play | One view in `game/modes.js`, one rule file in `src/` |
-| Any file the page loads | `node tools/shell-list.mjs` renews the list it keeps offline |
+| Any file the page loads | `node tools/shell-list.mjs` renews the offline list, and the SHA-256 the page names each file by |
 
 *A change to a rule file is not done until the gate has broken it and the tests have noticed.*
 

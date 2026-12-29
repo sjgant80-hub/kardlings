@@ -338,7 +338,7 @@
 | A campaign run | Every step, every match and every strike | 20 steps and 6 matches played again in 4.9 s; 17 KB |
 | A duel | Both cards, the batch both owners signed, the result | Fought again on the same 64 cases |
 | A scored sheet, `.csv` | Your sheet with a rank, a call and the rules that counted | Opens in Excel |
-| Your key file | Your key and your cards | Moves you to another machine |
+| Your key file | Your key, cards, kits, apps, hero and progress. Not one row of a sheet, unless you choose | You go on from there on any machine. Somebody else who has played on it is kept too |
 
 - **Signatures** are Ed25519, made in the browser. **Hashes** are SHA-256
 - **1,000 of 1,000** duels and **300 of 300** kit duels ran again to the same receipt

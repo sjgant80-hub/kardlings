@@ -47,8 +47,8 @@ export function brochure(F) {
         ['Where do our rows go?', 'Nowhere. The page’s policy lets it connect to its own address and no other, and the browser enforces it'],
         ['What do we install?', 'Nothing. It is a web page. After one visit it runs with the network off'],
         ['What does it keep, and where?', 'Cards, progress and sheets, in that browser’s own storage. Clear the site and they are gone'],
-        ['Who holds the keys?', 'You. An Ed25519 key is made in the browser and kept so that it can sign but not be read out. A key file you save holds the key itself: store it like a password'],
-        ['Whose code is it?', `All from one address. No trackers, no cookies, no outside scripts. ${F.vendor.length} open-source parts, each pinned to a commit and checked byte for byte`],
+        ['Who holds the keys?', 'You. An Ed25519 key is made and kept in the browser. No outside script runs on the page and it may talk to its own address only, so the key leaves one way: in the key file you save. Store that file like a password'],
+        ['Whose code is it?', `All from one address. No trackers, no cookies, no outside scripts. The page names each of its modules by SHA-256, and the browser refuses any other. ${F.vendor.length} open-source parts, each pinned to a commit and checked byte for byte`],
       ])], [tb(['Question', 'Answer'], [
         ['Could a card be tampered with?', 'It would not open. A card is sealed and signed: change one rule, or one pixel, and it is refused. Names in a file are shown as text, never run as code'],
         ['Can we host it ourselves?', 'Yes. Copy the folder to any HTTPS web server. Your copy changes when you change it'],

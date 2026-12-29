@@ -5,12 +5,11 @@
 // (mutation-gated); memory is fall-os's. Your key is held in this tab only: it is never written to this browser's storage
 // or to a file, and it goes to the provider you chose and nowhere else. What is sent there is one fixed opening, the same
 // bytes every question, so the provider can reuse the reading it already did. Your chat history is read here and dropped:
-// only the facts found in it are kept, on this device. This page writes the hero, its memory and its own counts, and
-// never the game's progress, which another tab may be writing.
-import { E, boot, load, save, forget, work, homeOf, lifeOf, heroNow } from './engine.js';
+// only the facts found in it are kept, on this device. Like the board, this page stands still while the game is in another tab.
+import { E, boot, seen, load, save, keepState, work, homeOf, lifeOf, heroNow, crownCard } from './engine.js';
 import { nameOf, askOf, num, pts } from './words.js';
-import { $, el, fill, btn, sureTaps } from './dom.js';
-import { MAX_TURNS, crown, opening, route, kindsAsked, fromMemory, costOf, turns, usedOf, STEPS } from '../src/hero.mjs';
+import { $, el, fill, btn, sureTaps, cover } from './dom.js';
+import { MAX_TURNS, opening, route, kindsAsked, fromMemory, costOf, turns, usedOf, STEPS } from '../src/hero.mjs';
 import { reply, sayRule, asks } from '../src/talker.mjs';
 import { facts } from '../src/dossier.mjs';
 import { SETS } from '../src/data.mjs';
@@ -36,11 +35,13 @@ function memoryLines() {
   const say = { identity: 'you are', preference: 'you prefer', dislike: 'you dislike', project: 'you are working on', correction: 'you corrected it that', person: 'you mentioned', entity: 'you often bring up' };
   return allFacts().filter((f) => f && typeof f.text === 'string').map((f) => ({ w: f.weight || 0, ts: f.ts || 0, line: (say[f.kind] || 'you noted') + ' ' + f.text })).sort((x, y) => y.w - x.w || y.ts - x.ts || (x.line < y.line ? -1 : 1)).map((x) => x.line);
 }
+/** what it remembers, kept beside the hero in this browser: nothing at all once it is forgotten */
+const remember = () => { E.memory = H.memory ? { memory: H.memory, stats: H.stats } : null; return save('hero-memory', E.memory); };
 async function addMemory(source, data, what, spot) {
   const p = parseExport(source, data); if (!p.ok) return fill(spot, el('p', { class: 'red' }, 'That could not be read: ' + p.why));
   const said = p.turns.map((t) => t.text).join('\n').toLowerCase(), whole = (f) => { const a = f.kind === 'identity' && ['a ', 'an ', 'the '].find((w) => said.includes(' ' + w + f.text.toLowerCase())); return a ? { ...f, text: a + f.text } : f; };   // "a plumber", as it was said
   const found = extractFacts(p.turns), d = dedupe([...allFacts(), ...found.facts.map(whole)]); H.memory = bucket(d.facts).memory; H.stats = { conversations: ((H.stats && H.stats.conversations) || 0) + new Set(p.turns.map((t) => t.conversationId)).size, turns: ((H.stats && H.stats.turns) || 0) + p.turns.length, facts: d.facts.length };
-  await save('hero-memory', { memory: H.memory, stats: H.stats }); await head(); show('Memory', what + ': ' + num(p.turns.length) + ' lines read here, ' + num(found.facts.length) + ' facts found, ' + num(d.facts.length) + ' kept. The file itself is not kept');
+  await remember(); await head(); show('Memory', what + ': ' + num(p.turns.length) + ' lines read here, ' + num(found.facts.length) + ' facts found, ' + num(d.facts.length) + ' kept. The file itself is not kept');
 }
 async function memFile(file, spot) {
   let data; try { data = JSON.parse(await file.text()); } catch { return fill(spot, el('p', { class: 'red' }, 'That is not JSON. Unzip your export and choose conversations.json')); }
@@ -60,7 +61,7 @@ function openingNow() {
   const { v, set, ctx, now } = H, f = facts(v), lo = E.st.loadouts[v.id], rules = gathered(ctx.mind.organs.filter((o) => o && o.state === 'live').flatMap((o) => o.body.rules)).sort((x, y) => Math.abs(y.w) - Math.abs(x.w) || (x.feat < y.feat ? -1 : 1)).map((r) => sayRule(r, ctx.voc) + ', it leans ' + (r.w > 0 ? 'yes' : 'no'));
   return opening(now, { card: { title: f.title, department: f.department, rarity: f.rarity, stage: f.stage, gate: Number.isInteger(ctx.gate) ? ctx.gate : null, outcome: SETS[set] ? sayOutcome(set, SETS[set].outcome) : 'happened', rules }, memory: memoryLines(), gear: lo ? [lo.nodes.length + ' card(s) and ' + lo.tools.length + ' app(s) in its kit'] : [] });
 }
-const done = async (k) => { const all = (await load('hero-acts')) || {}, a = (all[H.v.id] ||= { asked: 0, keyed: 0 }); a[k]++; await save('hero-acts', all); await head(); };
+const done = async (k) => { (E.st.heroActs[H.v.id] ||= { asked: 0, keyed: 0 })[k]++; keepState(); await head(); };
 const put = (...kids) => { log.append(...kids); log.scrollTop = log.scrollHeight; };
 function said(kind, from, text, how, receipt) {
   put(el('div', { class: 'a ' + kind }, el('span', { class: 'from' }, from), el('p', {}, text), how ? el('p', { class: 'how' }, how) : null, receipt ? el('details', {}, el('summary', { class: 'how' }, 'Receipt'), el('pre', { class: 'code' }, JSON.stringify(receipt, null, 1))) : null));
@@ -124,7 +125,7 @@ const VIEWS = {
     pick.onchange = () => { const f = pick.files[0]; pick.value = ''; if (f) memFile(f, spot); };
     const keep = () => { const l = note.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 40); return l.length ? addMemory('claude', [{ uuid: 'notes-' + Date.now(), name: 'what I told my hero', chat_messages: l.map((text) => ({ sender: 'human', text })) }], 'Your lines', spot) : fill(spot, el('p', { class: 'red' }, 'Write a line first')); };
     const interview = async () => { try { await navigator.clipboard.writeText(INTERVIEW); fill(spot, el('p', { class: 'teal' }, 'Copied. Paste it into your chat app, answer 5 questions, and bring its lines back here')); } catch { fill(spot, el('pre', { class: 'code' }, INTERVIEW)); } };
-    const wipe = async () => { H.memory = null; H.stats = null; await forget('hero-memory'); await head(); show('Memory', 'Forgotten: it remembers nothing of you now'); };
+    const wipe = async () => { H.memory = null; H.stats = null; await remember(); await head(); show('Memory', 'Forgotten: it remembers nothing of you now'); };
     return [el('ul', { class: 'facts' }, el('li', {}, 'Kept in this browser. Never sent, unless you let it go with your key'), el('li', {}, 'A chat export is read here and dropped: only the facts stay')), note, el('div', { class: 'row' }, btn('Keep these lines', keep, { class: 'go' }), btn('Read my chat history', () => pick.click()), btn('Copy an interview for my chat app', interview), lines.length ? btn('Forget it all', wipe) : null), spot,
       lines.length ? el('ul', { class: 'facts' }, lines.slice(0, 8).map((l) => el('li', {}, l)), lines.length > 8 ? el('li', {}, 'and ' + num(lines.length - 8) + ' more') : null) : null];
   },
@@ -134,8 +135,7 @@ const VIEWS = {
     const models = () => fill(list, PROVIDERS[who.value].models.map((m) => el('option', { value: m }))); models(); who.onchange = () => { model.value = PROVIDERS[who.value].models[0]; get.textContent = PROVIDERS[who.value].get; models(); };
     const grant = async () => {
       const k = key.value.trim() || H.key, m = model.value.trim(), n = Number(limit.value); if (!k) return fill(spot, el('p', { class: 'red' }, 'Paste your key first')); if (!/^[A-Za-z0-9._:/-]{1,120}$/.test(m)) return fill(spot, el('p', { class: 'red' }, 'Name the model as your provider writes it')); if (!Number.isInteger(n) || n < 1 || n > 50000000) return fill(spot, el('p', { class: 'red' }, 'Set a limit from 1 to 50,000,000 tokens'));
-      const r = await crown(E.me, { card: H.v.id, set: H.set, theme: H.now.theme, caps: ['key', ...(share.checked ? ['remember'] : [])], budget: n, at: new Date().toISOString() }); if (!r.ok) return fill(spot, el('p', { class: 'red' }, r.why));
-      E.hero = r.hero; await save('hero', r.hero); Object.assign(H, { key: k, provider: who.value, model: m, page: [], pageOf: '' }); try { localStorage.setItem('kardlings-hero-provider', JSON.stringify({ provider: H.provider, model: m })); } catch { /* the choice is a convenience: without it the first provider is offered again */ }
+      const r = await crownCard(H.v.id, ['key', ...(share.checked ? ['remember'] : [])], n); if (!r.ok) return fill(spot, el('p', { class: 'red' }, r.why)); Object.assign(H, { key: k, provider: who.value, model: m, page: [], pageOf: '' }); try { localStorage.setItem('kardlings-hero-provider', JSON.stringify({ provider: H.provider, model: m })); } catch { /* the choice is a convenience: without it the first provider is offered again */ }
       await head(); return show('Your own AI', 'Signed: your hero may use ' + PROVIDERS[H.provider].name + ' up to ' + num(n) + ' tokens');
     };
     const drop = () => { Object.assign(H, { key: '', page: [], pageOf: '' }); show('Your own AI', 'Your key is gone from this tab'); };
@@ -146,6 +146,9 @@ const VIEWS = {
 function show(tab, told) {
   H.tab = tab; fill($('#tabs'), Object.keys(VIEWS).map((t) => el('button', { type: 'button', class: 'chip', role: 'tab', 'aria-selected': String(t === tab), onclick: () => show(t) }, t))); fill($('#view'), VIEWS[tab](told)); const q = $('#q'); if (q) q.focus({ preventScroll: true });
 }
+const recollect = () => { const m = E.memory || {}; H.memory = m.memory || null; H.stats = m.stats || null; };
+/** the game went to another tab, or came back to this one with what was done there */
+E.moved = async (ids) => { cover(!ids, seen); if (ids && H.v) { recollect(); await head(); } };
 /** who it is and how far it has come, read again after anything that can move it */
 async function head() {
   H.now = await heroNow(); if (!H.now) return; H.spent = Number((await load('hero-spent:' + E.hero.hash)) || 0); const l = H.now.level;
@@ -155,7 +158,7 @@ async function head() {
 try {
   await boot(); H.now = await heroNow();
   if (!H.now) { fill($('#view'), el('ul', { class: 'facts' }, el('li', {}, 'You have no hero yet'), el('li', {}, 'A hero is one of your cards, crowned')), el('div', { class: 'row' }, el('a', { class: 'b go', href: './#hero' }, 'Crown one'))); } else {
-    const v = E.cards.get(H.now.card).v, set = homeOf(v).set; Object.assign(H, { v, set }); const m = await load('hero-memory'); H.memory = m && m.memory ? m.memory : null; H.stats = m && m.stats ? m.stats : null;
+    const v = E.cards.get(H.now.card).v, set = homeOf(v).set; Object.assign(H, { v, set }); recollect();
     try { const p = JSON.parse(localStorage.getItem('kardlings-hero-provider') || 'null'); if (p && PROVIDERS[p.provider]) { H.provider = p.provider; H.model = typeof p.model === 'string' && p.model ? p.model : PROVIDERS[p.provider].models[0]; } } catch { /* an unreadable choice is no choice */ }
     await head(); work('face', { facts: facts(v), theme: v.theme }).then((r) => { if (!r.ok) return; const c = el('canvas', { width: 192, height: 280, role: 'img', 'aria-label': nameOf(v.id) }); c.getContext('2d').putImageData(new ImageData(r.px, 192, 280), 0, 0); c.style.imageRendering = 'pixelated'; fill($('#face'), c); });
     fill($('#view'), el('p', { class: 'note' }, 'Opening its rules…')); const t = await work('talk', { set, cards: [lifeOf(v.id)] }); if (!t.ok) throw new Error(t.why); H.ctx = t.ctx; await head();
